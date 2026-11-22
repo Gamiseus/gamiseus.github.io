@@ -16,6 +16,7 @@ The guide runs from the simplest kind of mod to the hardest. Each part builds on
 | Make your mod work with another mod | Anchors and compatibility patches. | [Part 7](#part-7-working-with-other-mods) |
 | Look up a game table or function | | [Part 8](#part-8-game-reference) |
 | Test, debug, package, publish | | [Part 9](#part-9-tools), [Part 10](#part-10-testing-and-debugging), [Part 11](#part-11-packaging-and-publishing) |
+| Make mods inside the launcher, with checks as you type | A workspace folder. | [Part 12](#part-12-the-mod-engine) |
 
 This wiki describes the newest version of QuarterMaster, the one at the top of the [changelog](../Quartermaster/CHANGELOG.md).
 
@@ -62,6 +63,8 @@ Other layouts QuarterMaster accepts:
 
 To make QuarterMaster skip a mod folder without deleting it, put an empty file named `.qmignore` in it.
 
+Template: [`empty`](#starting-from-a-template).
+
 ## mod.json
 
 `mod.json` identifies the mod and says how it relates to other mods.
@@ -91,7 +94,7 @@ Only `id`, `name` and `version` are required. The `$schema` line gives you compl
 | `version` | A version such as `1.0.0`. Raise it with every release. |
 | `authors` | A list of names. A single `"author": "Your Name"` is also accepted. |
 | `description` | A short summary. |
-| `category` | One of `Core`, `UI`, `Gameplay`, `Content`, `Audio`, `Visuals`, `Tools`, `Dev`, `Modpack`, `Other`. |
+| `category` | One of `Core`, `UI`, `Gameplay`, `Content`, `Audio`, `Visuals`, `Tools`, `Dev`, `Modpack`, `Other`; `qm lint` warns about any other. |
 | `tags` | Free-form labels for searching. |
 | `load_priority` | When the mod's changes run compared with other mods. Lower numbers run first. Default 50. Mods that others build on use low numbers (5 or 10); tools that should run last use high ones (90). |
 | `game_version` | The game versions the mod supports, as a range (`">=0.5.3"`). |
@@ -151,6 +154,8 @@ The game keeps a save in the `player` table and writes all of it. Anything your 
 
 The key is your weapon's tag; the value is the tag of one of the game's own weapons (the K98 is used when it is not one). While your mod is off, a saved weapon with one of these tags is rebuilt as its base weapon when the save loads, in squads, in class unlocks and in swapped weapons. While your mod is on, nothing changes. A test launch without mods leaves saves alone. Weapons from a `faction.toml` need no entry; factions handle theirs ([Players, profiles and saves](#players-profiles-and-saves)).
 
+A weapon you did not declare is caught only when the game could not draw it: a soldier's weapon the game neither knows nor has a `top_<tag>` image for becomes the K98 when the save loads, since the game would stop at its first draw. The log names each weapon changed. Declaring yours keeps the choice of base weapon with you. Before a launch, the launcher also says when the profile's save slot was last played with mods the profile does not load.
+
 ---
 
 # Part 2: Replacing art and sound (`assets/`)
@@ -183,6 +188,8 @@ A file replaces the game's file with the same name. The game's own files are pac
 
 Folder names are forgiving: `sfx` and `audio` work like `sounds`, `voice` and `voices` like `vo`, `bgm` like `music`, `gfx` and `images` like `sprites`, and `descriptions` like `text`. A file placed directly in `assets/` is sorted by its file type. Subfolders inside these folders are fine and are only for your own tidiness, except `ui`, `cheevos` and `splash`, which exist because the game has files with the same name in different folders.
 
+Templates: [`replace-music`](#starting-from-a-template), [`replace-font`](#starting-from-a-template).
+
 ## How a file finds what it replaces
 
 For each file, QuarterMaster looks for a match in this order:
@@ -194,6 +201,8 @@ For each file, QuarterMaster looks for a match in this order:
 
 A replacement sound keeps the original's volume, looping and streaming mode. If nothing matches, the file is loaded as a **new** asset under its own name, ready for a patch or a faction to use. A new image `top_example.png` becomes the game variable `top_example`.
 
+Template: [`replace-sound`](#starting-from-a-template).
+
 ## Numbered sound pools
 
 Many sounds come in numbered sets (`garand1.wav` to `garand4.wav`) and the game picks one at random.
@@ -202,9 +211,13 @@ Many sounds come in numbered sets (`garand1.wav` to `garand4.wav`) and the game 
 - Add more than the game has (`garand5.wav`, `garand6.wav`) and the game picks from the whole larger set. No code needed.
 - Where the game has a single sound, add numbered versions of it (`mg42Sound1.wav`, `mg42Sound2.wav`) and each play picks one at random.
 
+Template: [`sound-pool`](#starting-from-a-template).
+
 ## Text files
 
 A `.txt` file in `assets/text/` sets the game text variable named after the file. `assets/text/weaponText_m1.txt` replaces the M1's description on the squad screen. The names are the variables in the game's `includes/localisation.lua`.
+
+Template: [`replace-text`](#starting-from-a-template).
 
 ## Image resolution and size
 
@@ -212,7 +225,7 @@ The game draws an image at its pixel size: a 100x40 sprite covers 100x40 pixels 
 
 **A replacement needs nothing.** When your image replaces one of the game's, it is shown at the size of the original. A 400x160 `top_m1.png` in place of the game's 100x40 one looks sharper and takes up exactly the same space. This also holds for images a faction replaces.
 
-If your file has a different shape from the original (a different ratio of width to height), it is stretched to the original's box and the log says so. Give it a size rule to choose for yourself.
+If your file has a different shape from the original (a different ratio of width to height), it is stretched to the original's box and the log says so. Give it a size rule to choose for yourself, or [line it up](#lining-an-image-up) with a `draw_size`. A faction gives its images their sizes in its own `[sprites]` table ([Part 3](#other-images-and-sounds-sprites-sounds)).
 
 **A new image is shown at its pixel size**, because there is no original to copy. To show it at another size, or to overrule the automatic size of a replacement, add a `[sprites]` table to `qm.toml`. Each entry is named after the image's global name in the game, which for a file in `assets/` is normally the file name without its extension:
 
@@ -233,11 +246,40 @@ size = [150, 100]          # an exact size, in the game's pixels
 | `like` | The name of another image global. Your image is shown at the size that one is shown at. |
 | `size` | `[width, height]` in the game's pixels. |
 
-Use exactly one key per entry. The rules are applied once the game has loaded, so they see every mod's images, and a later mod's rule for the same image wins. A rule for a name the game has no image under is reported in the log.
+Use one of these keys per entry; the keys that [line an image up](#lining-an-image-up) can go with it. The rules are applied once the game has loaded, so they see every mod's images, and a later mod's rule for the same image wins. A rule for a name the game has no image under is reported in the log.
 
 What "shown at" means in code: `image:getWidth()`, `getHeight()` and `getDimensions()` return the shown size, and `love.graphics.draw(image, x, y, r, sx, sy, ox, oy)` scales the image to it, with the origin `ox, oy` still given in shown pixels. Game code and other mods written for the original size therefore keep working. A draw that passes a Quad is left as it is, since a Quad addresses the file's real pixels.
 
 If your mod relies on this, list `sprite_sizes` under `qm_features` in `mod.json`. From Lua the same controls are on `QM.Sprites` ([Part 9](#the-qm-lua-module)).
+
+Templates: [`replace-image`](#starting-from-a-template), [`image-size`](#starting-from-a-template).
+
+## Lining an image up
+
+A replacement takes the original's place exactly: the same box, from the same corner. When your drawing sits differently in its file than the game's does (more empty space above the soldier, the rifle held further forward, a figure that faces the other way), it shows out of place in the game. Four more keys move, size, turn and mirror the picture inside that box:
+
+```toml
+[sprites.allied_fire]
+offset = [-18, -22]        # 18 pixels left and 22 up
+draw_size = [120, 120]     # drawn at 120x120 inside the box
+rotate = -5                # turned 5 degrees anticlockwise about its middle
+flip = "x"                 # mirrored left to right
+```
+
+| Key | Meaning |
+|---|---|
+| `offset` | `[x, y]` in the game's pixels: how far right and down the picture's top-left corner is from the box's. |
+| `draw_size` | `[width, height]` the picture is drawn at. Without it the picture fills the box. |
+| `rotate` | Degrees clockwise, about the middle of the picture. |
+| `flip` | `"x"` mirrors it left to right, `"y"` top to bottom, `"xy"` both, about its middle. |
+
+The box itself does not change: `getWidth()` and `getHeight()` still give the original's size (or the one a `size`, `scale` or `like` key sets), so the game places, centres and turns the image as before, and your picture follows it. When the game turns a soldier or mirrors him to face left, the picture turns and mirrors with him, your fix included. A later mod's rule for the same image wins as a whole.
+
+**The easy way** is the Mod Engine's [Sprites](#sprites-lining-up-images) view: it shows your image over the game's, lets you drag it into place, and writes these lines for you.
+
+List `sprite_transforms` under `qm_features` in `mod.json` (the Sprites view does it when it saves): a QuarterMaster older than 2.2.0 then skips the mod instead of drawing the image out of place. `qm lint` warns when it is missing. A faction lines up its images the same way, in its own `[sprites]` table ([Part 3](#other-images-and-sounds-sprites-sounds)). From Lua, `QM.Sprites.setTransform` does it ([Part 9](#qmsprites)).
+
+Template: [`line-up-image`](#starting-from-a-template).
 
 ## When two mods replace the same file
 
@@ -280,7 +322,7 @@ The game marks every unit `allied` or `axis` and checks that in hundreds of plac
 qm new example_army "Example Army" --template faction
 ```
 
-This writes a `faction.toml` with every section (most commented out), a copy of the editor schema (`faction.schema.json`), and empty folders for your files. Check your work at any time:
+This makes the smallest faction: a `faction.toml` that takes over the Allied side with a new name, and nothing else yet. Each other part of a faction (names and text, unit art, weapons, classes, voices, other images and sounds, vehicles, grenades, hooks) has a template of its own; in the Mod Engine, **Add example** adds one to your faction (see [Starting from a template](#starting-from-a-template)). Check your work at any time:
 
 ```bash
 qm faction check ExampleArmy
@@ -301,6 +343,8 @@ side_name = "Example"        # optional: the word the game uses for the side
 ```
 
 That is a complete, valid faction that changes nothing. Each section you add changes one thing. All paths are relative to the mod folder.
+
+Template: [`faction-minimal`](#starting-from-a-template).
 
 ## Names: `[names]`
 
@@ -323,6 +367,8 @@ french = { last = ["Martin", "Bernard"] }      # names for the french unit
 ```
 
 Use `first` and `last` for short inline lists and `first_file` and `last_file` for long ones. On the Axis side the soldier names are used for the German commander, because vanilla German soldiers have no names.
+
+Template: [`faction-names-text`](#starting-from-a-template).
 
 ## Text: `[text]`
 
@@ -353,6 +399,8 @@ frames = { idle = "units/shared/idle_cap.png" }   # point single frames anywhere
 ```
 
 Files that don't match a frame name are reported and skipped. Frames can have any resolution: each is shown at the size of the vanilla frame it replaces ([Part 2](#image-resolution-and-size)). Keep the vanilla frame's proportions, or the frame is stretched to fit.
+
+Template: [`faction-unit-art`](#starting-from-a-template).
 
 ### Frame names
 
@@ -417,6 +465,8 @@ pools = ["smg", "grunt"]           # and joins these random pools
 
 **Stats:** `action` (`"semi"`, `"bolt"`, `"auto"`), `class` (`""`, `"smg"`, `"lmg"`, `"atRifle"`), `ammo`, `maxAmmo`, `range`, `damage`, `recoil`, `bulk`, `rof`, `rofTime`, `jam`, `rgCapable` (0 or 1: can fire rifle grenades).
 
+Template: [`faction-weapons`](#starting-from-a-template).
+
 ### Random pools: `[pools.<pool>]`
 
 Loot and reinforcement weapons are drawn from these pools: `allied`, `allied_sniper`, `grunt`, `para`, `resistance`, `smg`, `axis`, `axis_crew`. Add and remove weapons by tag:
@@ -456,7 +506,7 @@ icon = "icons/rifle.png"                   # class badge
 ```
 
 - `bonus` keys: `speed`, `skill`, `max_health` (also heals by the same amount) and `hth_damage` are added to the soldier; `detect_range` and `mine_detect_range` are multiplied.
-- `skills` changes what the three skills are called and described as. What a skill does stays vanilla.
+- `skills` changes what the three skills are called and described as. To change what they do, their icons and levels, or how many there are, see [Skills](#skills-skills).
 - With only a `name`, the vanilla description is kept, and the other way round.
 
 The vanilla values, for balancing against:
@@ -476,6 +526,33 @@ The vanilla values, for balancing against:
 | `sapper` | Sapper | `shotgun` | mine detect x3 | `sten`, `m3`, `tommy` |
 | `intel` | Intel | `sten` | none | `m3`, `mp40`, `stg44` |
 
+Template: [`faction-classes`](#starting-from-a-template).
+
+## Ranks: `[ranks]`
+
+The rank names the game writes before a soldier's name, on the memorial and in the best soldiers named at the end of a battle:
+
+```toml
+[ranks]
+soldier = ["Private", "Lance Corporal", "Corporal", "Sergeant"]   # ranks 0 to 3
+officer = ["Second Lieutenant", "Lieutenant", "Captain", "Major"]
+recruit = "Recruit"                       # a soldier with no rank yet
+sarge = "Top"                             # the Sarge's title
+```
+
+| Key | Meaning |
+|---|---|
+| `soldier` | Ranks 0 to 3. The game's are Private, Private First Class, Corporal and Sergeant. New soldiers start at rank 0, and each promotion is one rank up. |
+| `officer` | The officer's ranks 0 to 3. The game's are Second Lieutenant, First Lieutenant, Captain and Major. |
+| `recruit`, `cadet` | A soldier, or an officer, with no rank yet (the game's Recruit and Cadet). The first name of the list unless set. |
+| `sarge` | The Sarge's title. The hero unit is called "Sarge" by name; with `sarge` he takes the faction's title as his name, and the game's lines and texts about him use it too ("HEADS UP, SARGE IN THE AO!!", the Call Sarge button, the Mentor perk). A Sarge from a save made before still counts as the one Sarge. The Allies' only. |
+
+A shorter list names the first ranks and leaves the rest as the game's. The promote buttons are game text: change them in `[text]` (`rankText_1` to `rankText_3`). The rank badges are images: `rank_0` to `rank_3` for soldiers and `rank_4` to `rank_7` for officers, in `[sprites]`.
+
+List `ranks` under `qm_features` in `mod.json`: a QuarterMaster older than 2.2.0 cannot read `[ranks]` and would leave the whole faction out. `qm lint` warns when it is missing.
+
+Template: [`faction-names-text`](#starting-from-a-template).
+
 ## Voices: `[voices]`
 
 Name your files like the game's voice lines (`contact1.wav`, `pinned3.wav`, `alliedHurt1.wav`). The originals are in the game's `sounds/vo/allied/` and `sounds/vo/axis/`.
@@ -490,6 +567,8 @@ fill_missing = true                 # the default
 
 You don't need as many recordings as the game has. With `fill_missing`, if the game has 35 `contact` lines and you supply 5, your 5 are reused across all 35, so none of the original lines slip through.
 
+Template: [`faction-voices`](#starting-from-a-template).
+
 ## Other images and sounds: `[sprites]`, `[sounds]`
 
 Any other image or sound can be replaced by its global name while the faction is active:
@@ -497,12 +576,27 @@ Any other image or sound can be replaced by its global name while the faction is
 ```toml
 [sprites]
 parachuteAllied = "misc/parachute.png"
+rank_1 = { file = "misc/rank_1.png", size = [18, 22] }   # the game's is 32 by 20
 
 [sounds]
 airStrike1 = "misc/plane.wav"
 ```
 
 The difference from an `assets/` folder (Part 2) is that these apply only while the faction is active for its side, and are checked by `qm faction check`.
+
+An image that replaces one of the game's is shown at the size of the original ([Image resolution and size](#image-resolution-and-size)). When yours has another shape, as the rank stripe above, write it as a table with the size it is shown at:
+
+| Key | Meaning |
+|---|---|
+| `file` | The image. Leave it out to change only the size of the game's own image. |
+| `size` | `[width, height]` in the game's pixels. |
+| `scale` | A fraction of the file's own pixel size: `0.5` for a file drawn at twice the game's resolution. |
+| `like` | Another image's global name: shown at the size that one is shown at. |
+| `offset`, `draw_size`, `rotate`, `flip` | Where the picture sits in its box, as in [Lining an image up](#lining-an-image-up). |
+
+Give at most one of `size`, `scale` and `like`, and any of the others. They work as the [sprites] rules in `qm.toml`, while the faction is active. An entry with only `offset`, `draw_size`, `rotate` or `flip` lines up the image whatever sets it: the game, or the faction's own frames, weapons and vehicles (`allied_fire = { offset = [2, -1] }` for the frame `fire` of the base unit). List `faction_sprite_sizes` under `qm_features` in `mod.json`: a QuarterMaster older than 2.2.0 cannot read the table form and would leave the whole faction out. `qm lint` warns when it is missing.
+
+Template: [`faction-images-sounds`](#starting-from-a-template).
 
 ## Vehicles: `[[vehicles]]`
 
@@ -515,17 +609,172 @@ name = "Example Tank"                # shown in the vehicle tooltip
 body = "vehicles/tank/body.png"
 turret = "vehicles/tank/turret.png"
 husk = "vehicles/tank/husk.png"      # the wreck
-debris = "vehicles/tank/debris"      # debris1.png, debris2.png, ... spread over the vanilla debris
+debris = "vehicles/tank/debris"      # debris1.png to debris13.png, one per piece of the game's
 call_signs = ["Old Faithful", "Lucky Seven"]
-parts = { SecondTurret1 = "vehicles/tank/second.png" }   # any other <tag><part> sprite
 ```
 
-`driver`, `gunner` and `icon` take images as well.
+`driver`, `gunner` and `icon` take images as well. Fewer debris images than the game has are spread over its pieces. `parts` sets any other sprite of the vehicle, named after the game's `<tag><part>` sprite: `parts = { SecondTurret = "vehicles/halftrack/second.png" }` on the `halfTrack` replaces `halfTrackSecondTurret`. The game's images have their own shapes; keep each replacement in the same proportions (twice the size is fine), or the game stretches it and the log says so.
 
 | Side | Vehicles and guns |
 |---|---|
 | Allied | `sherman`, `stuart`, `churchill`, `m10`, `m20`, `m5`, `greyHound`, `jeep`, `deuce`, `weasel`, `weaselBoxed`, `halfTrack`, `ambulance`, `howitzer`, `landMattress`, `bofor`, `m2hb`, `clownCar` |
 | Axis | `panzer4`, `panther`, `tiger`, `stug`, `flakPanzer`, `wespe`, `puma`, `sdkfz`, `sdkfz2`, `sdkfz2Boxed`, `sdkfz222`, `opel`, `kubel`, `benz`, `bike`, `horseCart`, `goliath`, `r35`, `nebel`, `flak30`, `flak38`, `germHowitzer`, `pak36`, `pak38`, `pak88`, `zb60`, `armoredCannon`, `brestCannon` |
+
+Template: [`faction-vehicles`](#starting-from-a-template).
+
+## Ordnance: `[[ordnance]]` and `[[explosions]]`
+
+A faction can have ordnance of its own: grenades and rifle grenades, mortars and artillery, air strikes and supply drops, each with its explosion and who throws, fires or calls it in.
+
+```toml
+[[explosions]]
+id = "big_frag"
+based_on = "frag"                       # the frag grenade's numbers, then these
+frag_radius = 150
+frag_damage = 75
+
+[[ordnance]]
+id = "example_grenade"
+sprite = "grenades/example_grenade.png"
+explosion = "big_frag"
+range = 1000                            # the farthest a soldier throws it
+cooldown = 120                          # seconds before the skill is ready again
+# spin = 0                              # no turning: it flies pointing the way it was thrown
+skill = { class = "light", slot = 2 }   # the light infantry's second skill throws it
+replaces_frag = true                    # and the faction's soldiers throw it for frags
+
+[[ordnance]]
+id = "example_rifle_grenade"
+kind = "rifle"                          # fired from a rifle, as the game's rifle grenade
+sprite = "grenades/example_rifle_grenade.png"
+replaces_rifle_grenade = true           # the faction's soldiers fire it for rifle grenades
+```
+
+| `[[ordnance]]` key | Meaning |
+|---|---|
+| `id` | Required. The entry's name in this faction. |
+| `kind` | `"thrown"` (the default): a hand grenade, as the frag. `"rifle"`: a [rifle grenade](#rifle-grenades), fired from a rifle that takes rifle grenades. `"mortar"` and `"artillery"`: a soldier's [mortar rounds, or a barrage](#mortars-and-artillery). `"airstrike"` and `"drop"`: [an air strike, or a supply drop](#air-strikes-and-supply-drops). |
+| `sprite` | The image it flies as. Required for a thrown or rifle grenade; a mortar round, a shell or a bomb shows only its blast, and a drop's sprite is its parachute (the game's unless set). |
+| `explosion` | An `[[explosions]]` id of this faction, or one of the game's explosions (below). The game's own for the kind when left out: `frag`, `rifle_grenade`, `mortar`, `artillery` or `bomb`. A drop has none. |
+| `range`, `cooldown`, `tension` | The farthest it is thrown or fired (1000; no limit for what is fired from afar or called in), the seconds before the skill is ready again (120; 180 for a rifle grenade or a mortar, 240 for an air strike, 300 for artillery or a drop), the battle's tension after the blast (40 for a thrown grenade; the others leave it unless set). |
+| `spin` | A thrown grenade: how fast it turns in the air (the frag's is 0.1 to 1, at random). `0` keeps it pointing the way it was thrown, the top of its image forward, as a stick grenade flies. |
+| `shots`, `spread` | A mortar, artillery or an air strike: the rounds, shells or hits each time its skill fires it (6, 5 or 1), and how far each lands (150, 250 or 100). A drop: the items in its crate (3). |
+| `plane`, `contents` | An air strike's or a drop's plane (an image file; the game's unless set), and a drop's `contents`: the game's loot names its crate holds, such as `"loot_medPack"` (the game's own mix unless set). |
+| `skill` | `{ class = "<class>", slot = <n> }`: that class's skill `n` uses it: 1 to 3 are the class's own, which keep their icon and text unless set; 4 and up are new skills above them. With `unlock` (the skill level it comes with) and `icon` (an image file), as in [Skills](#skills-skills). Classes are the [class slots](#classes-classesslot-allied-side); a class skill is the player's, so on the Axis side it is never used. |
+| `name`, `description` | Its skill's mouse-over text. |
+| `replaces_frag` | `true`: the faction's soldiers throw it wherever they would throw a frag. One per faction. |
+| `replaces_rifle_grenade` | A rifle grenade, `true`: the faction's soldiers fire it wherever they would fire the game's rifle grenade (on the Allied side, the rifle class's second skill too). One grenade per faction can. |
+| `replaces_mortar` | A mortar, `true`: the faction's mortar men fire it (on the Allied side, the rifle class's third skill too). One per faction. |
+| `replaces_artillery` | Artillery, `true`: the faction's side's barrages land with its explosion. One per faction. |
+| `replaces_bombing`, `replaces_strafing` | An air strike, `true`: the faction's side's bombing runs drop its explosion, or every hit of its strafing runs is its explosion. One per faction each. |
+| `replaces_drop` | A drop, `true`: the Allies' supply crates hold its `contents`. One per faction; supply crates are the Allies'. |
+
+`[[explosions]]` start from one of the game's explosions (`based_on`: `frag`, `contact`, `at_grenade`, `rifle_grenade`, `mortar`, `faust`, `artillery`, `heavy_mortar`, `bomb` or `strafe`; `frag` when left out) and change any of its numbers: `at_radius` and `at_damage` (against vehicles), `blast_radius`, `blast_damage`, `frag_radius`, `frag_damage`, `demo_radius` (buildings), `morale_hit`, `stun_range`, `stun_time`, `size` and `crater` (0 for none).
+
+List `ordnance` under `qm_features` in `mod.json`: a QuarterMaster older than 2.2.0 cannot read these tables and would leave the whole faction out. `qm lint` warns when it is missing. The same ordnance can be made from Lua with [QM.Ordnance](#ordnance-qmordnance).
+
+Mortars and artillery go in the same table. This faction stands in for the Axis: its mortar men fire heavy mortar rounds, and its barrages land as heavier shells.
+
+```toml
+[[explosions]]
+id = "heavy_shell"
+based_on = "artillery"                  # the game's artillery shell, then these
+frag_radius = 150
+
+[[ordnance]]
+id = "heavy_mortar"
+kind = "mortar"                         # a soldier's mortar rounds, as the game's
+explosion = "heavy_mortar"              # the game's heavy mortar
+replaces_mortar = true                  # the faction's mortar men fire it
+
+[[ordnance]]
+id = "heavy_barrage"
+kind = "artillery"                      # a barrage, as the game's
+explosion = "heavy_shell"
+replaces_artillery = true               # the faction's barrages land as heavy shells
+```
+
+Air strikes and supply drops too. This faction stands in for the Allies: its radio operators call in a bomber run as their fourth skill, its own bombing and strafing runs use its explosions, and its supply crates hold med packs, rations and ammunition.
+
+```toml
+[[explosions]]
+id = "light_strafe"
+based_on = "strafe"                     # a strafing hit, then these
+frag_damage = 35
+
+[[ordnance]]
+id = "bombers"
+kind = "airstrike"                      # a plane's run, as the game's
+explosion = "bomb"                      # the game's bomb
+shots = 2                               # bombs when the radio operators call it
+skill = { class = "comms", slot = 4 }
+replaces_bombing = true                 # and the faction's own bombing runs drop it
+
+[[ordnance]]
+id = "fighters"
+kind = "airstrike"
+explosion = "light_strafe"
+replaces_strafing = true                # every hit of the faction's strafing runs
+
+[[ordnance]]
+id = "supplies"
+kind = "drop"                           # a supply crate by parachute
+contents = ["loot_medPack", "loot_ration", "loot_ammo"]
+replaces_drop = true                    # the faction's supply crates hold these
+```
+
+Templates: [`faction-grenades`](#starting-from-a-template), [`faction-artillery`](#starting-from-a-template), [`faction-air-support`](#starting-from-a-template).
+
+## Skills: `[[skills]]`
+
+A faction changes its classes' skills the same way as [Class skills](#class-skills-qmskills), without Lua: it changes a game skill, gives it another class's skill or the faction's ordnance, gives it another skill level, removes it, or adds new ones.
+
+```toml
+[[skills]]
+class = "rifle"
+slot = 1
+name = "Tungsten rounds"
+description = "armour-piercing rounds, ready sooner"
+icon = "icons/tungsten.png"
+cooldown = 120
+
+[[skills]]
+class = "rifle"
+slot = 3
+game = "light:3"                        # the light infantry's charge
+
+[[skills]]
+class = "gunner"
+slot = 3
+remove = true                           # no incendiary rounds
+
+[[skills]]
+class = "sniper"
+slot = 3
+unlock = 1                              # head shots from the start
+
+[[skills]]
+class = "medic"
+slot = 4                                # a new skill above the three
+game = "officer:1"                      # the officer's rally
+unlock = 4                              # at a skill level past 3
+```
+
+| `[[skills]]` key | Meaning |
+|---|---|
+| `class`, `slot` | Required. The class ([class slots](#classes-classesslot-allied-side)) and the skill: 1 to 3 are the class's own, 4 and up new ones, above the third. |
+| `game` | A game skill: `2` (the class's own skill 2) or `"light:3"` (any class's). The radio operator's calls go through only for radio operators. |
+| `ordnance` | An `[[ordnance]]` id of this faction, thrown, fired or called in where the player clicks next (as its `skill` key does). |
+| `remove` | `true`: the class has no skill in this slot. |
+| none of these | On slots 1 to 3, the game's own skill stays, with the other keys' changes. A new slot needs `game` or `ordnance`. |
+| `name`, `description` | The mouse-over text and the promotion's text for its skill level. They win over the class's `skills` names. |
+| `icon` | Its icon: an image file (46 by 46, as the game's). A new skill without one shows the game's plain circle. |
+| `cooldown` | Seconds before it can be used again (the game's own unless set). |
+| `unlock` | The skill level it comes with: its slot, or 3 for a new skill, unless set. Past 3, promotions offer more skill levels. |
+
+One entry per class and slot, and none on a slot the faction's ordnance takes. Class skills are the player's, so on the Axis side they are never used. List `skills` under `qm_features` in `mod.json`; `qm lint` warns when it is missing.
+
+Template: [`faction-skills`](#starting-from-a-template).
 
 ## Code: `[hooks]`
 
@@ -556,6 +805,8 @@ return H
 
 A faction mod can also carry an ordinary `qm.toml` beside its `faction.toml` for behaviour changes that go beyond these hooks (Part 4).
 
+Template: [`faction-hooks`](#starting-from-a-template).
+
 ## Reading the active faction from another mod
 
 When a faction is active, the global `QMFactions` describes it:
@@ -572,6 +823,8 @@ local n = QMFactions and QMFactions.vehicle_name("sherman") -- "Example Tank" or
 
 `QMFactions` exists only while at least one faction is active, so test for it first.
 
+Template: [`faction-reader`](#starting-from-a-template).
+
 ## Players, profiles and saves
 
 - **One faction per side.** If a profile enables two factions for the same side, the launcher's Assets view lets the player pick which one runs. Without a pick the one with the higher `load_priority` is used and the log names the one left out. A pick stays put when the load order changes. One Allied and one Axis faction together is fine.
@@ -582,7 +835,7 @@ local n = QMFactions and QMFactions.vehicle_name("sherman") -- "Example Tank" or
 
 ## What a faction can't do
 
-A third side, new class slots, new vehicle types or vehicle stats, changing what a skill does, and the German side's spawn roles. These may come in later schema versions; `schema = 1` files will keep working.
+A third side, new class slots, new vehicle types or vehicle stats, and the German side's spawn roles. These may come in later schema versions; `schema = 1` files will keep working.
 
 ---
 
@@ -614,6 +867,8 @@ print("[Example Mod] loaded")
 - `target` is the game file. `pattern` is the line to find. `position` says where the `payload` goes.
 
 Launch the game and the line appears in the log (`Mods/qm/log/latest.log`).
+
+Template: [`first-patch`](#starting-from-a-template).
 
 ## Two ways to write a patch
 
@@ -664,36 +919,38 @@ A file with many patches is easier to keep in order when they are labelled. Any 
 
 ```toml
 [[pattern]]
-id = "example_mod:hud_clock"
-group = "HUD"
-target = "includes/drawFiles.lua"
-pattern = "drawHud()"
+id = "example_mod:save_note"
+group = "Saves"
+target = "main.lua"
+pattern = 'print("loading Save")'
 position = "after"
-payload = "ExampleMod.drawClock()"
+payload = 'print("[Example Mod] a save was found")'
 
 [[pattern]]
-id = "example_mod:hud_compass"
-group = "HUD"
-target = "includes/drawFiles.lua"
-pattern = "drawHud()"
+id = "example_mod:new_profile_note"
+group = "Saves"
+target = "main.lua"
+pattern = "newProfile(player)"
 position = "after"
-payload = "ExampleMod.drawCompass()"
+payload = 'print("[Example Mod] started a new profile")'
 
 [[regex]]
 id = "example_mod:faster_reload"
 group = "Balance"
-target = "includes/weapons.lua"
+target = "includes/urb_engine.lua"
 pattern = 'reloadTime = \d+'
 position = "at"
-payload = "reloadTime = 2"
+payload = "reloadTime = 3"
 ```
 
-- `group` is a label of your choosing: `"HUD"`, `"Balance"`, `"Fixes"`. Patches with the same label belong together.
+- `group` is a label of your choosing: `"Saves"`, `"Balance"`, `"Fixes"`. Patches with the same label belong together.
 - The launcher lists a mod's patches under their groups on the mod's **Patches** tab, in the order the groups first appear in the file. Patches without a group come last, under "Other patches". A mod that uses no groups is listed as before.
 - The game ignores `group`. It changes neither the order patches run in nor what they do; use `priority`, `before` and `after` for that. Patches of one group do not have to be next to each other in the file, though keeping them together is the point.
 - An older QuarterMaster warns about the unknown key and applies the patch as usual, so `group` alone needs no entry in `qm_features`.
 
 A comment line right above a patch's header (`# Draws the clock`) names a patch that has no `name` of its own, in both forms.
+
+Template: [`patch-groups`](#starting-from-a-template).
 
 ## Pattern patches
 
@@ -754,6 +1011,8 @@ payload = 'print("[Example Mod] started a new profile")'
 match_indent = true
 ```
 
+Template: [`pattern-positions`](#starting-from-a-template).
+
 ### Choosing a good line
 
 - Pick a line that appears once in the file, or use several lines, or set `times = 1` to take only the first match.
@@ -803,6 +1062,8 @@ print("[Example Mod] a wave is spawning")'''
 line_prepend = "$indent  "
 times = 1
 ```
+
+Template: [`regex-patch`](#starting-from-a-template).
 
 ### Pattern or regex?
 
@@ -854,6 +1115,8 @@ All mods share one set of variables, and a later mod's value replaces an earlier
 
 One built-in substitution works anywhere in a patch file: `{{qm_hack:patch_dir}}` becomes the full path of your mod's folder, for code that reads the mod's own files.
 
+Template: [`vars`](#starting-from-a-template).
+
 ---
 
 # Part 5: Adding your own Lua files
@@ -867,7 +1130,7 @@ A module patch registers one of your files under a name the game can `require`.
 `example.lua`:
 
 ```lua
-local ExampleMod = {}
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
 _G.ExampleMod = ExampleMod      -- make it reachable from patches, keybinds and other mods
 
 function ExampleMod.update(dt)
@@ -888,7 +1151,7 @@ version = "1.0.0"
 [patches.module]
 id = "example_mod:module"
 source = "example.lua"
-name = "includes/example"
+name = "includes/example_mod"
 before = "main.lua"
 
 # 2. Load it once the game's own files are loaded.
@@ -898,7 +1161,7 @@ id = "example_mod:require"
 target = "main.lua"
 pattern = 'require "includes/directives"'
 position = "after"
-payload = 'ExampleMod = require "includes/example"'
+payload = 'ExampleMod = require "includes/example_mod"'
 
 # 3. Call it every frame.
 [[patches]]
@@ -916,11 +1179,13 @@ match_indent = true
 | Key | Meaning |
 |---|---|
 | `source` | Your file, relative to the mod folder. It must be inside the mod folder: a path with `..` or an absolute path fails the mod. |
-| `name` | The name to `require`. Any name works; the game's own files are named `includes/<file>`. |
+| `name` | The name to `require`. Any name works; the game's own files are named `includes/<file>`. Name yours after your mod, as `includes/example_mod` is: every mod's modules share one list of names, and when two mods register the same name, the game loads only the last one's file for both (the log warns). |
 | `before` | The game file the module must be ready before. Use `"main.lua"`. |
 | `load_now` | `true` runs the module immediately, just before the `before` file loads, instead of waiting for a `require`. |
 
 `require "includes/directives"` is the last of the game's own files loaded at the top of `main.lua`, which makes "after it" the usual place to load a module: every game function exists by then, but `love.load` has not run yet. The `player` table and the game's images and sounds only exist once `love.load` has run, so code that needs them belongs in a function you call later, not at the top of your file.
+
+Template: [`module`](#starting-from-a-template).
 
 ### Ways to run your code
 
@@ -930,6 +1195,7 @@ match_indent = true
 | Module + `require` patch | When the `require` line runs | Most mods. Your code is in a real file with real line numbers in error messages. |
 | Module with `load_now = true` | Before `main.lua` starts; no game functions exist yet | Setting up something the game's own top-level code will read. |
 | Copy patch (below) | As part of the game file | Appending a block of functions to a game file. |
+| Event handler ([below](#game-events-qmevents)) | When a battle or wave starts or ends, or the game saves or loads | Code that answers what happens in the game, without patching its lines. |
 
 ## Replacing a whole game file
 
@@ -967,6 +1233,8 @@ sources = ["extra_functions.lua"]
 
 Copied code becomes part of the game file, so pattern and regex patches on that file can match it. Appended code can't follow a top-level `return` at the end of the file.
 
+Template: [`copy-patch`](#starting-from-a-template).
+
 ## Wrapping a game function
 
 Often the cleanest way to change what a game function does is to wrap it from your module instead of patching its lines. Keep the original and call it:
@@ -981,7 +1249,7 @@ function ExampleMod.install()
 end
 ```
 
-Call `ExampleMod.install()` from your `require` patch (`ExampleMod = require "includes/example"; ExampleMod.install()`).
+Call `ExampleMod.install()` from your `require` patch (`ExampleMod = require "includes/example_mod"; ExampleMod.install()`).
 
 | Patch the lines when | Wrap the function when |
 |---|---|
@@ -991,6 +1259,355 @@ Call `ExampleMod.install()` from your `require` patch (`ExampleMod = require "in
 Always call the original. A wrapper that doesn't call it silently turns off every other mod that wrapped the same function, and the launcher flags it ([Code checks](#code-checks)).
 
 QuarterMaster wraps a few game functions itself: `updateProfile` (the save check), and for an active faction `weaponCreator`, `specClick`, `newProfile`, the weapon pool functions, the name functions and the soldier and vehicle spawners. If your mod replaces one of these, QuarterMaster puts its own part back around your version when `love.load` ends, so the save check and the faction keep working whether or not you call the original. Its part runs once per call even when your function calls the wrapper it found.
+
+Template: [`wrap-function`](#starting-from-a-template).
+
+## Game events: `QM.Events`
+
+Your code can answer what happens in the game without patching the game's lines: register a function for an event, and QuarterMaster calls it when the event happens. Do it from a module (the `require` patch loads it before the game starts):
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Events.on("battle_start", function()
+  print("[Example Mod] a battle started")
+end, "example_mod")
+
+QM.Events.on("wave_start", function(wave)
+  print("[Example Mod] wave " .. wave)
+end, "example_mod")
+
+QM.Events.on("game_saved", function(file)
+  print("[Example Mod] the game saved " .. file)
+end, "example_mod")
+
+QM.Events.on("game_loaded", function(file)
+  print("[Example Mod] the game loaded " .. file)
+end, "example_mod")
+
+return ExampleMod
+```
+
+| Event | Happens when | The handler gets |
+|---|---|---|
+| `battle_start` | A battle or mission begins. | nothing |
+| `battle_end` | The battle is over and the game is back in its menus. | nothing |
+| `wave_start` | A new wave starts in a wave mode, such as classic. A wave ends when the next one starts or the battle ends. | the wave number |
+| `game_saved` | The game wrote a save file. | its name, such as `saveMNB3.lua` |
+| `game_loaded` | The game read a save file into play (at start, and when it switches between saves). | its name |
+| `ordnance_fired`, `ordnance_blast` | [Ordnance](#ordnance-qmordnance) is thrown, fired or called in, or a thrown or rifle grenade goes off. | its id, and the soldier, or x and y |
+| `explosion` | An explosion registered with `QM.Explosions` goes off. | its id, x and y |
+
+| Function | Does |
+|---|---|
+| `QM.Events.on(name, handler, owner)` | Calls `handler` each time the event happens, with the values above. `owner`, usually your mod id, names the handler in the log. Returns an id. |
+| `QM.Events.off(id)` | Stops a handler. |
+| `QM.Events.emit(name, ...)` | Sends an event to every handler of `name`. Name your mod's own events `<mod_id>:<event>`, such as `example_mod:supply_drop`, so other mods can answer them too. |
+
+Every handler runs protected: an error in one is written to the log with its owner, and the game and the other handlers go on. A handler that fails three times in a row is removed, with a line in the log. QuarterMaster finds battles and waves by watching the game once a frame, so a handler runs on the frame after the game changed, before the game's own update for that frame.
+
+Events need QuarterMaster 2.1.0 or newer: list `events` under `qm_features` in `mod.json` ([Feature gates](#feature-gates-min_qm-and-qm_features)). `qm lint` warns when a mod's Lua uses `QM.Events` without it.
+
+Template: [`events`](#starting-from-a-template).
+
+## Ordnance: `QM.Ordnance`
+
+Ordnance is anything a soldier throws, fires or calls in. The simplest is a new grenade: a sprite, an explosion and a skill that throws it. Register them from a module and QuarterMaster does the rest: it gives the grenade numbers the game uses for nothing else (so two mods never pick the same one), and adds the few hooks in the game's code it needs. The grenade flies as the game's frag does, with its own sprite.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Explosions.register({
+  id = "example_mod:blast",
+  based_on = "frag",                 -- the frag grenade's numbers, then these
+  fragRadius = 150,
+  fragDamage = 75,
+})
+
+ExampleMod.grenade = QM.Ordnance.register({
+  id = "example_mod:grenade",
+  sprite = "example_mod_grenade",    -- assets/sprites/example_mod_grenade.png
+  explosion = "example_mod:blast",
+  range = 1000,                      -- the farthest a soldier throws it
+  cooldown = 120,                    -- seconds before the skill is ready again
+  -- spin = 0,                       -- no turning: it flies pointing the way it was thrown
+  skill = { class = "light", slot = 2 },   -- the light infantry's second skill throws it
+})
+
+return ExampleMod
+```
+
+List `ordnance` under `qm_features` in `mod.json`. QuarterMaster adds the hooks only for a mod that does ([Feature gates](#feature-gates-min_qm-and-qm_features)), and `qm lint` warns when a mod's Lua uses `QM.Ordnance` or `QM.Explosions` without it. Grenades need QuarterMaster 2.2.0 or newer.
+
+| `QM.Ordnance.register` key | Meaning |
+|---|---|
+| `id` | Required. Start it with your mod id. |
+| `sprite` | The image's name in the game: a new image in `assets/sprites/` is named after its file. Required for a thrown or rifle grenade; without that image it flies as the game's, and the log says so. |
+| `kind` | `"thrown"` (the default): a hand grenade, as the frag. `"rifle"`: a [rifle grenade](#rifle-grenades), fired from a rifle. `"mortar"` and `"artillery"`: [mortar rounds, or a barrage](#mortars-and-artillery). `"airstrike"` and `"drop"`: [an air strike, or a supply drop](#air-strikes-and-supply-drops). |
+| `explosion` | What goes off: an explosion you registered, or one of the game's (`"mineExplosion"` is the frag's). The frag's when left out (a rifle grenade's: the game's rifle grenade explosion). |
+| `on_blast` | Instead of `explosion`: `function(x, y, particle)`, your own code where it lands. |
+| `range`, `cooldown` | The farthest it is thrown (1000, as the frag) and the seconds before the skill is ready again (120). |
+| `uses` | What a throw uses up on the soldier: `"frags"` unless you say otherwise; `false` for nothing. |
+| `tension` | The battle's tension after the blast (40, as the frag). |
+| `spin` | A thrown grenade: how fast it turns in the air (the frag's is 0.1 to 1, at random). `0` keeps it pointing the way it was thrown, the top of its image forward. |
+| `sound`, `sounds` | The sound of the throw (`"tossFrag"`); with `sounds = 3`, one of `sound1` to `sound3`. Each kind has its own. |
+| `skill` | `{ class = "<class>", slot = <n> }`: that class's skill `n` uses it (class skills are in Campaign battles): 1 to 3 are the class's own, which keep their icon and text unless set; 4 and up are new skills above them. With `unlock`, `icon`, `name` and `description` as in [Class skills](#class-skills-qmskills). Classes as in [Classes](#classes-classesslot-allied-side): `rifle`, `light`, `gunner`, ... |
+| `name`, `description` | Its skill's mouse-over text. |
+| `replaces_frag` | `"allied"`, `"axis"` or `"both"`: soldiers of that side throw it wherever they would throw a frag. |
+| `replaces_rifle_grenade` | A rifle grenade: `"allied"`, `"axis"` or `"both"`, as `replaces_frag` but for the game's rifle grenade ([Rifle grenades](#rifle-grenades)). |
+| `shots`, `spread`, `delay`, `interval`, `replaces_mortar`, `replaces_artillery` | Mortars and artillery: see [Mortars and artillery](#mortars-and-artillery). |
+| `plane`, `contents`, `on_open`, `replaces_bombing`, `replaces_strafing`, `replaces_drop` | Air strikes and drops: see [Air strikes and supply drops](#air-strikes-and-supply-drops). |
+
+`register` returns the entry: its `id`, `type` and `prompt` (the numbers the game uses). `QM.Ordnance.giveSkill(class, slot, ordnance)` and `QM.Ordnance.swapFrag(side, grenade)` do the same as `skill` and `replaces_frag` later, for instance from a faction's hooks.
+
+`QM.Explosions.register` takes an `id`, `based_on` (a preset), and any of the explosion's numbers to change: `atRadius`, `atDamage` (against vehicles), `blastRadius`, `blastDamage`, `fragRadius`, `fragDamage`, `demoRadius` (buildings), `moraleHit`, `stunRange`, `stunTime`, `size`, `crater` (its size, 0 for none), and `sound` (with `sounds = 3`, one of `sound1` to `sound3`). The presets are the game's own explosions: `frag`, `contact`, `at_grenade`, `rifle_grenade`, `mortar`, `faust`, `artillery`, `heavy_mortar`, `bomb` and `strafe`, or a game tag such as `"mineExplosion"`. An explosion goes off wherever the game's own go off: `createExplosion("example_mod:blast", x, y)` works from any of your code.
+
+Ordnance thrown, fired or called in sends the [event](#game-events-qmevents) `ordnance_fired` (its id and the soldier, when a soldier did it), and a thrown or rifle grenade's blast `ordnance_blast` (its id, x and y).
+
+Template: [`custom-grenade`](#starting-from-a-template).
+
+## Rifle grenades
+
+A grenade with `kind = "rifle"` is a rifle grenade. A soldier fires it from a rifle, as the game's own rifle grenade: it flies straight to where it was aimed and goes off where it lands, or on the first wall. Only a rifle that takes rifle grenades fires one (`rgCapable = 1`, see [Weapons](#weapons-weapons)), and each shot uses one of the soldier's rifle grenades, as the game's does.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Explosions.register({
+  id = "example_mod:rifle_blast",
+  based_on = "rifle_grenade",             -- the game's rifle grenade numbers, then these
+  fragRadius = 140,
+})
+
+ExampleMod.rifleGrenade = QM.Ordnance.register({
+  id = "example_mod:rifle_grenade",
+  kind = "rifle",                         -- fired from a rifle, as the game's rifle grenade
+  sprite = "example_mod_rifle_grenade",   -- assets/sprites/example_mod_rifle_grenade.png
+  explosion = "example_mod:rifle_blast",
+  skill = { class = "rifle", slot = 2 },  -- the riflemen's rifle grenade skill fires it
+  replaces_rifle_grenade = "axis",        -- and Axis soldiers fire it instead of theirs
+})
+
+return ExampleMod
+```
+
+Everything in [Custom grenades](#ordnance-qmordnance) works for a rifle grenade too. These differ:
+
+| | Thrown (the default) | `kind = "rifle"` |
+|---|---|---|
+| Flies as | the frag | the game's rifle grenade |
+| `explosion` when left out | the frag's | the game's rifle grenade explosion |
+| `cooldown` when left out | 120 | 180, as the game's rifle grenade skill |
+| `tension` when left out | 40 | left as it is, as the game's rifle grenade does |
+| Uses up | `uses` (`"frags"`) | one of the soldier's rifle grenades |
+| `sound` | the throw (`"tossFrag"`) | when its skill is armed (`"rifleGrenadeEquip"`); the shot is the game's own |
+| Stands in for the game's | `replaces_frag` | `replaces_rifle_grenade` |
+
+`replaces_rifle_grenade` is `"allied"`, `"axis"` or `"both"`: soldiers of that side fire it wherever they would fire the game's rifle grenade. That is the AI's, and on the Allied side also the rifle class's second skill, which is the game's rifle grenade. `skill` puts it on any class skill or a [fourth skill](#class-skills-qmskills); the soldier still needs a rifle that takes rifle grenades. `QM.Ordnance.swapRifle(side, grenade)` does what `replaces_rifle_grenade` does, later.
+
+Template: [`rifle-grenade`](#starting-from-a-template).
+
+## Mortars and artillery
+
+Two more kinds go off without flying across the screen, as the game's own do: only the explosion shows, so they need no sprite.
+
+- `kind = "mortar"`: a soldier sets up a mortar and fires `shots` rounds at the spot clicked, each landing up to `spread` from it, as the game's mortar (the rifle class's third skill). As in the game, not indoors, under a camouflage net or under a tree.
+- `kind = "artillery"`: a barrage called in on the spot clicked, as the game's radio call: `shots` shells, each a far shot, then its whistle, then its blast, each landing up to `spread` from the last.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Explosions.register({
+  id = "example_mod:heavy_shell",
+  based_on = "artillery",                 -- the game's artillery shell, then these
+  fragRadius = 150,
+})
+
+-- A mortar: the riflemen fire it with their third skill (the game's mortar), and the Axis
+-- mortar men fire it too.
+ExampleMod.mortar = QM.Ordnance.register({
+  id = "example_mod:heavy_mortar",
+  kind = "mortar",
+  explosion = "hvyExplosion",             -- the game's heavy mortar
+  shots = 4,                              -- rounds each time the skill fires it
+  skill = { class = "rifle", slot = 3 },
+  replaces_mortar = "axis",
+})
+
+-- A barrage the officers call in where you click, as their fourth skill.
+ExampleMod.barrage = QM.Ordnance.register({
+  id = "example_mod:barrage",
+  kind = "artillery",
+  name = "Heavy barrage",
+  description = "eight heavy shells where you click",
+  icon = "example_mod_barrage",           -- assets/sprites/example_mod_barrage.png
+  explosion = "example_mod:heavy_shell",
+  shots = 8,
+  skill = { class = "officer", slot = 4 },
+})
+
+return ExampleMod
+```
+
+| | `kind = "mortar"` | `kind = "artillery"` |
+|---|---|---|
+| `explosion` when left out | the game's mortar (`"mortarExplosion"`) | the game's artillery shell (`"artyExplosion"`) |
+| `shots` | rounds each time a skill fires it (6) | shells in a barrage (5) |
+| `spread` | how far a round lands from the spot (150) | how far each shell lands from the last (250) |
+| `cooldown` when left out | 180, as the game's mortar skill | 300, as the game's radio call |
+| `delay`, `interval` | | seconds before the first shell (5 to 15), and between shells (1 to 10) |
+| `sound` | when the mortar is set up (`"deployMortar"`) | the radio call (`"barrage"`, with `sounds = 5`: one of `barrage1` to `barrage5`) |
+| Stands in for the game's | `replaces_mortar`: that side's mortar men fire it, and on the Allied side the rifle class's third skill | `replaces_artillery`: that side's barrages land with its explosion |
+
+`range` limits how far from the soldier the spot can be (no limit unless set). A side's swap keeps the game's own rounds and shells and changes what goes off; `shots`, `spread`, `delay` and `interval` are for its skill. `QM.Ordnance.callIn(ordnance, x, y)` calls a barrage on a spot of the map from any of your code, and `QM.Ordnance.swapMortar(side, ordnance)` and `QM.Ordnance.swapArtillery(side, ordnance)` do what the `replaces_` keys do, later.
+
+`on_blast` is for thrown and rifle grenades. Wherever a registered explosion goes off, it sends the [event](#game-events-qmevents) `explosion` (its id, x and y).
+
+Template: [`mortar-and-artillery`](#starting-from-a-template).
+
+## Air strikes and supply drops
+
+Two more kinds are called in on the spot clicked, as the game's radio operators call them in:
+
+- `kind = "airstrike"`: a plane flies over and its `shots` hit the spot, each up to `spread` from it, `interval` seconds apart: one bomb, as the game's bomber, unless you say otherwise.
+- `kind = "drop"`: a cargo plane flies over and a supply crate comes down by parachute on the spot. Opened, it holds `shots` items from `contents`, the game's loot names, or the game's own mix when there are none.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Explosions.register({
+  id = "example_mod:big_bomb",
+  based_on = "bomb",                      -- the game's bomber's bomb, then these
+  blastRadius = 150,
+})
+
+-- A bomber run the radio operators call in where you click, as their fourth skill.
+ExampleMod.bombers = QM.Ordnance.register({
+  id = "example_mod:bombers",
+  kind = "airstrike",
+  name = "Bomber run",
+  description = "three heavy bombs where you click",
+  explosion = "example_mod:big_bomb",
+  shots = 3,                              -- bombs
+  spread = 150,                           -- how far each lands from the spot
+  interval = 0.5,                         -- seconds between them
+  skill = { class = "comms", slot = 4 },
+})
+
+-- A supply drop the medics call in, as their fourth skill.
+ExampleMod.medicalDrop = QM.Ordnance.register({
+  id = "example_mod:medical_drop",
+  kind = "drop",
+  name = "Medical drop",
+  description = "a crate of med packs and rations where you click",
+  contents = { "loot_medPack", "loot_ration" },
+  shots = 4,                              -- items in the crate
+  skill = { class = "medic", slot = 4 },
+})
+
+return ExampleMod
+```
+
+| | `kind = "airstrike"` | `kind = "drop"` |
+|---|---|---|
+| What comes | `explosion` (the game's bomb, `"bombExplosion"`, unless set) | a supply crate |
+| `shots` | hits (1) | items in the crate (3) |
+| `spread`, `interval` | how far each hit lands from the spot (100), and seconds between hits (a fifteenth) | |
+| `contents`, `on_open` | | the game's loot names the crate holds, such as `"loot_medPack"`, `"loot_ration"`, `"loot_ammo"` (one of the game's special ammo kinds) or `"side_<gun>"`; and `function(x, y, soldier)` when it is opened |
+| `delay` | seconds before the plane comes (5 to 25) | seconds before the cargo plane comes (5 to 15) |
+| `plane` | the plane that flies over: an image's name (the game's fighter unless set) | the cargo plane (the game's unless set) |
+| `sprite` | | the parachute's image (the game's unless set) |
+| `cooldown` when left out | 240, as the game's bomber call | 300 |
+| `sound` | the radio call (`"airStrike"`, with `sounds = 5`) | when the call is accepted (`"callAccepted"`) |
+| Stands in for the game's | `replaces_bombing`: that side's bombing runs (the Allies' bomber, the Axis Stukas) drop its explosion; `replaces_strafing`: every hit of that side's strafing runs is its explosion | `replaces_drop`: the Allies' supply crates hold its `contents` (as many items as the game's crate) and run its `on_open` |
+
+A strafing run is some 50 hits, so give `replaces_strafing` a light explosion, such as one based on `strafe`; `replaces_bombing` and `replaces_strafing` are two keys, so one entry can take either run or both. A swap keeps the game's own planes and timing. `QM.Ordnance.callIn(ordnance, x, y)` calls an air strike, a drop or a [barrage](#mortars-and-artillery) on a spot of the map from any of your code, and `QM.Ordnance.swapBombing`, `swapStrafing` and `swapDrop` (side, ordnance) do what the `replaces_` keys do, later.
+
+Template: [`air-support`](#starting-from-a-template).
+
+## Class skills: `QM.Skills`
+
+Each class has three skills, one per skill level, shown above the soldier's portrait in a Campaign battle (classic mode has no class skills). A mod can change any of them, give it its own code, ordnance or another class's skill, give it another skill level, remove it, and add as many new skills as it likes, with skill levels past 3.
+
+The simplest is a new skill. `QM.Skills.add` puts it on the class's next free slot above the game's three:
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Skills.add({
+  class = "rifle",                    -- the class that gets the skill
+  name = "Rally",
+  description = "charge forward, as the light infantry do",
+  icon = "example_mod_rally",         -- assets/sprites/example_mod_rally.png
+  cooldown = 90,                      -- seconds before it is ready again
+  use = function(soldier)
+    buffer(soldier, "charge")         -- the game's own charge buff
+    buffSound:clone():play()
+  end,
+})
+
+return ExampleMod
+```
+
+Everything else is `QM.Skills.set` on a slot: 1 to 3 are the class's own skills, 4 and up new ones.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+-- Change a game skill: the riflemen's armour-piercing rounds, with a new name, icon and cooldown.
+QM.Skills.set({ class = "rifle", slot = 1, name = "Tungsten rounds",
+  description = "armour-piercing rounds, ready sooner", icon = "example_mod_tungsten", cooldown = 120 })
+
+-- Give a game skill your own code: the riflemen's rifle grenade becomes a steadying buff.
+QM.Skills.set({ class = "rifle", slot = 2, name = "Hold fast", description = "steady under fire",
+  cooldown = 90, use = function(soldier)
+    buffer(soldier, "hold fast")          -- the game's own buff
+    buffSound:clone():play()
+  end })
+
+-- Another class's game skill: the riflemen's third is the light infantry's charge.
+QM.Skills.set({ class = "rifle", slot = 3, game = "light:3" })
+
+-- Remove a skill, and give another an earlier level.
+QM.Skills.remove("gunner", 3)                               -- no incendiary rounds
+QM.Skills.set({ class = "sniper", slot = 3, unlock = 1 })   -- head shots from the start
+
+-- New skills, as many as you like, at skill levels past 3 too.
+QM.Skills.add({ class = "medic", game = "officer:1", unlock = 4 })   -- the officer's rally
+QM.Skills.add({ class = "medic", name = "Second wind", description = "on their feet again",
+  unlock = 5, cooldown = 60, use = function(soldier)
+    buffer(soldier, "charge")
+  end })
+
+return ExampleMod
+```
+
+| `QM.Skills.set` and `add` key | Meaning |
+|---|---|
+| `class` | Required. The class, as in [Classes](#classes-classesslot-allied-side): `rifle`, `light`, `gunner`, ... |
+| `slot` | Required for `set`: 1 to 3 are the class's own skills, 4 and up new ones; `add` takes the next free one. New skills go above the third, seven to a column, then in a column to the right. |
+| `use` | `function(soldier, index)`: what the skill does, at once, when it is clicked. |
+| `ordnance` | [Ordnance](#ordnance-qmordnance) (an entry or its id), thrown, fired or called in where the player clicks next. `skill = { class = "...", slot = ... }` in `QM.Ordnance.register` does the same. |
+| `game` | A game skill: `2` (the class's own skill 2) or `"light:3"` (any class's), with its own icon and text unless you set them. The radio operator's calls go through only for radio operators, as the game checks the class when the call is made. |
+| `remove` | `true`: the class has no skill in this slot. |
+| none of these | On slots 1 to 3, the game's own skill stays, with the other keys' changes. |
+| `name`, `description` | The mouse-over text, as "name: description", and the promotion's text for its skill level. |
+| `icon` | Its icon, by its name in the game (an image in `assets/sprites/`). The game's skill icons are 46 by 46. A new skill without one shows the game's plain circle. |
+| `cooldown` | Seconds before it can be used again: the game's own, the ordnance's, or 60 for `use`, unless set. The button shows the time left. |
+| `unlock` | The skill level it comes with: its slot for the game's three, 3 (after the third) for a new skill, unless set. Past 3, promotions offer more skill levels, up to the class's highest. |
+
+`QM.Skills.remove(class, slot)` is `set` with `remove = true`, and `QM.Skills.get(class, slot)` returns what is set. A skill level whose skills have all moved or gone is still a step in promotions, with no text. Several mods can change the same class; for one slot, the last one loaded holds, with a line in the log.
+
+List `skills` under `qm_features` in `mod.json` (or `ordnance` when a skill uses ordnance): QuarterMaster adds the hooks skills work through only for a mod that does. `qm lint` warns when a mod's Lua uses `QM.Skills` without either. Class skills need QuarterMaster 2.2.0 or newer.
+
+Templates: [`fourth-skill`](#starting-from-a-template), [`class-skills`](#starting-from-a-template).
 
 ---
 
@@ -1050,6 +1667,8 @@ description = "How many soldiers you can field."
 | `aliases` | Extra names the value is also stored under (below). |
 
 The launcher's mod page has an Options tab that edits the same options outside the game.
+
+Template: [`options`](#starting-from-a-template).
 
 ### Showing an option only when it applies
 
@@ -1113,6 +1732,8 @@ submenu = "advanced"
 - An option whose `submenu` names no `"submenu"` option of the same mod is shown on the mod's first page.
 - List `config_submenus` under `qm_features` in `mod.json` ([Feature gates](#feature-gates-min_qm-and-qm_features)). A QuarterMaster older than 2.0.2 cannot read a config with a submenu in it, and without the feature name it would load the mod with no options at all. `qm lint` warns when a submenu is used without it.
 
+Template: [`options-submenu`](#starting-from-a-template).
+
 ### Reading an option in Lua
 
 The current value is in three places. Pick one and stay with it.
@@ -1133,7 +1754,7 @@ In `modSettings` and `player`, a checkbox is stored as the number 1 or 0, as the
 
 In those two tables each option is stored under several names at once: its `id`, the camelCase form of the id (`doubleXp`), both with `Enabled` added (`doubleXpEnabled`), and anything in `aliases`. Aliases exist so that older code reading a particular name keeps working.
 
-Settings are saved in `saveModSettings.lua` in the game's save folder and are loaded before your module's code at `love.load` runs.
+Settings are saved in `saveModSettings.lua` in the game's save folder and are loaded before your module's code at `love.load` runs. Each launcher profile keeps its own copy: a change made in the game's menu goes into the profile that ran it, and one made in the launcher's Options tab goes into the active profile, so both are there at the next launch.
 
 ### Acting when an option changes
 
@@ -1224,6 +1845,8 @@ end
 
 Players rebind keys on the Keybinds screen; bindings are saved in `saveKeybinds.lua`. A pressed key that triggers a mod action is not passed on to the game.
 
+Template: [`keybind`](#starting-from-a-template).
+
 ### Other ways to use a keybind
 
 **Attach the function in Lua** instead of naming it in the config, for a local function or a closure:
@@ -1310,18 +1933,20 @@ end
 | `subtitle`, `description` | Text on the card and its tooltip. |
 | `icon` | An image shown on the card, as a path the game can open, such as `Mods/ExampleMod/card.png`. |
 | `priority` | Cards with higher numbers come first. Default 50. |
-| `on_click` | `"page:<page id>"` opens one of your pages; any other text is the name of a global function to call. |
+| `on_click` | `"page:<page id>"` opens one of your pages; any other text names the function to call (see below). |
 
-Function names in `on_click` and `action_on_click` here must be plain globals (`exampleStartOperation`), not a dotted path into a table. Keybinds and option buttons accept dotted names; modes and pages don't.
+A function name in `on_click` or `action_on_click` is a global function (`exampleStartOperation`) or one a level into a global table (`ExampleMod.start`), as for keybinds and option buttons. It is looked up when the click happens, so the function may be defined after the card. A name with a dot needs QuarterMaster 2.1.0 or later in a card or a page.
 
 | Page key | Meaning |
 |---|---|
 | `id`, `title` | Required. |
 | `content` | The text. |
 | `action_label` | The text of the action button. Without it there is no button. |
-| `action_on_click` | The name of a plain global function the button calls. |
+| `action_on_click` | The name of the function the button calls, as for `on_click`. |
 
-From Lua the same things are `QM.Menu.registerMenuButton(def)` and `QM.Menu.registerPage(def)`, where `on_click` and `action_on_click` may be functions.
+From Lua the same things are `QM.Menu.registerMenuButton(def)` and `QM.Menu.registerPage(def)`, where `on_click` and `action_on_click` may also be functions. Give a card or page registered from Lua its `modId`, so `page:<page id>` finds your page.
+
+Template: [`mod-operations`](#starting-from-a-template).
 
 ## A fully custom screen
 
@@ -1330,14 +1955,15 @@ For a screen you draw yourself, ask for a page number and supply two functions: 
 ```lua
 local function draw()
   love.graphics.printf("Example Mod statistics", 50, 200, 800, "left")
+  love.graphics.printf("Back", 35, 690, 100, "left")   -- the label of the Back button below
 end
 
 local function registerButtons()
   -- Button.new(x, y, width, height, label, status, hoverable, tooltip)
-  buttons[#buttons + 1] = Button.new(32, 686, 60, 30, "example_back", "active", true, "Back")
+  buttons[#buttons + 1] = Button.new(32, 686, 60, 30, "example_mod_back", "active", true, "Back")
 end
 
-function example_backButton()      -- clicking a button calls the global <label>Button
+function example_mod_backButton()  -- clicking a button calls the global <label>Button
   menuPage = 1                     -- 1 is the main menu
 end
 
@@ -1348,6 +1974,8 @@ local pageNumber = QM.Menu.allocatePage("example_mod", "stats", draw, registerBu
 The game shows whichever screen `menuPage` holds. `allocatePage` hands out numbers from 100 up so mods never collide; asking again with the same mod id and page id returns the same number. `QM.Menu.getPage("example_mod", "stats")` looks a number up.
 
 A button's click handler is always the global function named after its label plus `Button`. Since that name is shared by every mod, start your labels with your mod id.
+
+Template: [`custom-screen`](#starting-from-a-template).
 
 ### QM.Menu functions
 
@@ -1400,7 +2028,7 @@ id = "example_mod:require"
 target = "main.lua"
 pattern = 'require "includes/directives"'
 position = "after"
-payload = 'ExampleMod = require "includes/example"'
+payload = 'ExampleMod = require "includes/example_mod"'
 stack = "last"               # or "first"
 ```
 
@@ -1434,6 +2062,8 @@ payload = 'ExampleMod.useHelper()'
 
 This `requires` on a patch is separate from `requires` in `mod.json`, which is about whole mods.
 
+Template: [`requires-order`](#starting-from-a-template).
+
 ## Anchors: placing your code on another mod's code
 
 An anchor says "put my code next to the code that patch added", with your own `pattern` as the fallback when that patch isn't there. Add `[[patches.pattern.anchors]]` tables under the patch:
@@ -1445,7 +2075,7 @@ id = "example_mod:after_other"
 target = "main.lua"
 pattern = 'require "includes/directives"'    # the fallback, used when other_mod is off
 position = "after"
-payload = 'ExampleMod = require "includes/example"'
+payload = 'ExampleMod = require "includes/example_mod"'
 
 [[patches.pattern.anchors]]
 within = "other_mod:load_module"
@@ -1455,6 +2085,8 @@ edge = "end"                                 # after the last line of that patch
 With `other_mod` enabled, your line goes directly after the last line of its block instead of somewhere among the blocks at that line. With `other_mod` off, your line goes after `require "includes/directives"` as it would without the anchor.
 
 An anchor on another mod's patch is only used if your `mod.json` lists that mod under `requires`. Anchors on your own mod's patches need nothing.
+
+Template: [`anchors`](#starting-from-a-template).
 
 ### The three kinds of anchor
 
@@ -1626,6 +2258,8 @@ within = "other_mod:halt_fix"
 pattern = "OtherMod.clearPath(soldier)"
 exact = true
 ```
+
+Template: [`compat-patch`](#starting-from-a-template).
 
 ### Override keys
 
@@ -1807,8 +2441,16 @@ If your mod uses newer QuarterMaster features, say so in `mod.json`. A QuarterMa
 | `asset_choices` | `[[asset_choices]]` entries |
 | `short_patches` | Patches written in the short form: `[[pattern]]`, `[[regex]]`, `[[copy]]`, `[[module]]` |
 | `config_submenus` | `type = "submenu"` options in the mod's config |
+| `events` | `QM.Events` in the mod's Lua |
+| `ordnance` | `QM.Ordnance` or `QM.Explosions` in the mod's Lua, or `[[ordnance]]` in `faction.toml` |
+| `skills` | `QM.Skills` in the mod's Lua, or `[[skills]]` in `faction.toml` |
+| `ranks` | `[ranks]` in `faction.toml` |
+| `faction_sprite_sizes` | `[sprites]` entries with a size or a place in `faction.toml` |
+| `sprite_transforms` | `offset`, `draw_size`, `rotate` or `flip` in a `[sprites]` rule of `qm.toml` |
 
 List the features the mod uses, and only those. The gates cover a whole mod; there is no way to gate a single patch or override entry. Patch-level `requires` has no feature name; if your mod depends on it being checked, set `min_qm`.
+
+Template: [`feature-gates`](#starting-from-a-template).
 
 ## Code checks
 
@@ -2039,6 +2681,8 @@ Text shown in the game lives in global variables in `includes/localisation.lua`:
 
 # Part 9: Tools
 
+The launcher has its own editor for mods as well, the Mod Engine: see [Part 12](#part-12-the-mod-engine).
+
 ## The `qm` command line
 
 `qm.exe` comes with QuarterMaster: the installer puts it beside the launcher and can add it to PATH, and the zip has it next to `qm-launcher.exe`. It works on the same library, profiles and saves as the launcher. The commands a mod author uses:
@@ -2062,20 +2706,11 @@ Text shown in the game lives in global variables in `includes/localisation.lua`:
 
 ### Templates
 
-`qm new <id> "<name>"` makes a folder named after the mod, with a `mod.json`, a `README.md` and the files of the template you pick with `--template`. Without `--template` you get `patch`.
-
-| Template | Starts you with |
-|---|---|
-| `empty` | `mod.json` and a `qm.toml` with no patches yet, and one commented example to switch on. |
-| `patch` | One commented pattern patch on `main.lua` ([Part 4](#part-4-changing-game-code-qmtoml)). |
-| `module` | Your own Lua file, registered, loaded with the game and called every frame ([Part 5](#part-5-adding-your-own-lua-files)). |
-| `settings` | The `module` files plus a `config.toml` with two options and a keybind, and Lua that reads them ([Part 6](#part-6-settings-keybinds-and-menus-configtoml)). |
-| `assets` | An `assets/` folder for replacement sounds, music, sprites and fonts. No code ([Part 2](#part-2-replacing-art-and-sound-assets)). |
-| `faction` | A commented `faction.toml` with every section, and its folders ([Part 3](#part-3-faction-mods-factiontoml)). |
+`qm new <id> "<name>" --template <template>` makes a folder named after the mod from one of the [templates](#starting-from-a-template), with your id and name in place of the template's, and a `README.md` when the template has none. Without `--template` you get `first-patch`. `qm --help` lists every template.
 
 Every template passes `qm lint` as it is written, so you start from a mod that loads. `--author "<name>"` fills in `authors`, and `--dir <folder>` makes the mod somewhere other than the current folder.
 
-The older template names still work and give the nearest of these: `single_anchor_patch` (`patch`), `multi_file_engine_hook` and `gameplay_patch` (`module`), `gmenu_settings` and `gmenu_config` (`settings`), `sprite_replacer`, `sound_replacer`, `custom_battle_music` and `asset_file_injection` (`assets`), `faction_mod` (`faction`). Seven gameplay templates from before the built-in menu, asset loading and factions were removed, because they hooked game functions that no longer match the game: `custom_hud_overlay`, `custom_particle_fx`, `custom_weapon`, `custom_soldier_class`, `custom_battle_condition`, `custom_reinforcement_card` and `custom_map_structure`.
+The older template names still work and give the nearest template: `patch` and `single_anchor_patch` (`first-patch`), `multi_file_engine_hook` and `gameplay_patch` (`module`), `settings`, `gmenu_settings` and `gmenu_config` (`options`), `assets`, `sound_replacer` and `asset_file_injection` (`replace-sound`), `sprite_replacer` (`replace-image`), `custom_battle_music` (`replace-music`), `faction` and `faction_mod` (`faction-minimal`). Seven gameplay templates from before the built-in menu, asset loading and factions were removed, because they hooked game functions that no longer match the game: `custom_hud_overlay`, `custom_particle_fx`, `custom_weapon`, `custom_soldier_class`, `custom_battle_condition`, `custom_reinforcement_card` and `custom_map_structure`.
 
 ## Editor schemas
 
@@ -2116,7 +2751,7 @@ print(qm.mod_dir)                -- the Mods folder
 
 ### `QM.Sprites`
 
-The global `QM.Sprites` controls the size an image is shown at ([Part 2](#image-resolution-and-size)). It exists in every modded game.
+The global `QM.Sprites` controls the size an image is shown at ([Part 2](#image-resolution-and-size)) and where it sits in its box ([Lining an image up](#lining-an-image-up)). It exists in every modded game.
 
 ```lua
 local badge = love.graphics.newImage("example_badge.png")   -- a 400x400 file
@@ -2129,7 +2764,9 @@ print(badge:getWidth())                                      -- 100
 | `setSize(image, w, h)` | Shows the image at an exact size. |
 | `setScale(image, k)` | Shows it at `k` times its own pixel size. `1` is its pixel size. |
 | `matchSize(image, other)` | Shows it at the size `other` is shown at. |
-| `reset(image)` | Back to its pixel size. |
+| `setTransform(image, t)` | Moves, sizes, turns and mirrors the picture in its box: `t` is `{ offset = { x, y }, draw_size = { w, h }, rotate = degrees, flip = "x" }`, any of them, as the `[sprites]` keys. `nil` takes it off. |
+| `transformOf(image)` | The image's place as `setTransform` takes it, or `nil` when it has none. |
+| `reset(image)` | Back to its pixel size, with no place. |
 | `rawSize(image)` | The file's real width and height. |
 | `scaleOf(image)` | Shown size over pixel size, as two numbers (width, height). `1, 1` when it is shown at its pixel size. |
 
@@ -2234,7 +2871,7 @@ Use `love.filesystem` for files where you can: it is confined to the game's save
 ## A working loop
 
 1. Keep your mods in one workspace folder, one subfolder per mod, and point the launcher at it (**Settings > Paths**). A folder that does not exist yet is made. Then pick how the launcher uses it (below).
-2. Run `qm lint <mod>` after each change. It catches a pattern that no longer matches without starting the game.
+2. Run `qm lint <mod>` after each change, or edit in the launcher's [Mod Engine](#part-12-the-mod-engine), which runs the same check when you save. It catches a pattern that no longer matches without starting the game.
 3. Launch from the launcher or with `qm launch`.
 4. Read the log, or turn on [debug mode](#debug-mode) to watch it in a console window as the game runs.
 
@@ -2285,6 +2922,8 @@ if qm.debug then
   print("[ExampleMod] squad size is " .. tostring(#player.deployedTroops))
 end
 ```
+
+Template: [`debug-page`](#starting-from-a-template).
 
 ## Developer commands
 
@@ -2343,7 +2982,7 @@ When Lua code crashes, QuarterMaster works out which mod's patch wrote the line 
 
 Things QuarterMaster does for every modded game, which you don't need to handle yourself:
 
-- **Steam stats.** Leaderboard uploads, achievements and stats are switched off while mods are loaded. Don't try to turn them back on.
+- **Steam stats.** Leaderboard uploads and new leaderboards, achievements, stats and resetting stats are switched off while mods are loaded, so a modded game never changes the player's Steam record. Don't try to turn them back on.
 - **Steam must be running.** The game needs Steam to start. Without it, QuarterMaster shows a message box ("Steam is not running, or this Steam account does not own the game") and closes the game when the box is dismissed. The log has a `[QM] Steam did not start` line. Before this, the game closed with no message.
 - **Save slots.** Each profile has its own save slot, so a modded game never touches a vanilla save. A slot used with mods is marked as modded for good. A slot locked as vanilla can't be launched with mods.
 - **Damaged saves.** A save file that fails to load does not stop the game. The damaged file is kept as `<name>.damaged` and the game gets the newest copy that loads: `backUp.lua` (for `saveMNB3.lua`), then `<name>.prev`, then a fresh profile. The log says which, in lines starting `[QM] Save guard:`.
@@ -2360,6 +2999,8 @@ qm pack ExampleMod --out dist
 ```
 
 `qm pack` writes `ExampleMod.zip` and prints its entry for a release index, including the SHA-256 checksum. The zip holds one folder named after the mod (`ExampleMod/mod.json`, `ExampleMod/qm.toml` and so on), so unpacking it into the Mods folder gives `Mods/ExampleMod/`. Players install the zip from the launcher; it can also be dropped into the Mods folder as is. Don't leave it next to the `ExampleMod` folder it was packed from: only one of the two loads (see [The files in a mod](#the-files-in-a-mod)).
+
+The Mod Engine's **Release** view does these steps for you: see [Releasing](#releasing).
 
 Before you pack:
 
@@ -2389,6 +3030,8 @@ QuarterMaster updates itself the same way: Settings > Updates shows the installe
 ## Listing a mod in the launcher's Browse tab
 
 Published mods appear on the QuarterMaster site and in the launcher's **Mods > Browse** tab, where players install them with one click and get updates automatically. The site checks for new releases every 15 minutes; GitHub sometimes delays a check, so allow up to an hour or two. A mod needs three things to be listed.
+
+Template: [`publish-ready`](#starting-from-a-template).
 
 ### 1. Make the repository findable
 
@@ -2496,6 +3139,168 @@ Each listed mod gets a card in the site's mod list and a page showing its pictur
 ### Removal
 
 A mod that breaks the rules or harms players is removed by adding its repository to the site's denylist. To take your own mod off the list, remove its `[publish]` table or the topic; for a registered repository, open a pull request that removes it from your file. Copies already installed stay on players' machines.
+
+---
+
+# Part 12: The Mod Engine
+
+The Mod Engine is the launcher's own place to make mods: a file list, an editor that knows QuarterMaster's files, the same checks `qm lint` runs while you type, the [Patch Studio](#the-patch-studio) for writing patches against the game's code, the [Sprites](#sprites-lining-up-images) view for lining images up with the game's, a [test run](#testing-your-mod) of the mod alone, and the steps of a [release](#releasing). Open it with the **Mod Engine** switch at the bottom of the sidebar; the switch takes you back.
+
+It works on the mods in your workspace folder, so set one first (**Settings > Paths**, see [A working loop](#a-working-loop)). It works whether the launcher is on the Library or the Workspace side. What the game runs is unchanged by it: on the Workspace side a saved file is in the next launch; on the Library side, **Sync now** copies the workspace into the library.
+
+## The three columns
+
+| Column | Shows |
+|---|---|
+| Workspace | Each mod folder in the workspace: its name, what kind of mod it is (patches, faction, assets, or no mod files yet), its version, and the result of its last full check. Folders whose names start with `_` or `.`, and the `qm` folder, are not listed. |
+| Files | The open mod's files and folders. **New file** and **New folder** make them in the folder you picked (a file you picked stands for its folder), and a name with `/` makes folders on the way. **Rename** renames, and moves with a `/` in the new name. **Move to the Recycle Bin** puts a file or folder there, so it can be restored. Files and folders whose names start with `.` are not listed. |
+| Editor | The open files as tabs, a `*` on each with unsaved changes, and the problems found below them. |
+
+**Library** under the workspace list shows the installed mods. They open read-only: the launcher keeps them as they were installed. **Copy to workspace** copies one into a new workspace folder named after the mod (with `-2` and so on when the name is taken) and opens the copy, which you can then change. On a mod's **Overview** tab, **Edit in Mod Engine** opens a workspace mod and **Open in Mod Engine** opens a library mod read-only.
+
+## Starting from a template
+
+A template is a small mod that works as it is, made for one thing the modding kit does, with comments on the lines that matter. Its first lines say what it does, what to change first, where this wiki explains it, and what to try next. Templates use this wiki's made-up names (`example_mod`, Example Mod, `ExampleMod`); a mod made from one gets your names in their place, in its files and in their names.
+
+- **New mod** above the workspace list (and on the page shown before a mod is picked) opens the catalog, sorted by the parts of this wiki, with a search box. Pick a template to read its files; **Read it** opens its section of this wiki. Then name the mod: the id is made from the name until you type one of your own, and the folder is the name without spaces or punctuation. **Create mod** makes the folder in the workspace and opens the template's first file.
+- **Add example** in the Mod Engine's header adds a template to the mod you have open, with your mod's names. Its files are copied in; its patches go into your `qm.toml`, its options, keybinds and pages into your `config.toml`, and its faction sections into your `faction.toml` (your faction's id, name and side stay yours), under a comment naming the template. A feature it needs is listed in `mod.json`; your `README.md` and `CHANGELOG.md` stay as they are. The dialog lists every change before anything is written. Nothing of yours is overwritten: when a file, an id, a module name or a faction key is already in the mod with something else, it says so and adds nothing. **Empty mod** and **Compatibility patch** are mods on their own, so only New mod offers them.
+- On the command line, `qm new` makes the same mods (see [Templates](#templates)).
+
+Unsaved changes are asked about before either dialog opens.
+
+| Part | Template | Shows |
+|---|---|---|
+| 1 | `empty` | A mod.json and a qm.toml with no patches yet: the start of any mod. |
+| 2 | `replace-sound` | One of the game's sounds replaced by a file with the same name. No code. |
+| 2 | `sound-pool` | More variants of a numbered sound, and variants for a sound the game has only once. |
+| 2 | `replace-image` | One of the game's images replaced, at four times its resolution. No code. |
+| 2 | `image-size` | Three new images, each shown at a size you choose with a [sprites] rule. |
+| 2 | `line-up-image` | A replacement drawn at twice the resolution on a bigger canvas, off-centre and facing the other way, lined up with a [sprites] rule. |
+| 2 | `replace-music` | A music track replaced by a file in assets/music/. No code. |
+| 2 | `replace-text` | A game text string (the M1's description) replaced by a .txt file. No code. |
+| 2 | `replace-font` | How to replace one of the game's fonts: the file to drop in assets/fonts/. |
+| 3 | `faction-minimal` | A faction that takes over the Allied side with a new name. No art, no code. |
+| 3 | `faction-names-text` | A faction's soldier names from text files, vehicle call signs, and a game text of its own. |
+| 3 | `faction-unit-art` | A faction's soldiers drawn with frames of its own, one image per animation frame. |
+| 3 | `faction-weapons` | A weapon reskinned with new art, sound and stats, a new weapon based on another, and random pools. |
+| 3 | `faction-classes` | An Allied class renamed, with its own weapon upgrades, bonus, skill names and badge. |
+| 3 | `faction-voices` | A faction's own voice lines, with fewer recordings than the game and a folder for the french unit. |
+| 3 | `faction-images-sounds` | Any other game image or sound replaced while the faction is active, by its game name. |
+| 3 | `faction-vehicles` | The Sherman reskinned as a faction tank: body, turret, wreck, debris, name and call signs. |
+| 3 | `faction-grenades` | Faction grenades: one with its own explosion, thrown by a class skill and in place of the frag, and a rifle grenade in place of the game's. |
+| 3 | `faction-artillery` | Faction mortars and artillery for the Axis: heavy mortar rounds, and barrages of heavier shells. |
+| 3 | `faction-air-support` | Faction air support for the Allies: a bomber run skill, its own bombing and strafing hits, and supply crates of its own. |
+| 3 | `faction-skills` | A faction's class skills: one changed, one another class's, one removed, one at an earlier level, and a new one past level 3. |
+| 3 | `faction-hooks` | A faction's Lua for what the file can't express: run once, and on every soldier and weapon made. |
+| 3 | `faction-reader` | A code mod that asks which faction holds each side, and what a faction's weapons and vehicles are called. |
+| 4 | `first-patch` | One pattern patch: a line of the game's code found, and your code put after it. |
+| 4 | `patch-groups` | Patches in the short form ([[pattern]], [[regex]]), sorted into groups for the Patches tab. |
+| 4 | `pattern-positions` | The three positions of a pattern patch side by side, and a pattern of two lines. |
+| 4 | `regex-patch` | Two regex patches: a number in the game's code changed, and a line added after a function. |
+| 4 | `vars` | A value set once in [vars] and filled into a patch's code. |
+| 5 | `module` | Your own Lua file, loaded with the game and called every frame. |
+| 5 | `copy-patch` | A file of your functions added to the end of a game file, so they live in its scope. |
+| 5 | `wrap-function` | A game function wrapped so your code runs every time it is called, then the original. |
+| 5 | `events` | Code that answers a battle starting, a new wave, a save and a load, without patching the game's lines. |
+| 5 | `custom-grenade` | A new grenade with its own sprite and explosion, thrown by the light infantry's second skill. |
+| 5 | `rifle-grenade` | A rifle grenade with its own sprite and explosion, fired by the riflemen's second skill and by the Axis. |
+| 5 | `mortar-and-artillery` | A heavy mortar for the riflemen and the Axis, and a barrage the officers call in as a fourth skill. |
+| 5 | `air-support` | A bomber run the radio operators call in, and a medical supply drop the medics call in, each as a fourth skill. |
+| 5 | `fourth-skill` | A fourth skill for the riflemen, with its own button, icon and cooldown. |
+| 5 | `class-skills` | Skills changed, replaced with code or another class's, removed, moved to another level, and new ones past level 3. |
+| 6 | `options` | Options in the game's Mod Settings and the launcher: a checkbox, a choice, a button, read from Lua. |
+| 6 | `options-submenu` | Options grouped in a submenu, and an option shown only when another has a certain value. |
+| 6 | `keybind` | A key of your choosing that runs your code; players can rebind it in the game. |
+| 6 | `mod-operations` | A card on the game's Mod Operations screen that opens a page with a button. |
+| 6 | `custom-screen` | A screen you draw yourself, with its own buttons, opened from a Mod Operations card. |
+| 7 | `requires-order` | Patches that need another patch, run after it, or put their code above or below other mods' at a shared line. |
+| 7 | `anchors` | A patch placed after another mod's block when that mod is on, and on the game's own line when it is not. |
+| 7 | `compat-patch` | A small mod that makes two other mods work together: it turns a patch off and orders another. |
+| 7 | `feature-gates` | A mod that names the QuarterMaster it needs, and an at patch that keeps lines other mods need. |
+| 10 | `debug-page` | A Mod Operations card and page for the mod's author, shown only in debug mode. |
+| 11 | `publish-ready` | A mod with a README, a changelog, an update source and a [publish] table, ready for the Release view. |
+
+## Editing
+
+The editor colours Lua, TOML, JSON and Markdown. **Ctrl+S** saves the file, **Save all** saves every open file, **Ctrl+F** finds and replaces, and **Ctrl+Space** shows suggestions:
+
+| In | Suggests |
+|---|---|
+| `qm.toml` and `qm/*.toml` | The keys of the table you are in, such as those of `[patches.pattern]`. |
+| `faction.toml` | The keys of the table you are in. |
+| `mod.json` | The manifest's keys. |
+| Lua files | QuarterMaster's Lua API (`QM.settings`, `QM.Menu`, ...), the game's own global functions and tables with the file and line they are in, and Lua's keywords. |
+
+The keys and their descriptions come from the same [editor schemas](#editor-schemas) the site publishes. A file keeps its line endings and a UTF-8 byte order mark as it had them. Sounds and files over 2 MB are not opened in the editor; a click on an image opens it in the [Sprites](#sprites-lining-up-images) view.
+
+## Checks
+
+A short pause in typing checks the open file:
+
+| File | Checked like |
+|---|---|
+| `qm.toml`, `quartermaster.toml`, `qm/*.toml` | The loader reads it: TOML mistakes with their place, and keys the loader ignores. |
+| `config.toml` | The options rules of [Part 6](#part-6-settings-keybinds-and-menus-configtoml). |
+| `faction.toml` | `qm faction check`. |
+| `mod.json` | The manifest rules of [mod.json](#modjson). |
+| Other TOML and JSON | Syntax only. |
+| Lua | Compiled with the game's own Lua, so a syntax error shows with its line. This needs the game folder set; without it the problems list says Lua was not checked. |
+
+Saving also runs the full check of the mod, the one `qm lint` runs: every file, and whether each patch finds its place in the game's code. A patch that finds none is listed on its line in `qm.toml`. The summary under the problems says how many patches found their place, and the mod's row in the workspace list shows the result. **Check mod** runs it without saving. Click a problem to open its file at its line.
+
+## Files changed elsewhere
+
+You can keep using another editor. A file open in the Mod Engine that changes on disk is read again when it has no unsaved changes. When it has some, the editor says so and offers **Reload** (take the file from disk) or **Keep mine** (save yours over it); saving is refused until you choose.
+
+Leaving the Mod Engine, opening another mod, or closing the launcher with unsaved changes asks first: **Save all**, **Don't save**, or **Cancel**.
+
+## The Patch Studio
+
+**Patch Studio** at the top of the Mod Engine (beside **Files**, for a workspace mod) writes patches against the game's code without typing the lines to find by hand. Its right side lists the mod's patches; **Edit** opens one in the form, and **New patch** starts a pattern, regex, module or copy patch. On a workspace mod's **Patches** tab, **Edit** opens that patch here.
+
+1. **Pick a game file.** The list has every Lua file of the game; a file the active profile's mods change says how many of their patches change it. The game's files are read once the game folder is set.
+2. **Choose the lines to find.** Click a line, or drag over several. **Extend up**, **Extend down** and **Shrink** change the choice a line at a time. Above the file the studio says where the lines are found: in one place is what a pattern patch usually wants; in several places the patch changes each of them (or as many as **Times** says), so extend the choice until it is found once. A click on a listed line number scrolls to that place.
+3. **New patch > Pattern patch** takes the chosen lines as the lines to find, without the indentation they share (the loader matches lines whatever their indentation). The id starts as `<mod_id>:` and follows the name until you type one of your own.
+4. **Write the code to add.** The payload editor shows the game's lines around where the code goes, dimmed above and below it.
+5. **Result** shows the file as the game would load it: the mod's patches, with the one being written, run by the same engine the game uses. The new lines are marked, and above them the studio says whether the patch applies, finds nothing, or finds a different number of places than **Times** asks, and whether the result compiles (with the game's own Lua, when the game folder is set).
+6. **Add to qm.toml** (or **Save** for a patch you opened) writes it into `qm.toml`, keeping the file's comments and layout. A new patch is written in the short form (`[[pattern]]`) and `short_patches` is added to `qm_features` in `mod.json`, unless `qm.toml` already uses the long form (`[[patches]]` with `[patches.pattern]`) or the mod has no `mod.json`, in which case it is written in the long form. A patch you opened is saved back in the form it was written in, and keys the form does not show stay as they were. **Remove** takes a patch out of `qm.toml`.
+
+**Other mods' changes** marks the lines the active profile's mods add to the file, with the patch that wrote each. With it on, the result starts from the file as those mods leave it, as if your mod loaded last: a line another mod already changed is a line your pattern may no longer find. When the active profile loads your mod too, its saved patches are already in that file, and the result says so.
+
+**Requires**, **Run before** and **Run after** are picked from patches that exist (your mod's and the active profile's), a mod and then one of its patches. Module and copy patches get short forms of their own: the mod's Lua file and the game file it loads before, or the files copied and where they go.
+
+A patch you opened is saved back into the file it came from, `qm.toml` or one of the mod's `qm/*.toml` files; a new patch goes into `qm.toml`.
+
+## Sprites: lining up images
+
+**Sprites** at the top of the Mod Engine shows one of your mod's images over the game's, as the game draws them, so you can line yours up and save where it sits. It is a helper, not an art editor: your file is never changed, only the lines that place it.
+
+1. **Pick your sprite**: an image of the mod, the one you are working on (a click on an image in the Files view opens it here too). The view finds where the game shows it: an image under `assets/` takes the place of the game's image of the same name, and a faction's image the place `faction.toml` gives it. The game's image is put under it to compare, and the dashed outline is the **game's box**, the space the game gives the image. When the file is shown in more than one place, pick which one; when the game does not load it, the view says so and can only compare.
+2. **Compare with** any other image instead: the game's, this mod's or another mod's, found by name. An image in a numbered set (`allied_walk1`, `allied_walk2`, ...) steps through the set with the arrows, for frames that should line up with each other. Your sprite steps through its set the same way.
+3. **Line it up.** Drag your sprite to move it, a corner to size it (Shift changes its shape; **Keep shape** off does too), the round handle to turn it (Shift turns in steps of 15 degrees). Arrow keys move it a pixel, Shift+arrows ten. The numbers below give the same exactly: **X** and **Y** move it, **W** and **H** size it, **Turn** turns it, and **Mirror** flips it. **Fit to it** gives it the size and spot of the image you compare with, **Centre on it** puts its middle on that image's, **Actual pixels** draws one pixel of your file to one pixel of the game, and **Reset** fills the game's box again, which is how the game shows it with no place. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) step back and forth.
+4. **See it clearly.** **See-through** sets how much of each image shows, **On top** puts the comparison over yours, and **Show** hides either. **Blink** shows one image and then the other, so a difference jumps out. The canvas zooms with the mouse wheel or **+** and **-** (**Fit** shows everything, **Game size** is one pixel to one), and the background can be checks, dark or light. Zoomed in, pixels are drawn sharp; at game size the picture is smoothed as the game smooths it.
+5. **Save to mod** writes the place into the mod: `[sprites.<name>]` in `qm.toml`, or the image's entry in the `[sprites]` table of `faction.toml`. Only what differs from the game's box is written, the rest of the file stays as it was, and the feature the place needs is added to `mod.json`. The view says in words what the game will do with it. A size key you wrote by hand stays; Reset and Save take the place out again.
+
+Your image is read again when its file changes on disk, so you can keep it open in your art program, save there and see it here. A place not saved yet is asked about before you pick another image or leave the mod.
+
+## Testing your mod
+
+**Test in game** in the Mod Engine's header runs the game with the open mod, the mods it requires (its `requires` in `mod.json`, followed through theirs), and nothing else. It is a test run of the active profile: the other mods are off for that run only, the profile itself is not changed, and the profile's save slot is backed up before the game starts. Unsaved changes are asked about first, so the game runs what the editor shows.
+
+The mod must be one the launcher runs and on in the active profile. On the Workspace side a workspace mod is; on the Library side the library needs a copy with the same id (**Sync now** copies the workspace into the library). When a test cannot run, the **Test run** panel says why and offers the fix: turn the mod or a mod it requires on, or sync. A mod it requires that is not installed has to be installed first.
+
+The **Test run** panel follows the game's log while it runs: errors and warnings by default, every line with **Every line**. A line that names a file of your mod (`Mods/example_mod/includes/hud.lua:12`, or a module patch's `[string "includes/example_mod"]:12`) is a link that opens the file at that line. The run is listed in Diagnostics like any other test run.
+
+The panel also says whether [debug mode](#debug-mode) is on, which gives the run a console window and writes the patched files. When the game has closed, **Put the save back** returns the save slot to how it was before the test.
+
+## Releasing
+
+**Release** at the top of the Mod Engine (beside **Files**, **Patch Studio** and **Sprites**) goes through [Building a release](#building-a-release) in four steps:
+
+1. **Version.** Pick the next fix, feature or major version, or type one. It must be newer than the mod's version now.
+2. **Changelog.** One line per change. **Write version and changelog** puts the version in `mod.json` and under `[manifest]` in `qm.toml` (each file otherwise as it was) and the lines under a new `## <version>` at the top of `CHANGELOG.md`, which is made when the mod has none.
+3. **Check and pack.** The full check runs first; the zip is made only when it passes, and the problems are listed when it does not. The zip goes to `_releases\<folder>` in the workspace folder, never next to the mod's own folder, with its size and SHA-256 shown. **Open the folder** shows it in Explorer.
+4. **Publish.** **Open new release page** opens GitHub's new release page for the mod's repository (`repository` in `[publish]`, else `github` in `mod.json`) with the tag `v<version>`, the title and the changelog lines filled in. Attach the zip there and publish; QuarterMaster uploads nothing. When `qm.toml` has no `[publish]` table yet, the view shows one to copy, and the registry line for the site (see [Listing a mod in the launcher's Browse tab](#listing-a-mod-in-the-launchers-browse-tab)).
 
 ---
 
