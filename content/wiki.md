@@ -814,30 +814,32 @@ suppressed = true                  # firing does not always break stealth or cam
 reveal_chance = 3                  # percent per enemy who sees the shooter
 ```
 
-A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), and a weapon takes it with `kind = "<name>"`. The keys go on a kind, on a weapon, or both; a weapon's own keys win over its kind's, and a key nobody sets keeps the game's behaviour. `like` (kinds only) names a game weapon to start from, with every key as that weapon has it: `"boysRifle"` brings everything the Boys rifle does, `"stenMKVI"` the quiet shots, `"shotgun"` the spread and close range. An AT rifle is a weapon based on `boysRifle` or `pz39`, or with `class = "atRifle"`; the one above reloads and stays in the soldier's hands when empty.
+A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), and a weapon takes it with `kind = "<name>"`. Kinds are the mod's own: the game has none, so `at_rifle` above is only the example's name, and the game's AT rifles keep their own behaviour. The keys go on a kind, on a weapon, or both; a weapon's own keys win over its kind's, and a key nobody sets keeps the game's behaviour. `like` (kinds only) names a game weapon to start from, with every key as that weapon has it: `"boysRifle"` brings everything the Boys rifle does, `"stenMKVI"` the quiet shots, `"shotgun"` the spread and close range. An AT rifle is a weapon based on `boysRifle` or `pz39`, or with `class = "atRifle"`; the game's are loot with a set number of shots, and the example above reloads and stays in the soldier's hands when empty instead.
 
-| Key | Values | Meaning | The game's |
+The last column is what the game does when the key is left unset; no game weapon sets these keys.
+
+| Key | Values | Meaning | Unset (the game's behaviour) |
 |---|---|---|---|
 | `ammo` | `"magazine"`, `"charges"` | Where shots come from: the weapon's own `ammo` and `maxAmmo`, refilled by reloading, or the set shots of an AT rifle picked up as loot ("N shots left" over the soldier, no reloading; AT rifles only). | charges for AT rifles |
 | `when_empty` | `"reload"`, `"switch_back"` | Reload, or go back to the gun the soldier had before he picked up an AT rifle (with none, he reloads). With only `ammo` set it follows: a magazine reloads, charges switch back. | switch back for AT rifles |
 | `casing` | `"shell"`, `"small_shell"`, `"big_shell"`, `"shotgun_shell"`, `"none"` | The casing each shot drops. | small for SMGs, big for AT rifles, the shotgun's own |
-| `pellets` | `true`, `false` | A shotgun's spread: a miss leaves four tracers and no dirt splash. | the shotgun |
-| `close_range` | `true`, `false` | A shotgun's range: much more accurate and twice the damage up close, weaker far off. | the shotgun |
+| `pellets` | `true`, `false` | A shotgun's spread: a miss leaves four tracers and no dirt splash. | on for the shotgun |
+| `close_range` | `true`, `false` | A shotgun's range: much more accurate and twice the damage up close, weaker far off. | on for the shotgun |
 | `tracer` | `"normal"`, `"red"`, `"armor_piercing"`, `"incendiary"`, `"heavy"` | The tracer a miss leaves. A soldier's special rounds keep their own. | heavy for AT rifles |
-| `miss_morale` | `true`, `false` | A miss shakes the target's morale. | AT rifles |
-| `breaks_trees` | `true`, `false` | A miss that hits a tree breaks it. | AT rifles |
-| `heavy_hits` | `true`, `false` | A shot that strikes light cover smashes it, and a hit on a vehicle bursts (`flakExplosion` unless `vehicle_burst` says otherwise). | the Boys rifle |
+| `miss_morale` | `true`, `false` | A miss shakes the target's morale. | on for AT rifles |
+| `breaks_trees` | `true`, `false` | A miss that hits a tree breaks it. | on for AT rifles |
+| `heavy_hits` | `true`, `false` | A shot that strikes light cover smashes it, and a hit on a vehicle bursts (`flakExplosion` unless `vehicle_burst` says otherwise). | on for the Boys rifle |
 | `vehicle_burst` | an explosion, or `"none"` | The explosion a hit on a vehicle sets off: one of the game's (as in [`[[explosions]]`](#ordnance-ordnance-and-explosions), or a game name such as `flakExplosion` or `pzExplosion`), or one of your `[[explosions]]`. | `flakExplosion` for the Boys rifle, `pzExplosion` for the PzB 39 |
-| `gibs` | `true`, `false` | A kill can blow the target apart. | AT rifles |
-| `armor_hit` | `true`, `false` | A hit on armour plays the AT rifle's hit sound and sparks. | AT rifles |
-| `suppressed` | `true`, `false` | Firing does not always break the stealth or camo buff: each shot rolls to give the shooter away. | the Sten Mk VI |
+| `gibs` | `true`, `false` | A kill can blow the target apart. | on for AT rifles |
+| `armor_hit` | `true`, `false` | A hit on armour plays the AT rifle's hit sound and sparks. | on for AT rifles |
+| `suppressed` | `true`, `false` | Firing does not always break the stealth or camo buff: each shot rolls to give the shooter away. | on for the Sten Mk VI |
 | `reveal_chance` | 0 to 100 | With `suppressed`: the chance in percent, per enemy who can see the shooter, that a shot gives him away. | 5 |
 | `counts_as` | `"smg"`, `"lmg"`, `"rifle"` | The role the game's SMG and LMG checks see: an SMG's accuracy up close, an LMG's drop at long range, the gunner's assistant, the AI's squad role. | the weapon's class |
-| `night_sight` | `true`, `false` | The IR StG 44's sight: sees through smoke, spots as well at night, finds hidden enemies and vehicles, and spots ambushes while standing still. | the IR StG 44 |
+| `night_sight` | `true`, `false` | The IR StG 44's sight: sees through smoke, spots as well at night, finds hidden enemies and vehicles, and spots ambushes while standing still. | on for the IR StG 44 |
 | `fires` | an `[[ordnance]]` id | Each shot leaves as that ordnance, towards the target and spread by the shooter's skill. A thrown ordnance is lobbed (`impact = true` makes it go off where it lands, like a rocket); a rifle one (`kind = "rifle"`) flies flat. | bullets |
 | `fires_chance` | 0 to 100 | With `fires`: the share of shots, in percent, that leave as the ordnance; the rest are bullets. | every shot |
 | `fires_ammo` | 1 or more | With `fires`: the ordnance's own rounds, apart from the magazine, full again each battle. A shot as the ordnance uses one and shows the rounds left; with none left the weapon fires bullets. | the magazine is the ordnance |
-| `prone` | `true`, `false` | The soldier lies down to fire it, as with a bipod set up. `false` keeps an AT rifle picked up as loot standing. | prone for a picked-up AT rifle |
+| `prone` | `true`, `false` | The soldier lies down to fire it, as with a bipod set up. `false` keeps an AT rifle picked up as loot standing. | on for a picked-up AT rifle |
 | `vehicle_damage` | `{ armor_1 = [20, 50], puma = [8, 18] }` | What a hit does to a vehicle, by armour level (`armor_0`, `armor_1`, `armor_2`) and by vehicle tag; a tag wins over its armour level. An AT rifle (`armor_hit`) rolls it in place of the game's; any other weapon with it damages vehicles too (a heavy machine gun, an autocannon), with the metal chunks of an AT rifle's hit. A shot that leaves as ordnance (`fires`) hurts a vehicle by its explosion instead. | AT rifles: 1 to 50 against armour 1, else 1 to 10; other weapons none |
 | `melee_damage` | a number, or `[min, max]` | Added to the soldier's hand-to-hand damage roll: a bayonet, a knife, a shovel. A number below 0 is a penalty. | 0 |
 | `melee_skill` | a number | Added to his hand-to-hand attack roll, which is out of 100 (the commando's is +10). | 0 |
@@ -1067,7 +1069,7 @@ unlock = 4
 
 Where buffs come from:
 
-- **A weapon or kind**, `buff`: held while the weapon is in his hands, gone when he changes guns (`buff = { penetration = 35 }` on an AT rifle). A behaviour key, so `QM.Weapons` sets it too.
+- **A weapon or kind**, `buff`: held while the weapon is in his hands, gone when he changes guns (`buff = { penetration = 35 }` makes a mod's AT rifle ignore 35% of its target's cover). A behaviour key, so `QM.Weapons` sets it too.
 - **A class**, `buff` in `[classes.<slot>]`: held by every soldier of the class.
 - **A skill**, `buff` on a `[[skills]]` entry: what the skill does, given when it is clicked. With `buff_radius`, every soldier within that distance gets it, the soldier too; `buff_targets` picks whose: `"allies"` (the default), `"enemies"` (a debuff: give them a buff with numbers below 0) or `"all"`.
 
