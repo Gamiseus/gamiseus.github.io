@@ -37,16 +37,16 @@ jobs:
       changed: ${{ steps.compare.outputs.changed }}
     steps:
       # Always build the public website from the stable branch.
-     - uses: actions/checkout@v7
-     with:
-      ref: main
+      - uses: actions/checkout@v7
+        with:
+          ref: main
 
-     # Keep a separate checkout of the development documentation.
-     - name: Check out development source
-     uses: actions/checkout@v7
-     with:
-      ref: dev
-      path: dev-source
+      # Keep a separate checkout of the development documentation.
+      - name: Check out development source
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev-source
 
       - name: Get the builder
         shell: pwsh
