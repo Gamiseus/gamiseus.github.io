@@ -202,13 +202,12 @@ jobs:
           Write-Host "This build: $hash. Deploy: $changed."
           "changed=$($changed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/upload-artifact@v7
+      # Upload the site directly as a GitHub Pages artifact.
+      - name: Upload Pages artifact
         if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: site
           path: _site
-          include-hidden-files: true
-          retention-days: 1
 
   deploy:
     needs: build
@@ -221,12 +220,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: site
-          path: _site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v5
