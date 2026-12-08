@@ -8,7 +8,7 @@ on:
     # build that finds nothing new stops before deploying.
     - cron: "7,22,37,52 * * * *"
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,17 @@ jobs:
     outputs:
       changed: ${{ steps.compare.outputs.changed }}
     steps:
+      # Always build the public website from the stable branch.
       - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # Keep a separate checkout of the development documentation.
+      - name: Check out development source
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev-source
 
       - name: Get the builder
         shell: pwsh
@@ -86,6 +96,54 @@ jobs:
           if (Test-Path static) { $options += "--static", "static" }
           & "./builder/$env:BUILDER_ASSET" build @options
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+
+      # Build the development wiki separately, without scanning mod repositories.
+      - name: Build development wiki
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force state/dev-registry | Out-Null
+          New-Item -ItemType Directory -Force state/dev-fixtures | Out-Null
+
+          # An empty fixture topic list prevents a second GitHub repository scan.
+          Set-Content -Path state/dev-fixtures/topic.json -Value "[]" -NoNewline -Encoding ascii
+
+          $options = @(
+            "--registry", "state/dev-registry",
+            "--wiki", "dev-source/content/wiki.md",
+            "--changelog", "dev-source/content/changelog.md",
+            "--out", "_dev_site",
+            "--fixtures", "state/dev-fixtures"
+          )
+
+          & "./builder/$env:BUILDER_ASSET" build @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Verify that the expected wiki was generated.
+          if (!(Test-Path "_dev_site/wiki/index.html")) {
+            throw "Development wiki was not generated."
+          }
+
+          # Copy the wiki into its own URL directory.
+          New-Item -ItemType Directory -Force "_site/wiki-dev" | Out-Null
+          Copy-Item "_dev_site/wiki/*" "_site/wiki-dev/" -Recurse -Force
+
+          # The builder normally links the global wiki navigation to /wiki/.
+          # Redirect those links to /wiki-dev/ in the development copy.
+          Get-ChildItem "_site/wiki-dev" -Recurse -File -Filter "*.html" |
+            ForEach-Object {
+              $html = Get-Content $_.FullName -Raw
+              $html = $html.Replace(
+                'href="../wiki/"',
+                'href="../wiki-dev/"'
+              )
+              $html = $html.Replace(
+                'href="../../wiki/"',
+                'href="../../wiki-dev/"'
+              )
+              Set-Content -Path $_.FullName -Value $html -NoNewline -Encoding utf8
+            }
+
 
       # One issue per held release, so the owner hears about it. An issue that was closed is
       # not opened again for the same release.
@@ -144,13 +202,12 @@ jobs:
           Write-Host "This build: $hash. Deploy: $changed."
           "changed=$($changed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/upload-artifact@v7
+      # Upload the site directly as a GitHub Pages artifact.
+      - name: Upload Pages artifact
         if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v5
         with:
-          name: site
           path: _site
-          include-hidden-files: true
-          retention-days: 1
 
   deploy:
     needs: build
@@ -163,12 +220,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: site
-          path: _site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v5
