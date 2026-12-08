@@ -2,6 +2,11 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.3
+
+- an older wiki address whose section has moved to another page goes to the page that has it now
+- the modding wiki's sidebar and contents sort its pages into groups
+
 ## 1.2.2
 
 - the safety check reads a mod's text files as code whatever their extension, not only `.lua` and `.toml`
