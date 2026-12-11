@@ -24,9 +24,11 @@ Versions are `Major.Minor.Patch`.
 - lint: a reskin's or variant's `parts` entry that names an image the game doesn't have (`SecondTurret` where the game draws `SecondTurret1`) is a warning with the near names, since that part is never drawn
 - templates: `faction-grenades` has a heavier rocket for the engineer's bazooka
 - schemas: qm.schema.json has `[[ordnance]]` and `[[explosions]]`
-- factions: every unit the game draws is a faction unit: `grunt` (the riflemen the AI leads, troops off a truck and reinforcements) and the Axis `ss`, `fj`, `feld`, `luft`, `jager`, `vg`, `crew` and `frie`. A unit the faction leaves out now wears its `base` art where base has the frame (`grunt`, which the game draws as the sergeant, its `sarge` art first); `keep_game = true` in `[units.<unit>]` keeps the game's. `on_soldier_created` runs for the new Axis units too. Feature name `faction_unit_tags`
+- factions: every unit the game draws is a faction unit: `grunt` (First Div, the riflemen the AI leads, troops off a truck and reinforcements, which the game draws with the sergeant's images) and the Axis `ss`, `fj`, `feld`, `luft`, `jager`, `vg`, `crew` and `frie`. A unit the faction leaves out now wears its `base` art where base has the frame, `grunt` too (`copy_from = "sarge"` draws it as the sergeant); `keep_game = true` in `[units.<unit>]` keeps the game's. `on_soldier_created` runs for the new Axis units too. Feature name `faction_unit_tags`
 - factions: a frame a unit wears from another (left out, or through `copy_from`) is drawn at the size of the game's frame it was made for, centred, so base art is not squeezed into an elite unit's frames of other sizes
 - lint: a faction that dresses one of the new units or has `keep_game` without `faction_unit_tags` in `qm_features` gets a warning
+- lint: a faction.toml entry that belongs to the other side (a vehicle, a vehicle variant, a unit or `[classes]`) says the table it goes in, such as `[[axis.vehicles]]`
+- lint: a mod.json `id` the site's mod list can't take (other than 1 to 64 lowercase letters, digits, `_` or `-`) gets a warning that says so, in `qm lint` and the Mod Engine; `qm pack` and the Mod Engine's Release view refuse to pack the mod
 - schemas: faction.schema.json has the new units and `keep_game`
 - qm.toml, factions and Lua: two vehicle numbers for rifle and machine-gun hits, in `stats` and `scale` wherever vehicle numbers go: `small_arms_kill`, the chance in 100 that a hit destroys the vehicle outright (the game's 25 for the Goliath, 0 for the rest), and `crew_hit`, the chance that a hit on a soft-skinned vehicle hits its crew (the game's 25, plus the shooter's soft-skin bonus). 100 means every hit
 - lint: `small_arms_kill` and `crew_hit` above 100 are errors
@@ -105,7 +107,7 @@ Versions are `Major.Minor.Patch`.
 - schemas: qm.schema.json's `[vehicles]` has `wreck`, and `small_arms_kill` and `crew_hit` in `stats` and `scale`, which it lacked
 - templates: `events` gives the M20 a wreck of its own, and `faction-both-sides` an Allied M20 with its own `husk`
 - schemas: qm.schema.json and faction.schema.json have the new buff numbers and the conditions' `bc_mods`, `darkness` and `blocks`, and the abilities' `reveal`, `heal`, `reinforce` and `uses`; faction.schema.json the units' `variants` and `weight` and the classes' `folder` and `frames`
-- Mod Engine: New mod groups the templates as the modding wiki groups its pages (getting started, the game's data, what QuarterMaster adds, faction mods, code and Lua, testing and publishing), and each template's link goes to the wiki page that now holds its section
+- Mod Engine: New mod groups the templates as the modding wiki groups its pages (getting started, soldiers and the commander, weapons and fire support, vehicles, battles and the Campaign, the battle map, faction mods, code and Lua, working with other mods, testing and publishing), and each template's link goes to the wiki page that now holds its section
 - qm.toml, factions and Lua: `place` puts the game's map objects down (42 of them: sandbags, wire, cars, fences, crates, trenches, buildings, rocks and the rest), built as the game builds them with their cover: on `[map]` as every battle starts (with a `where` block for part of the Campaign), on a battle condition as its battle starts, and on a commander ability where the player clicks. Each takes `count`, `at` (a place or `[x, y]`), `spread` or `line` and `gap`, `cover` (a value, `false`, or `sides`, `box` or `round` with its size), an `aura` buff for those near it, `size` and `rotation`. Feature name `placed_objects`
 - qm.toml, factions and Lua: a placed object can be drawn with an image of the mod's own and leave one when a blast destroys it (`image`, `destroyed`); an image alone stands on a crate. Saves keep the game's image under it, so a save opened without the mod shows the game's object, and its own again once the mod is back
 - Lua: `QM.Map` puts objects down, finds them (by name, by who put them there, near a spot) and takes them away with their cover
@@ -160,7 +162,7 @@ Versions are `Major.Minor.Patch`.
 - Mod Engine: the Maps view draws each map type from above for a seed, its roads, buildings and rooftops where the game lays them, with the check's findings
 - templates: `map-types`, an old town of houses, city blocks with cobbled streets and rooftops, and ruins, fought on in Classic one battle in two and in the Aachen battles
 - schemas: qm.schema.json has `[map_types]` and `[map] types`
-- Lua: `QM.AI`, the AI hook: a function called a few times a second for each soldier or vehicle a filter picks (side, unit, class, vehicle tag), and orders the game's AI keeps to: a target (through the game's own choice of target, as a marked enemy, and a vehicle's own shot), a move, a hold, and one of the game's poses. Orders are not saved. Feature name `ai_hook`
+- Lua: `QM.AI`, the AI hook: a function called a few times a second for each soldier or vehicle a filter picks (side, unit, class, vehicle tag), and orders the game's AI keeps to: a target (through the game's own choice of target, as a marked enemy, and a vehicle's own shot), a move, a hold, and one of the game's poses. A machine gunner keeps to an ordered soldier once he finds him; a soldier isn't given, and drops, a vehicle with no one aboard, as the game's own soldiers do (`QM.AI.worth`). Orders are not saved. Feature name `ai_hook`
 - vehicles: an overlay that follows the target turns to the target `QM.AI` ordered first
 - lint: `QM.AI` without `ai_hook` in `qm_features` is a warning, and so are a hook's rate outside 0.1 to 30 calls a second and a pose `QM.AI.state` doesn't hold
 - templates: `ai-hook`, Axis snipers that pick out officers and radiomen, officers who stop to point, a rush at each wave and tanks that hunt Allied vehicles
@@ -197,6 +199,42 @@ Versions are `Major.Minor.Patch`.
 - lint: a map type's `vacant` outside 0 to 100, a `section` under 1 and an along road's `rows` off the map are errors; `cross_streets` or `section` outside `blocks`, and `rows` on a road down the map, are warnings
 - Mod Engine: the Maps view draws streets along the map and empty lots, and counts the crossings
 - templates: `map-types` has a market town on a street grid, `civilians` a market-day crowd in one battle in three, `events` a half-track two minutes in
+- loader: a machine gunner left with no enemies listed keeps his target, where the game would lose it and stop with an error in ai.lua (a mod's Lua aiming him without his own look around)
+- launcher: QuarterMaster's own updates are signed. From this version the launcher installs an update only when the release's `.zip.sig` matches the key built into it
+- launcher: downloads, update checks and the mod index go through Windows' own HTTPS, so certificates come from the Windows store (a company's own root certificate now works)
+- launcher: starts faster: the Mod Engine and its code editor load when first opened
+- launcher: a save folder or workspace folder set in Settings or at first start is watched at once, without a restart
+- launcher: Browse has a link to the wiki's page on listing your own mod there
+- launcher: a mod's readme shows its images: https ones, and pictures in the mod's own folder (png, jpg, gif or webp up to 2 MiB); others stay links. Images in links (badges) show inside the link
+- qm.toml: a file a table names must be a plain path inside the mod (`icons/party.png`); one that starts with `./`, a drive letter or `/`, or holds `..`, is skipped with the missing-file warning
+- zip mods: assets are unpacked again only when the zip changed, so games with large zip mods start faster. A zip mod's files are unpacked up to 512 MiB per start, and patch, source and config files over 16 MiB are refused
+- lint: a mod.json id that is a path is refused, and `[[ ordnance ]]` or `[[skills]]` written with spaces or a comment after them now gets the feature warning
+- mods: an id or version that starts with a dot is refused, and so is an id that differs only in letter case from an installed mod
+- fixed: a zip mod could write files outside its unpack folder through an absolute or `..` file name, and a zip named only with dots (`...zip`) could delete QuarterMaster's files in `Mods/qm`
+- fixed: a zip mod with a huge or zip-bomb entry could use up memory when the game or the launcher started; mod archives are also written to disk as they unpack, with their real size counted
+- fixed: a patch with an empty `target` changed every file other mods patched
+- fixed: `qm.reload_patches()` called while a file was loading froze the game; it returns an error
+- fixed: the menu's Reset Classic brought the old Classic profile back from its `.prev` copy
+- fixed: with no mod's perks loaded, QuarterMaster still wrapped the game's perk draw and wrote a perk count into saves
+- fixed: held and lasting buffs from a mod that was removed stayed on soldiers; they come off when the next battle starts
+- fixed: a weapon's own rounds (`fires_ammo`) were not refilled in the first battle after the game was restarted
+- fixed: switching save slots went on when a save could not be copied, and could lose the progress since the last switch; it now stops with the saves as they were. Reset, clone and a failed settings write after a switch are covered the same way
+- fixed: cloning the save slot being played copied the save from the last switch, not the current one
+- fixed: a settings file Windows or an antivirus held for a moment was replaced by the defaults; a damaged one is kept as `settings.json.unreadable`
+- fixed: creating or cloning a profile could overwrite another whose name differed only in letter case, and `qm profile clone` overwrote an existing profile
+- fixed: a save file with a stray `]` or very deep nesting hung the launcher
+- fixed: the security scan skipped Lua files that were not valid UTF-8
+- fixed: the Mod Engine saved files in place, so a crash or a full disk could empty the file being edited
+- fixed: a library or data folder whose path held `&` or `^` got a full copy of each mod instead of a link
+- fixed: two profile changes made close together (two patch switches in a row, a mod update finishing while you toggle a mod) could lose one of them
+- fixed: Update and restart, Roll back and Uninstall could cut a mod install off halfway; they wait for it
+- fixed: a failed modpack export left a `.qmpack.part` file next to the chosen file
+- fixed: in Browse, a mod from a repository that releases several mods showed another of its mods' installed version
+- fixed: a new release seen in Browse was not offered as an update until the next update check, and one found by the update check was not in Browse until it was refreshed
+- fixed: a unit's `copy_from` now includes the frames its source copies from another unit
+- fixed: a battle condition's `loot` was laid again each time a mission was tried again after a retreat, on top of what was left; it is laid once for each draw of the conditions, as the game's own start gun crate is
+- factions: a save loaded with a faction active is brought up to date: a weapon its side holds whose tag `spawn_swap` maps becomes the swap's weapon, and a weapon the faction defines takes its current numbers. A save read after the game starts (another mode's, or the Campaign's again) gets the faction's class unlocks too
+- schemas: faction.schema.json's `place` lists have the 13 buildings faction `place` takes (`church`, `bigHouse`, `manor` and the rest), which editors underlined
 
 ## 2.3.0
 

@@ -11,6 +11,9 @@
 # from the pull request: the checkout is the main branch, the pull request's one file is
 # fetched through the API and read as data, and no value from the pull request is ever pasted
 # into a script (they arrive as environment variables). Keep it that way.
+#
+# GitHub blocks `pull_request_target` on public repositories unless an Actions event policy
+# allows it for this repository; without one, every run ends in "Startup failure".
 name: Registration
 
 on:

@@ -45,7 +45,8 @@
       "type": "string"
     },
     "id": {
-      "description": "Unique lowercase identifier for the mod (e.g. 'example_mod').",
+      "description": "Unique lowercase identifier for the mod (e.g. 'example_mod'): 1 to 64 lowercase letters, digits, '_' or '-'. The site's mod list takes no other id.",
+      "maxLength": 64,
       "pattern": "^[a-z0-9_-]+$",
       "type": "string"
     },

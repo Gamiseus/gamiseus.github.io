@@ -6,6 +6,8 @@ What changed on the QuarterMaster site.
 
 - an older wiki address whose section has moved to another page goes to the page that has it now
 - the modding wiki's sidebar and contents sort its pages into groups
+- each group in the wiki's sidebar folds away; only the group of the page you are reading starts open
+- the wiki's section lists leave out the page's name where a section's title repeats it
 
 ## 1.2.2
 
