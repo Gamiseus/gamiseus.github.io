@@ -2,7 +2,7 @@
 
 Everything a mod author can use in QuarterMaster (QM) for *Mud and Blood* v0.5.3b, from swapping a sound to patching the game's code and publishing the mod.
 
-The pages are grouped by what they change. **Getting started** covers what every mod has and how the data tables work. Five groups follow, one for each part of the game: soldiers and the commander, weapons and fire support, vehicles, battles and the Campaign, and the battle map. Their pages need no code, only a few lines of TOML, and each ends with the `QM` module that does the same from Lua. After them come faction mods, code and Lua, working with other mods, testing and publishing, and reference pages to look things up in.
+The pages are grouped by what they change. **Getting started** covers what every mod has and how the data tables work. Five groups follow, one for each part of the game: soldiers and the commander, weapons and fire support, vehicles, battles and the Campaign, and the battle map. Their pages need no code, only a few lines of TOML, and each ends with the `QM` module that does the same from Lua; the few tables there that only a faction takes say so. After them come faction mods, code and Lua, working with other mods, testing and publishing, and reference pages to look things up in.
 
 The examples share one made-up mod, **Example Mod** (`example_mod`).
 
@@ -11,10 +11,10 @@ The examples share one made-up mod, **Example Mod** (`example_mod`).
 | You want to... | You need | Read |
 |---|---|---|
 | Replace sounds, music, sprites or fonts | Files in a folder. No code. | [What a mod is](#what-a-mod-is), [Replacing art and sound](#replacing-art-and-sound-assets) |
-| Change the loot, or learn how the data tables work | A few lines of TOML. No code. | [Game data](#game-data-qmtoml) |
-| Change soldiers' buffs and perks or the commander's abilities, or give soldiers a battery, stamina or ammunition to spend | A few lines of TOML. No code. | [Buffs and perks](#buffs-and-perks), [Commander abilities](#commander-abilities), [Resources](#resources) |
-| Add or change grenades, mortars, artillery, air strikes, drones or aircraft | A few lines of TOML. No code. | [Ordnance](#ordnance), [Fire support](#fire-support), [Guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft) |
-| Change how vehicles fight, or give them turrets, images and guns of their own | A few lines of TOML. No code. | [Vehicle numbers](#vehicle-numbers), [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns) |
+| Learn how the data tables work, or keep something to part of the Campaign | A few lines of TOML. No code. | [Game data](#game-data-qmtoml) |
+| Change soldiers' buffs, perks, classes and skills or the commander's abilities, or give soldiers a battery, stamina or ammunition to spend | A few lines of TOML. No code. | [Buffs and perks](#buffs-and-perks), [Classes and skills](#classes-and-skills), [Commander abilities](#commander-abilities), [Resources](#resources) |
+| Change how weapons behave, what the dead and the supply crates leave, or add grenades, mortars, artillery, air strikes, drones or aircraft | A few lines of TOML. No code. | [Weapon behaviour](#weapon-behaviour), [Loot and weapon pools](#loot-and-weapon-pools), [Ordnance](#ordnance), [Fire support](#fire-support), [Guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft) |
+| Change how vehicles fight, or give them turrets, images, guns and wrecks of their own | A few lines of TOML. No code. | [Vehicle numbers](#vehicle-numbers), [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns), [Vehicle wrecks and debris](#vehicle-wrecks-and-debris) |
 | Change the Campaign's maps, the enemy's waves, battle conditions or objectives | A few lines of TOML. No code. | [Campaign maps and waves](#campaign-maps-and-waves), [Battle conditions](#battle-conditions), [Objectives](#objectives) |
 | Build battle maps, place objects, give buildings walls and cover, or add civilians | A few lines of TOML. No code. | [Map types](#map-types), [Map objects](#map-objects), [Structures](#structures), [Civilians](#civilians) |
 | Put a different army on one side | One data file plus art and sound. No code. | [Faction mods](#faction-mods-factiontoml) |
@@ -230,7 +230,7 @@ Each page names the feature its keys need. The full list, oldest first:
 | `vehicle_variants` | `[[vehicle_variants]]` and a vehicle's `weight` in `faction.toml`; `QM.Vehicles.variant` in Lua | 2.3.0 |
 | `item_pools` | An item pool (`loot`, `ammo_loot`, `supply`), or `weights` or `only` on any pool, in `faction.toml`; `[pools]` in `qm.toml`; `QM.Pools` in Lua | 2.3.0 |
 | `ordnance_vehicle_damage` | [`vehicle_damage`](#against-vehicles) on ordnance: what its explosion does to each vehicle | 2.4.0 |
-| `buff_numbers` | [QuarterMaster's buff numbers](#quartermaster-numbers): `plates`, `morale_resist`, `bleed_resist` and `wall_pass_bonus` | 2.4.0 |
+| `buff_numbers` | [QuarterMaster's buff numbers](#plates-resists-and-wall-bonus): `plates`, `morale_resist`, `bleed_resist` and `wall_pass_bonus` | 2.4.0 |
 | `buff_auras` | [`held_by` and `aura`](#auras-unit-and-rank-buffs) on a buff: held by a class, unit, rank, side or vehicle, and given to those around its holder | 2.4.0 |
 | `combat_events` | The events [`soldier_killed`, `vehicle_destroyed`, `promoted`, `skill_level`, `battle_won` and `battle_lost`](#kills-promotions-and-battle-results) | 2.4.0 |
 | `mod_save` | [`QM.Save`](#mod-data-in-the-save-qmsave): a mod's own values kept in the save | 2.4.0 |
@@ -443,7 +443,7 @@ The view marks a mod that replaces only part of a numbered set (29 of the game's
 
 # Game data (`qm.toml`)
 
-Any mod can change some of the game's data with a table in its `qm.toml`, with no code. Most pages between here and [Faction mods](#faction-mods-factiontoml) are such tables. Some change what the game already has: how vehicles fight, buffs, perks, commander abilities, battle conditions, the Campaign's maps and the enemy's waves. Others add what it doesn't: [ordnance](#ordnance), [fire support](#fire-support), [map objects](#map-objects), [map types](#map-types), [civilians](#civilians), [objectives](#objectives) and [resources](#resources). This page covers what they share, the [`where`](#where-in-the-campaign-where) block that keeps an entry to part of the Campaign, and the loot and weapon [pools](#pools-pools).
+Any mod can change some of the game's data with a table in its `qm.toml`, with no code. Most pages between here and [Faction mods](#faction-mods-factiontoml) are such tables. Some change what the game already has: buffs, perks, commander abilities, the [loot and weapon pools](#loot-and-weapon-pools), how vehicles fight, battle conditions, the Campaign's maps and the enemy's waves. Others add what it doesn't: [ordnance](#ordnance), [fire support](#fire-support), [map objects](#map-objects), [map types](#map-types), [civilians](#civilians), [objectives](#objectives) and [resources](#resources). This page covers what they share, and the [`where`](#where-in-the-campaign-where) block that keeps an entry to part of the Campaign.
 
 The tables sit in the same `qm.toml` as [patches](#changing-game-code-qmtoml), next to its `[manifest]`, and each needs its feature name (given on its page) in `qm_features`. Files the tables name, such as an icon or a grenade's image, are relative to the mod folder: `icons/party.png`, never `./icons/party.png`, a drive letter or `..`. A path of another shape is skipped with the warning a missing file gets.
 
@@ -500,59 +500,6 @@ Lua: `QM.Where.check(where)` says whether a block holds now (`nil`, `true`, `"al
 
 Template: [`ordnance-tables`](#starting-from-a-template).
 
-## Pools: `[pools]`
-
-Loot and reinforcement weapons are drawn from these pools: `allied`, `allied_sniper`, `grunt`, `para`, `resistance`, `smg`, `axis`, `axis_crew`. Add and remove weapons by tag:
-
-```toml
-[pools.grunt]
-add = ["stenMKVI"]
-remove = ["springfield"]
-```
-
-An added weapon comes up as often as any other in the pool.
-
-Three more pools hold items instead of weapons: `loot` (what a dead enemy drops), `ammo_loot` (the special ammo a `loot_ammo` drop becomes) and `supply` (what a supply crate holds). Their entries are the game's item names (`loot_medPack`, `loot_contactFrag`, `side_<gun tag>` for a gun). Every pool also takes `weights` and `only`:
-
-```toml
-[pools.loot]
-remove = ["loot_contactFrag"]          # no more contact grenades from the dead
-weights = { loot_medPack = 3 }         # med packs three times as often as one entry
-
-[pools.supply]
-only = ["loot_medPack", "loot_ration", "loot_ammo"]   # the whole list, in place of the game's
-```
-
-| Key | Meaning |
-|---|---|
-| `add` | Entries that join the pool. One listed twice comes up twice as often. |
-| `remove` | The game's entries taken out. |
-| `weights` | `entry = n`: the entry is in the pool `n` times, so it comes up `n` times as often as one listed once; `0` takes it out. |
-| `only` | The whole pool, in place of the game's; `add` and `weights` still apply. A weapon pool with `only` or `weights` draws from its own list alone. |
-
-Every mod's edits to a pool add up, in load order; a later `only` replaces an earlier one. Needs `item_pools` in `qm_features`.
-
-Lua: [`QM.Pools`](#pools-qmpools). Template: [`faction-weapons`](#starting-from-a-template).
-
-## Pools: `QM.Pools`
-
-The random weapon and item pools of [`[pools]`](#pools-pools), from Lua:
-
-```lua
-QM.Pools.edit("loot", { remove = { "loot_contactFrag" }, weights = { loot_medPack = 3 } })
-QM.Pools.edit("grunt", { add = { "example_smg" } })
-local item = QM.Pools.draw("supply")      -- one entry, drawn as the game would
-```
-
-| Function | Does |
-|---|---|
-| `QM.Pools.edit(name, edit)` | Changes a pool with `add`, `remove`, `weights` and `only`, as in `[pools]`. Edits add up: a second call adds to the first, and `only` replaces an earlier `only`. Returns false for a name that is not a pool. |
-| `QM.Pools.get(name)` | The pool now: its entries, each as often as it comes up. An item pool's list is the game's once the game has made it. |
-| `QM.Pools.draw(name)` | One entry, drawn as the game would. |
-| `QM.Pools.clear(name)` | Back to the game's. |
-
-Weapon pools are the game's draw functions (`getRandomGruntGun` ...), wrapped the first time one is edited, so edit them once the game's files are loaded. Needs `item_pools` in `qm_features`.
-
 ---
 
 <!-- group: Soldiers and the commander -->
@@ -605,7 +552,7 @@ A buff is named `<mod id>:<name>` in Lua, and by its plain name in the mod's own
 
 Lua: [`QM.Buffs`](#buffs-qmbuffs). Template: [`faction-classes`](#starting-from-a-template).
 
-### QuarterMaster numbers
+### Plates, resists and wall bonus
 
 Four more numbers, which the game's code doesn't have, so QuarterMaster makes them work:
 
@@ -699,7 +646,7 @@ QM.Skills.add({ class = "medic", name = "Second wind", description = "allies nea
 | `QM.Buffs.remove(soldier, name)`, `QM.Buffs.has(soldier, name)` | Takes it off; whether he has it. |
 | `QM.Buffs.near(soldier, name, radius, who)` | Gives it once to every soldier within `radius` of him: `"allies"` (his side, him too), `"squad"` (the player's soldiers), `"enemies"` or `"all"`. Returns how many got it. For a buff that stays while they are near, give it an [`aura`](#auras-unit-and-rank-buffs). |
 | `QM.Buffs.class(class, name, side)` | A buff every soldier of a class holds (on `side` only, when given); `nil` takes it away. |
-| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#quartermaster-numbers). |
+| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#plates-resists-and-wall-bonus). |
 | `QM.Buffs.total(soldier, number)` | His buffs' number added up, such as `"damage_resist"` or `"plates"`. |
 | `QM.Buffs.plates(soldier)`, `QM.Buffs.refill(soldier)` | His plates left and the most he can carry; fills them. Needs `buff_numbers`. |
 
@@ -787,6 +734,180 @@ end, "example_mod")
 | `QM.Perks.number(perk)` | Its number, for the game's own `hasPerk(soldier, n)`. `QM.Perks.GAME` lists the game's perks by number. |
 
 A perk gained is sent as the `perk_gained` [event](#game-events-qmevents). Needs `perks` in `qm_features`.
+
+---
+
+# Classes and skills
+
+The Allied side's classes and the skills shown above a soldier's portrait: `[classes]` and `[[skills]]` in a faction, and `QM.Skills` from Lua for any mod.
+
+## Classes: `[classes.<slot>]` (Allied side)
+
+The game has 12 class slots: `rifle`, `light`, `gunner`, `medic`, `comms`, `officer`, `engy`, `scout`, `sniper`, `commando`, `sapper`, `intel`. You can rename and rebalance them, but not add new ones.
+
+```toml
+[classes.rifle]
+name = "Rifleman"
+description = "Medium to long range with the M1."
+start_weapon = "m1"                        # given on promotion to this class
+unlocks = ["m1", "m3", "bar"]              # weapon upgrade tiers 1 to 3
+bonus = { speed = 0, skill = 5 }           # replaces the game's bonus for this class
+icon = "icons/rifle.png"                   # class badge
+```
+
+- `unlocks` and `start_weapon` take any weapon tag, the faction's own new weapons too.
+- `bonus` keys: `speed`, `skill`, `max_health` (also heals by the same amount) and `hth_damage` are added to the soldier; `detect_range` and `mine_detect_range` are multiplied.
+- `skills = ["Smoke, ...", "Frag, ...", "Charge, ..."]` renames the class's three skills (name, then text). To change what they do, their icons and levels, or how many there are, use [`[[skills]]`](#skills-skills).
+- With only a `name`, the vanilla description is kept, and the other way round.
+- `buff` gives every soldier of the class a [buff](#buffs-buffs) he holds.
+- `folder` and `frames` give the class a [look of its own](#art-variants-and-class-looks), drawn for every soldier of the class.
+
+The vanilla values, for balancing against:
+
+| Slot | Vanilla name | Start weapon | Vanilla bonus | Unlocks |
+|---|---|---|---|---|
+| `rifle` | Heavy Infantry | `m1` | none | `matchGarand`, `m1941`, `t20` |
+| `light` | Light Infantry | `m1Carbine` | speed +10 | `m1CarbinePara`, `m2Carbine`, `m2CarbineA1` |
+| `gunner` | Gunner | `bar` | speed -10, detect range +200 | `bren`, `m1919`, `vicker` |
+| `medic` | Medic | keeps weapon | skill -15 | `sten`, `m3`, `m1` |
+| `comms` | Signaller | keeps weapon | speed -10 | `sten`, `m3`, `tommy` |
+| `officer` | Officer | keeps weapon | none | `m1Carbine`, `tommy`, `m1` |
+| `engy` | Engineer | `shotgun` | mine detect x3 | `m3`, `m1Carbine`, `m1` |
+| `scout` | Scout | `shotgun` | detect range x2 | `sten`, `m3`, `tommy` |
+| `sniper` | Sniper | `1917` | skill +15 | `scopedGarand`, `scopedSpringfield`, `scopedEnfield` |
+| `commando` | Commando | `sten` | hand-to-hand +25, health +20 | `m3`, `tommy`, `stenMKVI` |
+| `sapper` | Sapper | `shotgun` | mine detect x3 | `sten`, `m3`, `tommy` |
+| `intel` | Intel | `sten` | none | `m3`, `mp40`, `stg44` |
+
+Template: [`faction-classes`](#starting-from-a-template).
+
+## Skills: `[[skills]]`
+
+A faction changes its classes' skills as [Class skills](#class-skills-qmskills) does from Lua: change a game skill, give it another class's skill, the faction's ordnance or another skill level, remove it, or add new ones.
+
+```toml
+[[skills]]
+class = "rifle"
+slot = 1
+name = "Tungsten rounds"
+description = "armour-piercing rounds, ready sooner"
+icon = "icons/tungsten.png"
+cooldown = 120
+
+[[skills]]
+class = "rifle"
+slot = 3
+game = "light:3"                        # the light infantry's charge
+
+[[skills]]
+class = "gunner"
+slot = 3
+remove = true                           # no incendiary rounds
+
+[[skills]]
+class = "sniper"
+slot = 3
+unlock = 1                              # head shots from the start
+
+[[skills]]
+class = "medic"
+slot = 4                                # a new skill above the three
+game = "officer:1"                      # the officer's rally
+unlock = 4                              # at a skill level past 3
+```
+
+| Key | Meaning |
+|---|---|
+| `class`, `slot` | Required. The class ([class slots](#classes-classesslot-allied-side)) and the skill: 1 to 3 are the class's own, 4 and up new ones, above the third. |
+| `game` | A game skill: `2` (the class's own skill 2) or `"light:3"` (any class's). The radio operator's calls go through only for radio operators. |
+| `ordnance` | An `[[ordnance]]` id of this faction, thrown, fired or called in where the player clicks next (as its `skill` key does). |
+| `remove` | `true`: the class has no skill in this slot. |
+| none of these | On slots 1 to 3, the game's own skill stays, with the other keys' changes. A new slot needs `game` or `ordnance`. |
+| `name`, `description` | The mouse-over text and the promotion's text for its skill level. They win over the class's `skills` names. |
+| `icon` | An image file, shown at the size of the game's skill icons (46 by 46) whatever its resolution. A new skill without one shows the game's blank skill button. |
+| `backdrop` | `true`: the icon is drawn on the game's blank skill button, fitted inside its circle, as the game's skill icons look. Leave it out for an icon with its own button drawn in. |
+| `sprite_icon` | `true`, with `ordnance`: the ordnance's sprite on the game's blank skill button is the icon. It works on a game slot too, which otherwise keeps its own icon. |
+| `cooldown` | Seconds before it can be used again (the game's own unless set). |
+| `unlock` | The skill level it comes with; unless set, its slot number, or 3 for a new skill. Past 3, promotions offer more skill levels. |
+| `buff`, `buff_radius`, `buff_targets` | What the skill does: gives a [buff](#buffs-buffs) to the soldier, or with `buff_radius` to every soldier within that distance (`buff_targets`: `"allies"`, `"enemies"` or `"all"`). |
+| `cost` | `{ stamina = 40 }`: paid from the soldier's [resources](#resources-resources) when the skill is used. If he is short, the click is refused with "<label> too low". A skill that waits for a throw or a click pays when its cooldown starts, so one armed and never used costs nothing. A game skill takes it too. Needs `resources`. |
+
+One entry per class and slot, and none on a slot the faction's ordnance takes. Class skills are the player's, so on the Axis side they are never used. Needs `skills` in `qm_features`, and `skill_backdrops` for `backdrop` and `sprite_icon` (here and on an `[[ordnance]]` entry's `skill`).
+
+Template: [`faction-classes`](#starting-from-a-template).
+
+## Class skills: `QM.Skills`
+
+Each class has three skills, one per skill level, shown above the soldier's portrait in a Campaign battle (classic mode has no class skills). A mod can change any of them (give it its own code, ordnance, another class's skill or another skill level), remove one, or add new skills, at skill levels past 3 too.
+
+The simplest is a new skill. `QM.Skills.add` puts it on the class's next free slot above the game's three:
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Skills.add({
+  class = "rifle",                    -- the class that gets the skill
+  name = "Rally",
+  description = "charge forward, as the light infantry do",
+  icon = "example_mod_rally",         -- assets/sprites/example_mod_rally.png
+  cooldown = 90,                      -- seconds before it is ready again
+  use = function(soldier)
+    buffer(soldier, "charge")         -- the game's own charge buff
+    buffSound:clone():play()
+  end,
+})
+
+return ExampleMod
+```
+
+Everything else is `QM.Skills.set` on a slot: 1 to 3 are the class's own skills, 4 and up new ones.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+-- Change a game skill: the riflemen's armour-piercing rounds, with a new name, icon and cooldown.
+QM.Skills.set({ class = "rifle", slot = 1, name = "Tungsten rounds",
+  description = "armour-piercing rounds, ready sooner", icon = "example_mod_tungsten", cooldown = 120 })
+
+-- Give a game skill your own code: the riflemen's rifle grenade becomes a steadying buff.
+QM.Skills.set({ class = "rifle", slot = 2, name = "Hold fast", description = "steady under fire",
+  cooldown = 90, use = function(soldier)
+    buffer(soldier, "hold fast")          -- the game's own buff
+    buffSound:clone():play()
+  end })
+
+-- Another class's game skill: the riflemen's third is the light infantry's charge.
+QM.Skills.set({ class = "rifle", slot = 3, game = "light:3" })
+
+-- Remove a skill, and give another an earlier level.
+QM.Skills.remove("gunner", 3)                               -- no incendiary rounds
+QM.Skills.set({ class = "sniper", slot = 3, unlock = 1 })   -- head shots from the start
+
+-- New skills, as many as you like, at skill levels past 3 too.
+QM.Skills.add({ class = "medic", game = "officer:1", unlock = 4 })   -- the officer's rally
+
+return ExampleMod
+```
+
+`set` and `add` take the keys of a faction's [`[[skills]]`](#skills-skills) (`class`, `slot`, `game`, `ordnance`, `remove`, `name`, `description`, `icon`, `backdrop`, `sprite_icon`, `cooldown`, `unlock`), with these differences:
+
+| Key | In Lua |
+|---|---|
+| `slot` | Required for `set`; `add` takes the next free one. New skills go above the third, seven to a column, then in a column to the right. |
+| `use` | `function(soldier, index)`: what the skill does, at once, when it is clicked. |
+| `ordnance` | An entry or its id from [`QM.Ordnance`](#ordnance-qmordnance). |
+| `icon` | An image's name in the game (an image in `assets/sprites/`). |
+| `name`, `description` | Shown as "name: description". |
+| `cooldown` | The game's own, the ordnance's, or 60 for `use`, unless set. The button shows the time left. |
+| `unlock` | Up to the class's highest skill level. |
+
+`QM.Skills.remove(class, slot)` is `set` with `remove = true`, and `QM.Skills.get(class, slot)` returns what is set. For a mod that draws its own buttons, the blank skill button (46 by 47) is the image `qm_skill_blank` once the game has loaded, and `QM.Skills.onButton(image)` returns that image drawn on it. A skill level whose skills have all moved or gone is still a step in promotions, with no text. Several mods can change the same class; for one slot, the last one loaded holds, with a line in the log.
+
+Needs `skills` in `qm_features` (or `ordnance` when a skill uses ordnance), which also has QuarterMaster add the hooks skills work through. `backdrop`, `sprite_icon` and the blank skill button need QuarterMaster 2.2.2 (`min_qm`).
+
+Template: [`class-skills`](#starting-from-a-template).
 
 ---
 
@@ -1034,17 +1155,6 @@ cost = { command = 4 }
 
 A soldier keeps a resource when he matches each of `side`, `classes` and `units` that is given. A skill, weapon or buff that costs a resource he doesn't keep is free for him.
 
-**What costs them.** A cost is a table of resources and amounts, `{ stamina = 40 }`, and is paid in full or not at all:
-
-| Where | Key | Paid |
-|---|---|---|
-| A class skill ([`[[skills]]`](#skills-skills), `QM.Skills`) | `cost` | When it is used. Short, the click is refused. |
-| A weapon ([behaviour](#weapon-behaviour-weapon_kinds), `QM.Weapons`) | `cost` | For each round fired. Short, he doesn't fire. |
-| A commander ability ([`[abilities]`](#commander-abilities-abilities)) | `cost` | From the commander's resources, when it is used. Short, it is refused. |
-| A buff ([`[buffs]`](#buffs-buffs)) | `drain` | Each second while he holds it. Short, it comes off. |
-
-A refusal says "<label> too low" over the soldier, or on the commander's line for an ability.
-
 **Bars.** A resource shown as a bar is drawn under each of the player's soldiers, one line per resource, and above his health in the squad's row of faces where the game shows it (not in Classic, which has no faces). The commander's are at the bottom right, above the abilities, with their labels.
 
 **Each battle** starts at `start`, with regen from there. The amounts are part of the save, so a battle loaded from a save goes on with what each soldier had. A save opened without the mod loses nothing of the game's.
@@ -1054,6 +1164,19 @@ A refusal says "<label> too low" over the soldier, or on the commander's line fo
 Needs `resources` in `qm_features`, and the features of what costs them (`skills`, `weapon_kinds`, `abilities`, `buffs`).
 
 Template: [`resources`](#starting-from-a-template).
+
+### What costs them
+
+A cost is a table of resources and amounts, `{ stamina = 40 }`, and is paid in full or not at all:
+
+| Where | Key | Paid |
+|---|---|---|
+| A class skill ([`[[skills]]`](#skills-skills), `QM.Skills`) | `cost` | When it is used. Short, the click is refused. |
+| A weapon ([behaviour](#weapon-behaviour-weapon_kinds), `QM.Weapons`) | `cost` | For each round fired. Short, he doesn't fire. |
+| A commander ability ([`[abilities]`](#commander-abilities-abilities)) | `cost` | From the commander's resources, when it is used. Short, it is refused. |
+| A buff ([`[buffs]`](#buffs-buffs)) | `drain` | Each second while he holds it. Short, it comes off. |
+
+A refusal says "<label> too low" over the soldier, or on the commander's line for an ability.
 
 ## Resources: `QM.Resources`
 
@@ -1109,6 +1232,238 @@ Template: [`resources`](#starting-from-a-template).
 ---
 
 <!-- group: Weapons and fire support -->
+
+# Weapon behaviour
+
+What a weapon does beyond its numbers: `[weapon_kinds]` in a faction, and `QM.Weapons` from Lua. New weapons, and the game's reskinned, are a faction's: [Weapons](#weapons-weapons).
+
+## Weapon behaviour: `[weapon_kinds]`
+
+The game decides some of a weapon's behaviour by its class or tag: an AT rifle fires a set number of shots and is dropped when they run out, only the Boys rifle smashes cover, only the Sten Mk VI fires quietly. A copy made with `based_on` gets a new tag and so loses that behaviour. Behaviour keys set it on any weapon, reskin or new, and a **kind** is a named set of them that weapons share:
+
+```toml
+[weapon_kinds.at_rifle]
+like = "boysRifle"                 # start from the Boys rifle: charges, heavy hits
+ammo = "magazine"                  # but fire from its own magazine, and reload
+prone = true                       # lie down to fire it
+vehicle_damage = { armor_1 = [20, 50], armor_2 = [1, 10], puma = [8, 18] }
+
+[[weapons]]
+tag = "example_at_rifle"
+based_on = "boysRifle"
+name = "Example AT Rifle"
+stats = { ammo = 5, maxAmmo = 5 }
+kind = "at_rifle"
+
+[[weapons]]
+tag = "example_quiet_smg"
+based_on = "stenMKVI"
+name = "Example Quiet SMG"
+suppressed = true                  # firing does not always break stealth or camo
+reveal_chance = 3                  # percent per enemy who sees the shooter
+```
+
+A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), and a weapon takes it with `kind = "<name>"`. Kinds are the mod's own: the game has none, so `at_rifle` above is only the example's name, and the game's AT rifles keep their own behaviour. The keys go on a kind, on a weapon, or both; a weapon's own keys win over its kind's, and a key nobody sets keeps the game's behaviour. `like` (kinds only) names a game weapon to start from, with every key as that weapon has it: `"boysRifle"` brings everything the Boys rifle does, `"stenMKVI"` the quiet shots, `"shotgun"` the spread and close range. An AT rifle is a weapon based on `boysRifle` or `pz39`, or with `class = "atRifle"`. The game's AT rifles are loot with a set number of shots; the example above reloads instead, and stays in the soldier's hands when empty.
+
+The last column is what the game does when the key is left unset; no game weapon sets these keys.
+
+| Key | Values | Meaning | Unset (the game's behaviour) |
+|---|---|---|---|
+| `ammo` | `"magazine"`, `"charges"` | Where shots come from: the weapon's own `ammo` and `maxAmmo`, refilled by reloading, or the set shots of an AT rifle picked up as loot ("N shots left" over the soldier, no reloading; AT rifles only). | charges for AT rifles |
+| `when_empty` | `"reload"`, `"switch_back"` | Reload, or go back to the gun the soldier had before he picked up an AT rifle (with none, he reloads). With only `ammo` set it follows: a magazine reloads, charges switch back. | switch back for AT rifles |
+| `casing` | `"shell"`, `"small_shell"`, `"big_shell"`, `"shotgun_shell"`, `"none"` | The casing each shot drops. | small for SMGs, big for AT rifles, the shotgun's own |
+| `pellets` | `true`, `false` | A shotgun's spread: a miss leaves four tracers and no dirt splash. | on for the shotgun |
+| `close_range` | `true`, `false` | A shotgun's range: much more accurate and twice the damage up close, weaker far off. | on for the shotgun |
+| `tracer` | `"normal"`, `"red"`, `"armor_piercing"`, `"incendiary"`, `"heavy"` | The tracer a miss leaves. A soldier's special rounds keep their own. | heavy for AT rifles |
+| `miss_morale` | `true`, `false` | A miss shakes the target's morale. | on for AT rifles |
+| `breaks_trees` | `true`, `false` | A miss that hits a tree breaks it. | on for AT rifles |
+| `heavy_hits` | `true`, `false` | A shot that strikes light cover smashes it, and a hit on a vehicle bursts (`flakExplosion` unless `vehicle_burst` says otherwise). | on for the Boys rifle |
+| `vehicle_burst` | an explosion, or `"none"` | The explosion a hit on a vehicle sets off: one of the game's (as in [`[[explosions]]`](#ordnance-ordnance-and-explosions), or a game name such as `flakExplosion` or `pzExplosion`), or one of your `[[explosions]]`. | `flakExplosion` for the Boys rifle, `pzExplosion` for the PzB 39 |
+| `gibs` | `true`, `false` | A kill can blow the target apart. | on for AT rifles |
+| `armor_hit` | `true`, `false` | A hit on armour plays the AT rifle's hit sound and sparks. | on for AT rifles |
+| `suppressed` | `true`, `false` | Firing does not always break the stealth or camo buff: each shot rolls to give the shooter away. | on for the Sten Mk VI |
+| `reveal_chance` | 0 to 100 | With `suppressed`: the chance in percent, per enemy who can see the shooter, that a shot gives him away. | 5 |
+| `counts_as` | `"smg"`, `"lmg"`, `"rifle"` | The role the game's SMG and LMG checks see: an SMG's accuracy up close, an LMG's drop at long range, the gunner's assistant, the AI's squad role. | the weapon's class |
+| `night_sight` | `true`, `false` | The IR StG 44's sight: sees through smoke, spots as well at night, finds hidden enemies and vehicles, and spots ambushes while standing still. | on for the IR StG 44 |
+| `fires` | an `[[ordnance]]` id | Each shot leaves as that ordnance, towards the target and spread by the shooter's skill. A thrown ordnance is lobbed (`impact = true` makes it go off where it lands, like a rocket); a rifle or launcher one (`kind = "rifle"` or `"launcher"`) flies flat. | bullets |
+| `fires_chance` | 0 to 100 | With `fires`: the share of shots, in percent, that leave as the ordnance; the rest are bullets. | every shot |
+| `fires_ammo` | 1 or more | With `fires`: the ordnance's own rounds, apart from the magazine, full again each battle. A shot as the ordnance uses one and shows the rounds left; with none left the weapon fires bullets. | the magazine is the ordnance |
+| `prone` | `true`, `false` | The soldier lies down to fire it, as with a bipod set up. `false` keeps an AT rifle picked up as loot standing. | on for a picked-up AT rifle |
+| `vehicle_damage` | `{ armor_1 = [20, 50], puma = [8, 18] }` | What a hit does to a vehicle, by armour level (`armor_0`, `armor_1`, `armor_2`) and by vehicle tag; a tag wins over its armour level. An AT rifle (`armor_hit`) rolls it in place of the game's; any other weapon with it damages vehicles too (a heavy machine gun, an autocannon), with the metal chunks of an AT rifle's hit. A shot that leaves as ordnance (`fires`) hurts a vehicle by its explosion instead. | AT rifles: 1 to 50 against armour 1, else 1 to 10; other weapons none |
+| `melee_damage` | a number, or `[min, max]` | Added to the soldier's hand-to-hand damage roll: a bayonet, a knife, a shovel. A number below 0 is a penalty. | 0 |
+| `melee_skill` | a number | Added to his hand-to-hand attack roll, which is out of 100 (the commando's is +10). | 0 |
+| `melee_defense` | a number | Added to his roll to fend off a hand-to-hand attack: a shield, a long weapon. | 0 |
+| `buff` | a buff's name, or a table | A [buff](#buffs-buffs) he holds while the weapon is in his hands: cover penetration, accuracy, slower movement for a heavy gun. | none |
+| `cost` | `{ rounds = 1 }` | Paid from the soldier's [resources](#resources-resources) for each round fired. If he is short, he doesn't fire, as when his gun is not ready. A soldier without the resource fires free. | none |
+
+Where a table takes `[min, max]`, each roll is a whole number between the two; a single number is always that number. The keys work on both sides. They need `weapon_kinds` in `qm_features`, except `heavy_hits`, `suppressed` and `reveal_chance` (`weapon_traits`), `prone` (`weapon_prone`), the three melee keys (`weapon_melee`), `vehicle_damage` (`vehicle_damage`) and `cost` (`resources`); `fires` also needs `ordnance`, for the `[[ordnance]]` it fires. A mod's Lua sets the same keys with [`QM.Weapons`](#weapon-behaviour-qmweapons).
+
+Template: [`faction-weapon-kinds`](#starting-from-a-template).
+
+### Launchers and pick-ups
+
+A weapon that `fires` ordnance is a launcher. `replaces_pickup` (on a new weapon) puts a weapon in place of the game's AT rifle loot for the faction's soldiers:
+
+```toml
+[[ordnance]]
+id = "example_rocket"
+sprite = "weapons/example_rocket.png"
+explosion = "faust"
+impact = true                      # goes off where it lands
+
+[[weapons]]
+tag = "example_launcher"
+based_on = "m1"
+name = "Example Launcher"
+stats = { ammo = 1, maxAmmo = 1, range = 300 }
+fires = "example_rocket"           # each shot is the rocket
+casing = "none"
+
+[weapon_kinds.pickup_rifle]
+like = "boysRifle"                 # all of the Boys rifle's behaviour
+
+[[weapons]]
+tag = "example_pickup_rifle"
+based_on = "boysRifle"
+name = "Example Pick-up AT Rifle"
+kind = "pickup_rifle"
+replaces_pickup = "boysRifle"      # what our soldiers get from the Boys rifle loot
+```
+
+A launcher's round with [`guided`](#guided-rounds-guided) goes for what the soldier shot at. A faction's [drones](#drones-loiter) (`kind = "loiter"`) and [aircraft](#aircraft-that-land-lands) (`kind = "lands"`) are called in by its abilities, conditions and class skills; an aircraft brings the faction's side's soldiers.
+
+`replaces_pickup` is `"boysRifle"` or `"pz39"`. A soldier of the faction's side who picks up that AT rifle gets this weapon instead, with the loot's shots. The loot itself, the rifle on his back and its text stay the game's; change them in `[sprites]` and `[text]` (`loot_boysRifle`, `pack_boysRifle`, `lootText_boysRifle`). A weapon based on an AT rifle needs a kind `like` it to keep its behaviour, since its new tag loses what the old tag gave.
+
+### A grenade launcher on a gun
+
+With `fires_chance` and `fires_ammo`, a gun fires bullets and, now and then, the ordnance from a few rounds of its own:
+
+```toml
+[[ordnance]]
+id = "example_launcher_grenade"
+kind = "rifle"                     # flies flat, as a rifle grenade
+sprite = "weapons/example_launcher_grenade.png"
+explosion = "rifle_grenade"
+range = 400
+
+[[weapons]]
+tag = "example_grenade_rifle"
+based_on = "m1"
+name = "Example Grenade Rifle"
+fires = "example_launcher_grenade"
+fires_chance = 20                  # one shot in five
+fires_ammo = 3                     # three grenades a battle, apart from the magazine
+```
+
+### Close combat: bayonets, knives, shields
+
+The melee keys change hand-to-hand combat, which the game rolls in two steps: the attacker's skill roll to land a blow (out of 100) against the defender's skill roll to fend it off, then the attacker's damage roll.
+
+```toml
+[weapon_kinds.bayonet]
+like = "m1"
+melee_damage = [10, 50]            # added to his hand-to-hand damage
+melee_skill = 10                   # and to his attack roll
+
+[[weapons]]
+tag = "example_bayonet_rifle"
+based_on = "m1"
+name = "Example Bayonet Rifle"
+kind = "bayonet"
+```
+
+A heavy weapon can take a penalty (`melee_damage = -5`), and `melee_defense` makes its holder harder to hit: a shield, a pike. They add to what the game already gives (the class's `hth_damage` bonus, the commando's +10).
+
+## Weapon behaviour: `QM.Weapons`
+
+What the game decides by a weapon's class or tag (AT rifle shots, the Boys rifle's hits, the Sten Mk VI's quiet shots, the shotgun's spread, the IR StG 44's sight) can be set for any weapon tag from Lua, with the keys of a faction's [weapon behaviour](#weapon-behaviour-weapon_kinds):
+
+```lua
+-- A kind with the IR StG 44's night sight and the Sten Mk VI's quiet shots.
+QM.Weapons.kind("night_raider", { night_sight = true, suppressed = true, reveal_chance = 2 })
+
+-- The game's M1 Carbine and Sten get it.
+QM.Weapons.set("m1Carbine", { kind = "night_raider" })
+QM.Weapons.set("sten", { kind = "night_raider", tracer = "red" })
+
+-- The PzB 39 smashes cover, and its hits on vehicles burst like the Boys rifle's.
+QM.Weapons.set("pz39", { heavy_hits = true, vehicle_burst = "flakExplosion" })
+```
+
+| Function | Does |
+|---|---|
+| `QM.Weapons.kind(name, keys)` | Names a set of keys. `like = "<game weapon>"` starts it from that weapon's behaviour. Returns the kind's keys. |
+| `QM.Weapons.set(tag, keys)` | The behaviour of every weapon with that tag. `kind` and `like` work here too, with its own keys on top. Setting a tag again replaces what it had. Returns the keys it ended up with. |
+| `QM.Weapons.get(tag)` | A copy of a tag's keys, or nil. |
+| `QM.Weapons.clear(tag)` | The tag goes back to the game's behaviour. |
+| `QM.Weapons.game(tag)` | A game weapon's own behaviour, every key set: what `like` copies. |
+| `QM.Weapons.rounds(weapon)` | The ordnance rounds a weapon (a soldier's `weapon` table) has left this battle, with `fires_ammo`; nil without. |
+| `QM.Weapons.roll(dice)` | A roll of a number or `{ min, max }`, as the keys roll them. |
+
+Behaviour belongs to the tag, and the game's checks read it as they run, so a soldier who changes guns, or is loaded from a save, gets the behaviour of the gun in his hands. A key not on the list, or a value it doesn't take, is left out with a line in the log. `fires` names a `QM.Ordnance` id. Needs `weapon_kinds` in `qm_features`, which also has QuarterMaster add the hooks that read the behaviour.
+
+Template: [`weapon-behaviour`](#starting-from-a-template).
+
+---
+
+# Loot and weapon pools
+
+What the game draws at random: the weapons of reinforcements and of loot, the items a dead enemy drops, and what a supply crate holds. `[pools]` in `qm.toml` or a faction, and `QM.Pools` from Lua. A faction's new weapons can also join pools with their own [`pools`](#weapons-weapons) key.
+
+## Pools: `[pools]`
+
+Loot and reinforcement weapons are drawn from these pools: `allied`, `allied_sniper`, `grunt`, `para`, `resistance`, `smg`, `axis`, `axis_crew`. Add and remove weapons by tag:
+
+```toml
+[pools.grunt]
+add = ["stenMKVI"]
+remove = ["springfield"]
+```
+
+An added weapon comes up as often as any other in the pool.
+
+Three more pools hold items instead of weapons: `loot` (what a dead enemy drops), `ammo_loot` (the special ammo a `loot_ammo` drop becomes) and `supply` (what a supply crate holds). Their entries are the game's item names (`loot_medPack`, `loot_contactFrag`, `side_<gun tag>` for a gun). Every pool also takes `weights` and `only`:
+
+```toml
+[pools.loot]
+remove = ["loot_contactFrag"]          # no more contact grenades from the dead
+weights = { loot_medPack = 3 }         # med packs three times as often as one entry
+
+[pools.supply]
+only = ["loot_medPack", "loot_ration", "loot_ammo"]   # the whole list, in place of the game's
+```
+
+| Key | Meaning |
+|---|---|
+| `add` | Entries that join the pool. One listed twice comes up twice as often. |
+| `remove` | The game's entries taken out. |
+| `weights` | `entry = n`: the entry is in the pool `n` times, so it comes up `n` times as often as one listed once; `0` takes it out. |
+| `only` | The whole pool, in place of the game's; `add` and `weights` still apply. A weapon pool with `only` or `weights` draws from its own list alone. |
+
+Every mod's edits to a pool add up, in load order; a later `only` replaces an earlier one. Needs `item_pools` in `qm_features`.
+
+Lua: [`QM.Pools`](#pools-qmpools). Template: [`faction-weapons`](#starting-from-a-template).
+
+## Pools: `QM.Pools`
+
+The random weapon and item pools of [`[pools]`](#pools-pools), from Lua:
+
+```lua
+QM.Pools.edit("loot", { remove = { "loot_contactFrag" }, weights = { loot_medPack = 3 } })
+QM.Pools.edit("grunt", { add = { "example_smg" } })
+local item = QM.Pools.draw("supply")      -- one entry, drawn as the game would
+```
+
+| Function | Does |
+|---|---|
+| `QM.Pools.edit(name, edit)` | Changes a pool with `add`, `remove`, `weights` and `only`, as in `[pools]`. Edits add up: a second call adds to the first, and `only` replaces an earlier `only`. Returns false for a name that is not a pool. |
+| `QM.Pools.get(name)` | The pool now: its entries, each as often as it comes up. An item pool's list is the game's once the game has made it. |
+| `QM.Pools.draw(name)` | One entry, drawn as the game would. |
+| `QM.Pools.clear(name)` | Back to the game's. |
+
+Weapon pools are the game's draw functions (`getRandomGruntGun` ...), wrapped the first time one is edited, so edit them once the game's files are loaded. Needs `item_pools` in `qm_features`.
+
+---
 
 # Ordnance
 
@@ -1168,6 +1523,43 @@ replaces = "rifle_grenade"              # soldiers fire it for rifle grenades
 An entry is named `<mod id>:<id>` in Lua; the mod's own abilities, conditions and ordnance name it by its id. An entry with an error is reported by the launcher's checks and `qm lint`, and the game then loads neither table. Needs `ordnance_tables` in `qm_features`. Lua makes the same ordnance with [`QM.Ordnance`](#ordnance-qmordnance).
 
 Templates: [`ordnance-tables`](#starting-from-a-template), [`faction-grenades`](#starting-from-a-template).
+
+### Rifle grenades
+
+`kind = "rifle"` makes a rifle grenade. A soldier fires it from a rifle that takes rifle grenades (`rgCapable = 1`, see [Weapons](#weapons-weapons)), as the game's own: it flies straight to where it was aimed and goes off where it lands, or on the first wall, and each shot uses one of the soldier's rifle grenades.
+
+```lua
+local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
+_G.ExampleMod = ExampleMod
+
+QM.Explosions.register({
+  id = "example_mod:rifle_blast",
+  based_on = "rifle_grenade",             -- the game's rifle grenade numbers, then these
+  fragRadius = 140,
+})
+
+ExampleMod.rifleGrenade = QM.Ordnance.register({
+  id = "example_mod:rifle_grenade",
+  kind = "rifle",                         -- fired from a rifle, as the game's rifle grenade
+  sprite = "example_mod_rifle_grenade",   -- assets/sprites/example_mod_rifle_grenade.png
+  explosion = "example_mod:rifle_blast",
+  skill = { class = "rifle", slot = 2 },  -- the riflemen's rifle grenade skill fires it
+  replaces = "rifle_grenade", sides = "axis",   -- and Axis soldiers fire it instead of theirs
+})
+
+return ExampleMod
+```
+
+| | Thrown (the default) | `kind = "rifle"` |
+|---|---|---|
+| Flies as | the frag | the game's rifle grenade |
+| `explosion` when left out | the frag's | the game's rifle grenade explosion |
+| `cooldown` when left out | 120 | 180, as the game's rifle grenade skill |
+| `tension` when left out | 40 | left as it is |
+| Uses up | `uses` (`"frags"`) | one of the soldier's rifle grenades |
+| `sound` | the throw (`"tossFrag"`) | when its skill is armed (`"rifleGrenadeEquip"`); the shot is the game's own |
+
+With `replaces = "rifle_grenade"`, soldiers of the `sides` fire it wherever they would fire the game's rifle grenade: the AI's, and on the Allied side the rifle class's second skill. `skill` puts it on any class skill or a [fourth skill](#class-skills-qmskills); the soldier still needs a rifle that takes rifle grenades.
 
 ### Launchers
 
@@ -1317,43 +1709,6 @@ Needs `ordnance` in `qm_features`, which also has QuarterMaster add the hooks. S
 The steering a guided round uses is there for your own code too: `QM.Ordnance.seek(x, y, radius, targets, side)` returns the nearest of the enemy's soldiers or vehicles (`targets` as in `guided`) within `radius` of a spot, for a soldier of `side`, or nil. `QM.Ordnance.home(particle, x, y, turn_rate, dt)`, called each frame (`dt`), turns a flying grenade towards a spot by at most `turn_rate` degrees a second. `QM.Ordnance.drones()` lists the drones in the air, and `QM.Ordnance.down(particle)` brings one down (a diver goes off where it falls). For aircraft, `QM.Air.call(ordnance or id, x, y, side)` sends one to a spot (`side` `"allied"` unless given) and returns it, `QM.Air.list()` lists those in the air (each a table with `x`, `y`, `side`, `state` and `g`, its ordnance), and `QM.Air.down(aircraft)` brings one down.
 
 Template: [`custom-grenade`](#starting-from-a-template).
-
-### Rifle grenades
-
-`kind = "rifle"` makes a rifle grenade. A soldier fires it from a rifle that takes rifle grenades (`rgCapable = 1`, see [Weapons](#weapons-weapons)), as the game's own: it flies straight to where it was aimed and goes off where it lands, or on the first wall, and each shot uses one of the soldier's rifle grenades.
-
-```lua
-local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
-_G.ExampleMod = ExampleMod
-
-QM.Explosions.register({
-  id = "example_mod:rifle_blast",
-  based_on = "rifle_grenade",             -- the game's rifle grenade numbers, then these
-  fragRadius = 140,
-})
-
-ExampleMod.rifleGrenade = QM.Ordnance.register({
-  id = "example_mod:rifle_grenade",
-  kind = "rifle",                         -- fired from a rifle, as the game's rifle grenade
-  sprite = "example_mod_rifle_grenade",   -- assets/sprites/example_mod_rifle_grenade.png
-  explosion = "example_mod:rifle_blast",
-  skill = { class = "rifle", slot = 2 },  -- the riflemen's rifle grenade skill fires it
-  replaces = "rifle_grenade", sides = "axis",   -- and Axis soldiers fire it instead of theirs
-})
-
-return ExampleMod
-```
-
-| | Thrown (the default) | `kind = "rifle"` |
-|---|---|---|
-| Flies as | the frag | the game's rifle grenade |
-| `explosion` when left out | the frag's | the game's rifle grenade explosion |
-| `cooldown` when left out | 120 | 180, as the game's rifle grenade skill |
-| `tension` when left out | 40 | left as it is |
-| Uses up | `uses` (`"frags"`) | one of the soldier's rifle grenades |
-| `sound` | the throw (`"tossFrag"`) | when its skill is armed (`"rifleGrenadeEquip"`); the shot is the game's own |
-
-With `replaces = "rifle_grenade"`, soldiers of the `sides` fire it wherever they would fire the game's rifle grenade: the AI's, and on the Allied side the rifle class's second skill. `skill` puts it on any class skill or a [fourth skill](#class-skills-qmskills); the soldier still needs a rifle that takes rifle grenades.
 
 ---
 
@@ -1691,7 +2046,7 @@ Template: [`aircraft`](#starting-from-a-template).
 
 # Vehicle numbers
 
-How the game's vehicles fight and the wreck each leaves: `[vehicles]` in `qm.toml` or a faction, and `QM.Vehicles` from Lua. What QuarterMaster adds to them (turrets of their own, images drawn on them and ordnance from their guns) is on [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns).
+How the game's vehicles fight, what the game sends in their place and who rides in them: `[vehicles]` in `qm.toml` or a faction, and `QM.Vehicles` from Lua. Turrets of their own, images drawn on them and ordnance from their guns are on [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns), and their wrecks and debris on [Vehicle wrecks and debris](#vehicle-wrecks-and-debris). A faction reskins its side's vehicles and gives them variants: [Faction vehicles and weapons](#faction-vehicles-and-weapons).
 
 ## Vehicle numbers: `[vehicles]`
 
@@ -1783,6 +2138,8 @@ The game's vehicles and guns, by tag:
 
 For anything else, a Lua handler for the `vehicle_spawned` [event](#game-events-qmevents) gets every vehicle once these are set. Needs `vehicles` in `qm_features`.
 
+Lua: [`QM.Vehicles`](#vehicles-qmvehicles). Template: [`events`](#starting-from-a-template).
+
 ### Soldiers who ride in it: `dismounts`
 
 Trucks in the game carry soldiers who get out at the front: an Axis truck or half-track drops riflemen one at a time as it meets the player's soldiers, and the deuce and the Free French car the player calls in drop the AI's riflemen. `dismounts` gives any vehicle riders of a unit of its side:
@@ -1802,29 +2159,6 @@ dismounts = { unit = "ss" }                      # the Opel's riflemen get out a
 
 The riders get out as the game's do: one at a time while the crew has an enemy soldier in sight, beside the vehicle, and in Trench Warfare an Axis rider makes for the nearest trench. A soldier of the player's riding in it keeps his seat. A vehicle that stops for infantry instead never drops them: the Axis Panzer IV, StuG and Tiger, and its Sd.Kfz. 222, flak tank and Kubelwagen while their gun is manned. A faction's [vehicles](#numbers-glancing-blows-and-swaps) and [variants](#variants-vehicle_variants) take `dismounts` too. Needs `vehicles` in `qm_features`.
 
-### A vehicle's own wreck
-
-When a vehicle is destroyed the game leaves its wreck, an image named `<tag>_husk`. A few vehicles leave another vehicle's: the `m20` the `greyHound_husk`, the `churchill` the `sherman_husk`, and the `howitzer`, `germHowitzer` and `landMattress` the `m5_husk`. The `goliath` leaves none, only debris. Replacing `sprites/m20_husk.png` therefore changes nothing in a battle.
-
-`wreck` gives a vehicle a wreck of its own, which is put in place of the game's wherever it is left:
-
-```toml
-[vehicles.m20]
-wreck = "vehicles/m20/wreck.png"        # an image file in the mod
-```
-
-The image is shown in the box of the game's wreck for that vehicle (its own `<tag>_husk` where the game has one), like any image that stands in for one of the game's. A save keeps the wreck; with the mod gone, the game's is drawn. [Make wreck](#making-a-wreck) in the Mod Engine draws a first one from a body image. Needs `vehicle_wrecks` in `qm_features`, with `vehicles`.
-
-A faction's [`husk`](#vehicles-vehicles) is its vehicle's wreck in the same way, and a [variant's](#variants-vehicle_variants) `husk` is that variant's, also for these vehicles.
-
-**Debris.** A wreck also throws pieces, the images `<tag>_debris1` onward, and many vehicles throw other vehicles' pieces as well or instead: the `landMattress` the `m5`'s, the `germHowitzer` the `howitzer`'s, the `m20` the `greyHound`'s and `kubel`'s, the `nebel`, `flak38` and `m2hb` the `pak38`'s, and many an `opel` piece or two. A faction's [`debris`](#vehicles-vehicles) makes all of them its vehicle's own: its images stand in for the other vehicles' pieces in turn, each sized like the first piece it replaces. From Lua, `debris` in `QM.Vehicles.set` is a list of images or images' names for one vehicle, and an empty list gives the game's pieces back:
-
-```lua
-QM.Vehicles.set("m20", { debris = { "my_bit1", "my_bit2" } })
-```
-
-Lua: [`QM.Vehicles`](#vehicles-qmvehicles). Template: [`events`](#starting-from-a-template).
-
 ## Vehicles: `QM.Vehicles`
 
 The [vehicle keys](#vehicle-numbers-vehicles) of `qm.toml` and of a faction, from Lua:
@@ -1842,7 +2176,7 @@ end, "example_mod")
 
 | Function | Does |
 |---|---|
-| `QM.Vehicles.set(tag, keys)` | Sets `stats`, `scale`, `deflect`, `deflect_behind`, `swap` and `call_signs` for a vehicle, or for `"all"`, `"allied"` or `"axis"`. Keys already set stay unless given again. `wreck`, one vehicle's only: an image, or an image's name, as its [own wreck](#a-vehicles-own-wreck) (needs `vehicle_wrecks` in `qm_features`). `debris`, one vehicle's only: a list of images or images' names, its [own debris](#a-vehicles-own-wreck). `dismounts`: `{ unit = "grunt", count = { 4, 6 } }`, its [riders](#soldiers-who-ride-in-it-dismounts). `overlays`, `fires` and `muzzle`, and `turrets`: see [their Lua](#turrets-overlays-and-guns-qmvehicles). |
+| `QM.Vehicles.set(tag, keys)` | Sets `stats`, `scale`, `deflect`, `deflect_behind`, `swap` and `call_signs` for a vehicle, or for `"all"`, `"allied"` or `"axis"`. Keys already set stay unless given again. `wreck`, one vehicle's only: an image, or an image's name, as its [own wreck](#a-vehicles-own-wreck) (needs `vehicle_wrecks` in `qm_features`). `debris`, one vehicle's only: a list of images or images' names, its [own debris](#debris). `dismounts`: `{ unit = "grunt", count = { 4, 6 } }`, its [riders](#soldiers-who-ride-in-it-dismounts). `overlays`, `fires` and `muzzle`, and `turrets`: see [their Lua](#turrets-overlays-and-guns-qmvehicles). |
 | `QM.Vehicles.swap(tag, to)` | What the game sends in place of a vehicle: a tag, `"none"`, `{ tag = weight }`, or `nil` to stop. |
 | `QM.Vehicles.spawn(tag, x, y)` | Spawns one now with the game's own function and every mod's settings, at `x`, `y` if given. Returns the vehicle. |
 | `QM.Vehicles.settle(vehicle)` | Moves a vehicle off any building and any other vehicle, and on a [map type](#map-types-map_types) onto a road along the map near it, nearest first and back the way it came. Every vehicle the game brings in is settled; returns whether it moved. |
@@ -2000,6 +2334,39 @@ end, "example_mod")
 | `QM.Vehicles.fires(vehicle)` | What its main gun fires, as the most specific setting gives it: `{ id, mod, muzzle }`, or `nil` for the game's gun. |
 
 Needs `vehicle_turrets`, `vehicle_overlays` or `vehicle_shots` in `qm_features` for what it uses, with `vehicles`.
+
+---
+
+# Vehicle wrecks and debris
+
+What a vehicle leaves when it is destroyed: its wreck, and the pieces it throws. `wreck` in `[vehicles]`, a faction vehicle's `husk` and `debris`, and `QM.Vehicles.set` from Lua. The Mod Engine draws first versions from a vehicle's body image: [Make wreck](#making-a-wreck) and [Make debris](#making-debris).
+
+## A vehicle's own wreck
+
+When a vehicle is destroyed the game leaves its wreck, an image named `<tag>_husk`. A few vehicles leave another vehicle's: the `m20` the `greyHound_husk`, the `churchill` the `sherman_husk`, and the `howitzer`, `germHowitzer` and `landMattress` the `m5_husk`. The `goliath` leaves none, only debris. Replacing `sprites/m20_husk.png` therefore changes nothing in a battle.
+
+`wreck` gives a vehicle a wreck of its own, which is put in place of the game's wherever it is left:
+
+```toml
+[vehicles.m20]
+wreck = "vehicles/m20/wreck.png"        # an image file in the mod
+```
+
+The image is shown in the box of the game's wreck for that vehicle (its own `<tag>_husk` where the game has one), like any image that stands in for one of the game's. A save keeps the wreck; with the mod gone, the game's is drawn. Needs `vehicle_wrecks` in `qm_features`, with `vehicles`.
+
+A faction's [`husk`](#vehicles-vehicles) is its vehicle's wreck in the same way, and a [variant's](#variants-vehicle_variants) `husk` is that variant's, also for these vehicles.
+
+Template: [`events`](#starting-from-a-template).
+
+## Debris
+
+A wreck also throws pieces, the images `<tag>_debris1` onward, and many vehicles throw other vehicles' pieces as well or instead: the `landMattress` the `m5`'s, the `germHowitzer` the `howitzer`'s, the `m20` the `greyHound`'s and `kubel`'s, the `nebel`, `flak38` and `m2hb` the `pak38`'s, and many an `opel` piece or two. A faction's [`debris`](#vehicles-vehicles) makes all of them its vehicle's own: its images stand in for the other vehicles' pieces in turn, each sized like the first piece it replaces. From Lua, `debris` in `QM.Vehicles.set` is a list of images or images' names for one vehicle, and an empty list gives the game's pieces back:
+
+```lua
+QM.Vehicles.set("m20", { debris = { "my_bit1", "my_bit2" } })
+```
+
+Lua: [`QM.Vehicles`](#vehicles-qmvehicles).
 
 ---
 
@@ -2181,7 +2548,7 @@ The conditions each Campaign battle draws and shows in its briefing: `[condition
 
 ## Battle conditions: `[conditions]`
 
-Each Campaign battle draws three battle conditions from the game's 74 and shows them in the briefing. `[conditions]` adds conditions to that draw and changes or takes out the game's, by their names:
+Each Campaign battle draws three battle conditions from [the game's 74](#the-games-conditions) and shows them in the briefing. `[conditions]` adds conditions to that draw and changes or takes out the game's, by their names:
 
 ```toml
 [conditions.preliminary_bombardment]
@@ -2228,28 +2595,22 @@ remove = true                           # the game's Replacements is never drawn
 | `buffs` | `allied`, `axis` or `both`: a [buff](#buffs-buffs) every soldier of that side holds while the condition holds, its name or a table of numbers. |
 | `vehicle_swap` | Vehicle tag: what the game sends in its place while the condition holds, as a [vehicle's `swap`](#vehicle-numbers-vehicles) (another tag, `"none"`, or weights). |
 | `loot` | `[{ item, count, at }]`: loot on the ground as the battle starts, a loot name such as `loot_panzerFaust` (it stays until picked up). It is laid once for each draw: a mission tried again after a retreat keeps its conditions and what is left of the loot. |
-| `ordnance` | `[{ id, count, at }]`: ordnance called in as the battle starts: an [`[[ordnance]]`](#ordnance-ordnance-and-explosions) of kind `artillery`, `airstrike` or `drop`, a [drone](#drones-loiter) (`loiter`), an [aircraft that lands](#aircraft-that-land-lands) (`lands`), or a [guided](#guided-rounds-guided) round (fired in from the edge of the screen on its side), the mod's own by its id, or another mod's by its full id. With `every`, it comes again and again through the battle, and `by` says whose it is (below). |
+| `ordnance` | `[{ id, count, at }]`: ordnance called in as the battle starts: an [`[[ordnance]]`](#ordnance-ordnance-and-explosions) of kind `artillery`, `airstrike` or `drop`, a [drone](#drones-loiter) (`loiter`), an [aircraft that lands](#aircraft-that-land-lands) (`lands`), or a [guided](#guided-rounds-guided) round (fired in from the edge of the screen on its side), the mod's own by its id, or another mod's by its full id. With `every`, it comes again and again through the battle, and `by` says whose it is ([below](#call-ins-through-the-battle)). |
 | `place` | Objects put on the map as the battle starts: a [`place` list](#objects-on-the-map-map-and-place), such as a line of wire at the front. Needs `placed_objects`. |
 | `objective` | What the squad has to do in the battle, for double experience or none: reach a spot, hold it, destroy an object, win in time, carry a crate, escort someone, clear an area. See [Objectives](#objectives-what-the-squad-has-to-do). Needs `objectives`. |
 | `not_with` | Conditions never drawn on the same card as this one: the game's by name (`["rainy_day"]`), the same file's by key, another mod's as `"<mod id>:<key>"`. One of the two naming the other is enough. A condition drawn every time (`"always"`) is drawn all the same. |
-| `sprites` | Game image: an image file shown in its place while the condition holds (below). |
+| `sprites` | Game image: an image file shown in its place while the condition holds ([below](#images-while-it-holds-sprites)). |
 | `where` | Where in the Campaign it is drawn, by step and sector: a [`where` block](#where-in-the-campaign-where). A sector's weight there takes the place of `weight`, and `"always"` draws it in every battle of that sector, ahead of the others. |
 
 `at` is the area, with a random spot in it each time: `start` (the start line; the default for loot), `front` (around the front line), `enemy` (the far half of the map; the default for ordnance), `anywhere`, `squad` (around a soldier of the side being fired on, picked each time) or `line` (along the front line). With no soldier of that side on the field, `squad` falls back to `front`. A Lua handler for the `condition_start` [event](#game-events-qmevents) does anything else.
 
-**Images while it holds.** `sprites` names game images by their global names and the file each is drawn as while the condition holds. A file is shown at the size of the image it stands in for, so it can have any resolution. A table gives it a size of its own (`size`, `scale` or `like`, as in [Image resolution and size](#image-resolution-and-size)) or a place (`offset`, `draw_size`, `rotate`, `flip`, as in [Lining an image up](#lining-an-image-up)):
+A new condition is named `<mod id>:<key>` in Lua and keeps its number in saves; with the mod gone, a save's drawn condition is drawn again. Conditions are the Allied player's Campaign. Needs `conditions` in `qm_features`. Some keys need more: `ordnance` needs `ordnance`; an icon from a file needs `icon_files`; `sprites` needs `condition_sprites`; `where` needs `campaign_where`; `every`, `first`, `times`, `by`, `squad` or `line` need `condition_call_ins`; and `bc_mods`, `darkness` or `blocks` need `condition_keys`.
 
-```toml
-[conditions.moonlight]
-title = "MOONLIGHT"
-text = "A full moon over the field."
-like = "night_op"                       # the game's night...
-sprites = { nightSky = { file = "art/moonlight.png", offset = [0, -4] } }   # ...lit by the moon
-```
+Lua: [`QM.Conditions`](#battle-conditions-qmconditions). Template: [`faction-fire-support`](#starting-from-a-template).
 
-The images are shown from when the battle's conditions are drawn until the next draw, as the game's own effects of the conditions are, and a loaded save shows its conditions' images. When two of the three conditions set the same image, the later one's is shown. A game condition changed by its name takes `sprites` too, and so do its `vehicle_swap`, `loot` and `ordnance`. The weather is drawn only under the conditions that bring it: the clouds (`cloud1` to `cloud4`) under Heavy Clouds, the rain (`rain1` to `rain16`) under Rainy Day, `nightSky` at night, so a condition that wants them must be `like` one of those. A name the game has no image by is reported by `qm lint` with the nearest names, since nothing would draw it. Needs `condition_sprites` in `qm_features`.
+### Call-ins through the battle
 
-**Call-ins through the battle.** An `ordnance` entry takes these keys too:
+An `ordnance` entry takes these keys too:
 
 | Key | Meaning |
 |---|---|
@@ -2260,51 +2621,19 @@ The images are shown from when the battle's conditions are drawn until the next 
 
 Each call-in is `count` of the ordnance, each on a spot of its own. They stop when the battle ends. The explosions of a call-in carry its ordnance id and side (`qmOrdnance`, `qmSide`), and the [`ordnance_fired`](#game-events-qmevents) event gets the side as a third argument. Needs `condition_call_ins` in `qm_features`.
 
-The game's conditions, by the name `[conditions]` takes and the number Lua takes:
+### Images while it holds: `sprites`
 
-| Name | Number | Name | Number |
-|---|---|---|---|
-| `violence_of_action` | 1 | `voluntold` | 38 |
-| `uphill_battle` | 2 | `standardization` | 39 |
-| `highground` | 3 | `wirecutters` | 40 |
-| `rainy_day` | 4 | `good_coffee` | 41 |
-| `open_warfare` | 5 | `forced_march` | 42 |
-| `barrage` | 6 | `no_mans_land` | 43 |
-| `replacements` | 7 | `achtung_minen` | 44 |
-| `dug_in` | 8 | `old_maps` | 45 |
-| `pinch_maneuver` | 9 | `new_maps` | 46 |
-| `warm_meal` | 10 | `sickness` | 47 |
-| `k_rations` | 11 | `panzer_grenadier` | 48 |
-| `cold_day` | 12 | `gerhardts_pressure` | 49 |
-| `heavy_clouds` | 13 | `earned_trust` | 50 |
-| `surprise_attack` | 14 | `hard_case` | 51 |
-| `stray_cat` | 15 | `master_sniper` | 52 |
-| `day_of_defeat` | 16 | `drop_zone` | 53 |
-| `hail_mary` | 17 | `compromised_lines` | 54 |
-| `tactical_opportunity` | 18 | `night_op` | 55 |
-| `eastern_front_veterans` | 19 | `the_crucible` | 56 |
-| `failing_industry` | 20 | `h_hour` | 57 |
-| `new_gear` | 21 | `fight_of_the_titans` | 58 |
-| `well_rested` | 22 | `tank_hunters` | 59 |
-| `known_ground` | 23 | `gravy_train` | 60 |
-| `hasty_prep` | 24 | `secondary_duties` | 61 |
-| `reinforced_positions` | 25 | `no_brief` | 62 |
-| `scattered_positions` | 26 | `butter_bar` | 63 |
-| `air_superiority` | 27 | `rat_nest` | 64 |
-| `last_of_the_luftwaffe` | 28 | `partisan` | 65 |
-| `on_site_acquisition` | 29 | `link_up` | 66 |
-| `pin_up` | 30 | `maverick` | 67 |
-| `deadly_overwatch` | 31 | `tiger_hunt` | 68 |
-| `motorized_infantry` | 32 | `tip_of_the_spear` | 69 |
-| `eyes_in_the_sky` | 33 | `rear_echellon` | 70 |
-| `iron_wall` | 34 | `boys_club` | 71 |
-| `rough_times` | 35 | `killzones` | 72 |
-| `fresh_run` | 36 | `a_bridge_too_far` | 73 |
-| `industrialism` | 37 | `vultures_nest` | 74 |
+`sprites` names game images by their global names and the file each is drawn as while the condition holds. A file is shown at the size of the image it stands in for, so it can have any resolution. A table gives it a size of its own (`size`, `scale` or `like`, as in [Image resolution and size](#image-resolution-and-size)) or a place (`offset`, `draw_size`, `rotate`, `flip`, as in [Lining an image up](#lining-an-image-up)):
 
-A new condition is named `<mod id>:<key>` in Lua and keeps its number in saves; with the mod gone, a save's drawn condition is drawn again. Conditions are the Allied player's Campaign. Needs `conditions` in `qm_features`. Some keys need more: `ordnance` needs `ordnance`; an icon from a file needs `icon_files`; `sprites` needs `condition_sprites`; `where` needs `campaign_where`; `every`, `first`, `times`, `by`, `squad` or `line` need `condition_call_ins`; and `bc_mods`, `darkness` or `blocks` need `condition_keys`.
+```toml
+[conditions.moonlight]
+title = "MOONLIGHT"
+text = "A full moon over the field."
+like = "night_op"                       # the game's night...
+sprites = { nightSky = { file = "art/moonlight.png", offset = [0, -4] } }   # ...lit by the moon
+```
 
-Lua: [`QM.Conditions`](#battle-conditions-qmconditions). Template: [`faction-fire-support`](#starting-from-a-template).
+The images are shown from when the battle's conditions are drawn until the next draw, as the game's own effects of the conditions are, and a loaded save shows its conditions' images. When two of the three conditions set the same image, the later one's is shown. A game condition changed by its name takes `sprites` too, and so do its `vehicle_swap`, `loot` and `ordnance`. The weather is drawn only under the conditions that bring it: the clouds (`cloud1` to `cloud4`) under Heavy Clouds, the rain (`rain1` to `rain16`) under Rainy Day, `nightSky` at night, so a condition that wants them must be `like` one of those. A name the game has no image by is reported by `qm lint` with the nearest names, since nothing would draw it. Needs `condition_sprites` in `qm_features`.
 
 ### Game numbers, darkness and blocks
 
@@ -2416,6 +2745,50 @@ bc_mods = { allies_speed = 10, axis_detect = 20, xp_gift = 50 }
 A mod's own [ordnance](#ordnance-ordnance-and-explosions) is refused by its kind: `artillery` and `mortar` as `artillery`, `airstrike`, and `drop` as `supply`; a mod's ability that brings a vehicle as `armour`. `QM.Conditions.refuses(kind, side)` tells a mod's Lua whether a drawn condition refuses one now.
 
 Each needs `condition_keys` in `qm_features`, and works in a Campaign, as the game's conditions do.
+
+### The game's conditions
+
+The game's conditions, by the name `[conditions]` takes and the number Lua takes:
+
+| Name | Number | Name | Number |
+|---|---|---|---|
+| `violence_of_action` | 1 | `voluntold` | 38 |
+| `uphill_battle` | 2 | `standardization` | 39 |
+| `highground` | 3 | `wirecutters` | 40 |
+| `rainy_day` | 4 | `good_coffee` | 41 |
+| `open_warfare` | 5 | `forced_march` | 42 |
+| `barrage` | 6 | `no_mans_land` | 43 |
+| `replacements` | 7 | `achtung_minen` | 44 |
+| `dug_in` | 8 | `old_maps` | 45 |
+| `pinch_maneuver` | 9 | `new_maps` | 46 |
+| `warm_meal` | 10 | `sickness` | 47 |
+| `k_rations` | 11 | `panzer_grenadier` | 48 |
+| `cold_day` | 12 | `gerhardts_pressure` | 49 |
+| `heavy_clouds` | 13 | `earned_trust` | 50 |
+| `surprise_attack` | 14 | `hard_case` | 51 |
+| `stray_cat` | 15 | `master_sniper` | 52 |
+| `day_of_defeat` | 16 | `drop_zone` | 53 |
+| `hail_mary` | 17 | `compromised_lines` | 54 |
+| `tactical_opportunity` | 18 | `night_op` | 55 |
+| `eastern_front_veterans` | 19 | `the_crucible` | 56 |
+| `failing_industry` | 20 | `h_hour` | 57 |
+| `new_gear` | 21 | `fight_of_the_titans` | 58 |
+| `well_rested` | 22 | `tank_hunters` | 59 |
+| `known_ground` | 23 | `gravy_train` | 60 |
+| `hasty_prep` | 24 | `secondary_duties` | 61 |
+| `reinforced_positions` | 25 | `no_brief` | 62 |
+| `scattered_positions` | 26 | `butter_bar` | 63 |
+| `air_superiority` | 27 | `rat_nest` | 64 |
+| `last_of_the_luftwaffe` | 28 | `partisan` | 65 |
+| `on_site_acquisition` | 29 | `link_up` | 66 |
+| `pin_up` | 30 | `maverick` | 67 |
+| `deadly_overwatch` | 31 | `tiger_hunt` | 68 |
+| `motorized_infantry` | 32 | `tip_of_the_spear` | 69 |
+| `eyes_in_the_sky` | 33 | `rear_echellon` | 70 |
+| `iron_wall` | 34 | `boys_club` | 71 |
+| `rough_times` | 35 | `killzones` | 72 |
+| `fresh_run` | 36 | `a_bridge_too_far` | 73 |
+| `industrialism` | 37 | `vultures_nest` | 74 |
 
 ## Battle conditions: `QM.Conditions`
 
@@ -2765,20 +3138,32 @@ place = [{ object = "sandBags", cover = 80 }]
 
 | Key | Meaning |
 |---|---|
-| `object` | One of the game's map objects (below). Without it, an `image` stands on `prop`. |
+| `object` | One of the game's map objects ([below](#the-games-map-objects)). Without it, an `image` stands on `prop`. |
 | `image` | A new image for it: an image file in the mod, or the name of an image in the game. It is drawn at the size of the game's image it stands in for, so it can have any resolution. The object under it stays the game's: its cover, its size and what destroys it. Not for buildings: [`[sprites]`](#image-resolution-and-size) changes their floor and roof. |
 | `destroyed` | The image it leaves when a blast destroys it, as `image`. Standing objects only. |
 | `count` | How many: 1 unless set. |
 | `at` | Where: `front` (the default), `start`, `enemy`, `anywhere`, `squad` or `line`, as a [condition's call-ins](#battle-conditions-conditions), or `[x, y]` on the map. On an ability, `click` is the default: the spot the player clicks. With any other place, the ability puts its objects down as soon as it is used. |
 | `spread` | How far from that spot they are scattered: 150 for more than one, 0 for one. A spot where the object's image would cover a building or another object is tried again. |
 | `line`, `gap` | `line = true`: one under another through the spot, `gap` apart (the object's length unless set). |
-| `cover` | Its cover: a value from 0 to 100, laid as the object's own (a box around one that has none), `false` for none, or a table (below). The game's cover unless set. |
+| `cover` | Its cover: a value from 0 to 100, laid as the object's own (a box around one that has none), `false` for none, or a table ([below](#cover-shapes)). The game's cover unless set. |
 | `aura` | `{ buff, radius, targets }`: a [buff](#buffs-buffs), its name or a table of numbers, held by the soldiers within `radius` (150) while the object stands. `targets` is `allies` (the default: its side's), `enemies` or `all`. |
 | `side` | Whose it is, for its aura: `allied` (the default) or `axis`. |
 | `size`, `rotation` | Its size, as the game's (10 is the image's own size), and its turn in degrees. The game's unless set. |
 | `where` | `[map]` only: where in the Campaign it is put down, a [`where` block](#where-in-the-campaign-where). |
 
-**Cover** is laid as the game lays it, in one of three shapes:
+**Destroyed.** The game destroys standing objects in blasts as it always does, cover and all. One with `destroyed` leaves that image where the game leaves its wreck. Where the game leaves only debris flying off (sandbags, piles, barrel walls), a wreck is laid for it, a crate's debris without the mod.
+
+**Saves.** The objects are part of the map, so the save keeps them. Each keeps the name of the game's image, with its own image named after the mod and the file. A save opened without the mod draws the game's sandbags, car or crate in its place, and its own image again once the mod is back. `[map]` puts its objects down once a battle: a battle loaded from a save, or a map the game keeps from one battle to the next, keeps the ones it has.
+
+**Camouflage nets.** A net the game hangs (a soldier's, or one at an ambush) is moved off any building it would cover, to the nearest open ground that still covers the spot where it can, else beside the building, kept on the map where it fits. A soldier inside a building hangs none, and a player's soldier says so.
+
+Needs `placed_objects` in `qm_features`: QuarterMaster draws a placed object's own image only for a mod that lists it, and a QuarterMaster older than 2.4.0 ignores `place` and `[map]`. A condition or an ability with `place` needs its own feature too.
+
+Lua: [`QM.Map`](#map-objects-qmmap). Template: [`placed-objects`](#starting-from-a-template).
+
+### Cover shapes
+
+Cover is laid as the game lays it, in one of three shapes:
 
 | `shape` | Laid as | Keys |
 |---|---|---|
@@ -2786,7 +3171,9 @@ place = [{ object = "sandBags", cover = 80 }]
 | `box` | One box around it, covering from every side. | `value` (50), `width` (60), `length` (60) |
 | `round` | A circle around it. The shape when only `radius` is given. | `value` (50), `radius` (50) |
 
-**The objects.** Standing objects are drawn with a shadow and destroyed by blasts, and flat ones lie on the ground under the soldiers. Those with a game builder are built by it: everything it puts down comes with them (the dirt under sandbags, a bunker's floor and roof), their size and turn are the builder's unless set, and `cover` changes the value of the cover it lays. A house, church, barn, tent or ruin is built as the game builds one and then moved, floors and all, so the middle of its floors stands at the spot; the objects of the map's own under it are taken away. A ruin is walls without a roof, drawn on the ground. The game turns a barn, a farmhouse and a `mediumGermanBuilding` at random.
+### The game's map objects
+
+Standing objects are drawn with a shadow and destroyed by blasts, and flat ones lie on the ground under the soldiers. Those with a game builder are built by it: everything it puts down comes with them (the dirt under sandbags, a bunker's floor and roof), their size and turn are the builder's unless set, and `cover` changes the value of the cover it lays. A house, church, barn, tent or ruin is built as the game builds one and then moved, floors and all, so the middle of its floors stands at the spot; the objects of the map's own under it are taken away. A ruin is walls without a roof, drawn on the ground. The game turns a barn, a farmhouse and a `mediumGermanBuilding` at random.
 
 | Object | Kind | The game's image | Cover | A blast leaves | Game builder |
 |---|---|---|---|---|---|
@@ -2847,16 +3234,6 @@ place = [{ object = "sandBags", cover = 80 }]
 | `trench` | flat | `trench` | 76, a box |  |  |
 | `prop` | standing | `crate1` | none | `crate1_destroyed` |  |
 | `decal` | flat | `dirt1` | none |  |  |
-
-**Destroyed.** The game destroys standing objects in blasts as it always does, cover and all. One with `destroyed` leaves that image where the game leaves its wreck. Where the game leaves only debris flying off (sandbags, piles, barrel walls), a wreck is laid for it, a crate's debris without the mod.
-
-**Saves.** The objects are part of the map, so the save keeps them. Each keeps the name of the game's image, with its own image named after the mod and the file. A save opened without the mod draws the game's sandbags, car or crate in its place, and its own image again once the mod is back. `[map]` puts its objects down once a battle: a battle loaded from a save, or a map the game keeps from one battle to the next, keeps the ones it has.
-
-**Camouflage nets.** A net the game hangs (a soldier's, or one at an ambush) is moved off any building it would cover, to the nearest open ground that still covers the spot where it can, else beside the building, kept on the map where it fits. A soldier inside a building hangs none, and a player's soldier says so.
-
-Needs `placed_objects` in `qm_features`: QuarterMaster draws a placed object's own image only for a mod that lists it, and a QuarterMaster older than 2.4.0 ignores `place` and `[map]`. A condition or an ability with `place` needs its own feature too.
-
-Lua: [`QM.Map`](#map-objects-qmmap). Template: [`placed-objects`](#starting-from-a-template).
 
 ### Variants: other looks for map objects
 
@@ -3008,7 +3385,17 @@ The points are in the picture's frame: the game's pixels at size 10, with 0, 0 t
 |---|---|
 | `[<key>]` | One profile. The key is the image the structure is drawn with: a building's name (`church`, `smallHouse`), a map object's image (`sandBags`, `ruins1`), a file of the mod's own (`"props/hut.png"`, quoted, as `place` and [variants](#variants-other-looks-for-map-objects) draw it), or another mod's (`"other_mod:props/hut.png"`). |
 | `floor_cover` | A building's floors' cover where no zone decides: one number, or `{ standing = 40, fortified = 80 }`. Unset, the game's (75 once fortified). |
-| `[[<key>.zones]]` | The parts, in order. |
+| `[[<key>.zones]]` | The parts, in order: [zones](#zones-walls-windows-doors-and-cover). |
+
+A profile in force is the last loaded mod's: two mods can share one `structures.toml` of the game's buildings, and a later mod replaces a profile by its key. Movement is not enforced by the game's soldiers; a mod that moves soldiers asks `QM.Structures.crosses` with `"move"`.
+
+QuarterMaster changes nothing in the game until a loaded mod has a profile that needs it: the sight hook only for zones that block sight or a building with windows, the cover areas only for zones with cover, and the roll only for `facing` and `resist`. The game's own functions always run.
+
+Needs `structures` in `qm_features`. A `structures.toml` mistake leaves out only its profile, with the reason in the log. A mod can be only `mod.json` and `structures.toml`.
+
+Lua: [`QM.Structures`](#structures-qmstructures), and the event `structures_changed`. Template: [`structures`](#starting-from-a-template).
+
+### Zones: walls, windows, doors and cover
 
 A zone has one shape:
 
@@ -3031,6 +3418,8 @@ And what it does:
 | `when` | The states it holds in: `"standing"`, `"fortified"`, `"destroyed"`, or a list. Standing and fortified unless set. |
 | `name` | A name to tell it by, in the Mod Engine and in Lua. |
 
+### Sight, cover and wrecks
+
 **Sight.** A line of sight that crosses a zone sight doesn't pass is blocked; a zone holding the soldier at either end doesn't count, so a soldier at a wall sees past it. A window, door or opening drawn over a wall of the same profile is a gap in it for what it lets through: draw the whole wall, then the windows and doors over it. A building with a profile that has windows, doors, openings or walls is no longer blocked by its floors: its zones decide.
 
 A [map type](#map-types-map_types) turns a building with doors so one faces a street or an alley.
@@ -3038,14 +3427,6 @@ A [map type](#map-types-map_types) turns a building with doors so one faces a st
 **Cover.** A soldier's cover comes from the first area that holds him, as in the game: a profile's zones come first, in the order written, then the game's own areas (a building's floors, sandbags). The game takes a zone's cover over the box around it, or the circle, so a slanted line covers the box it spans. A zone facing away from a shooter is passed over for that shot.
 
 **Wrecks.** When a building is destroyed, its zones with `when = "destroyed"` hold over the wreck it leaves, unless the wreck has a profile of its own (`church_destroyed`). A map object's wreck works the same way. Ruins can give cover without blocking anything: a `cover` zone with no other kind.
-
-A profile in force is the last loaded mod's: two mods can share one `structures.toml` of the game's buildings, and a later mod replaces a profile by its key. Movement is not enforced by the game's soldiers; a mod that moves soldiers asks `QM.Structures.crosses` with `"move"`.
-
-QuarterMaster changes nothing in the game until a loaded mod has a profile that needs it: the sight hook only for zones that block sight or a building with windows, the cover areas only for zones with cover, and the roll only for `facing` and `resist`. The game's own functions always run.
-
-Needs `structures` in `qm_features`. A `structures.toml` mistake leaves out only its profile, with the reason in the log. A mod can be only `mod.json` and `structures.toml`.
-
-Lua: [`QM.Structures`](#structures-qmstructures), and the event `structures_changed`. Template: [`structures`](#starting-from-a-template).
 
 ## Structures: `QM.Structures`
 
@@ -3197,7 +3578,7 @@ Needs `civilians` in `qm_features`.
 
 A faction mod puts a different army on one side of the game: one data file, `faction.toml`, plus art and sound, and no code. Faction support is built into QuarterMaster, so players need nothing else installed.
 
-This page covers a faction's file, its names and text, and how it works with the game and other mods. The pages after it cover its [art and sound](#faction-art-and-sound), its [vehicles and weapons](#faction-vehicles-and-weapons), [weapon behaviour](#weapon-behaviour), and its [classes and skills](#classes-and-skills).
+This page covers a faction's file, its names and text, and how it works with the game and other mods. The pages after it cover its [art and sound](#faction-art-and-sound) and its [vehicles and weapons](#faction-vehicles-and-weapons). Its [weapon behaviour](#weapon-behaviour) and [classes and skills](#classes-and-skills) are with the weapons and the soldiers, as `QM.Weapons` and `QM.Skills` give the same to any mod.
 
 ## The idea
 
@@ -3373,7 +3754,7 @@ A `faction.toml` takes the [game-data tables](#game-data-qmtoml) of `qm.toml`: [
 - **Icons and images** are files, relative to the mod folder; no `icon_files` is needed.
 - **Its side.** Perks, abilities, conditions and Campaign maps are the Allied player's, so an Axis faction's are never used, and neither are its class skills. An ordnance entry's `replaces` without `sides` stands in on the sides the faction holds: its own, and the other one too when the file has [both sides](#both-sides-in-one-file).
 - **It wins its side.** On the side it holds, a faction's stand-in for one of the game's grenades or fire support wins over another mod's `qm.toml`, whatever the load order. A side the faction doesn't hold, such as the Germans' contact grenade from an Allied faction, takes its stand-in only while no other mod's faction holds that side.
-- **More places give buffs:** the faction's weapons and kinds, classes and skills ([Buffs from classes and skills](#buffs-from-classes-and-skills)). A buff can use [QuarterMaster's numbers](#quartermaster-numbers), such as `plates` for body armour, and be [held by a unit or rank, or given as an aura](#auras-unit-and-rank-buffs): a unit's armour, a squad leader's steadiness.
+- **More places give buffs:** the faction's weapons and kinds, classes and skills ([Buffs from classes and skills](#buffs-from-classes-and-skills)). A buff can use [QuarterMaster's numbers](#plates-resists-and-wall-bonus), such as `plates` for body armour, and be [held by a unit or rank, or given as an aura](#auras-unit-and-rank-buffs): a unit's armour, a squad leader's steadiness.
 - **Abilities** can [reveal the enemy, heal, send soldiers and be limited per battle](#reveal-heal-reinforcements-and-uses): reinforcements of the faction's own units, an aid station twice a battle.
 - **Conditions** can [change the game's numbers, draw the battle dark and refuse call-ins](#game-numbers-darkness-and-blocks): a faction's weather, or its rules of engagement.
 - **Conditions and abilities** can [put objects on the map](#objects-on-the-map-map-and-place) with `place`: a faction's own barriers at the front, or a wall where the player clicks, drawn with the faction's images. `[map]` is `qm.toml`'s alone.
@@ -3762,7 +4143,7 @@ call_signs = ["Old Faithful", "Lucky Seven"]
 
 `husk` is the vehicle's wreck, also for the vehicles that leave another's in the game (the `m20`, `churchill`, `howitzer`, `germHowitzer` and `landMattress`; see [A vehicle's own wreck](#a-vehicles-own-wreck)). The Mod Engine's [Make wreck](#making-a-wreck) draws a first one from your body image.
 
-`driver`, `gunner` and `icon` take images as well. The game has 13 debris pieces; fewer images are spread over them. They also stand in for the pieces of other vehicles that the game throws with this one's (see [Debris](#a-vehicles-own-wreck)). The Mod Engine's [Make debris](#making-debris) cuts a first set out of your body or wreck image. `parts` sets any other sprite of the vehicle, named after the game's `<tag><part>` sprite: `parts = { SecondTurret1 = "vehicles/halftrack/second.png" }` on the `halfTrack` replaces `halfTrackSecondTurret1`. A name the game has no image for is never drawn, and lint warns about it with the nearest names. Keep each image in the proportions of the game's (twice the size is fine), or it is stretched and the log says so.
+`driver`, `gunner` and `icon` take images as well. The game has 13 debris pieces; fewer images are spread over them. They also stand in for the pieces of other vehicles that the game throws with this one's (see [Debris](#debris)). The Mod Engine's [Make debris](#making-debris) cuts a first set out of your body or wreck image. `parts` sets any other sprite of the vehicle, named after the game's `<tag><part>` sprite: `parts = { SecondTurret1 = "vehicles/halftrack/second.png" }` on the `halfTrack` replaces `halfTrackSecondTurret1`. A name the game has no image for is never drawn, and lint warns about it with the nearest names. Keep each image in the proportions of the game's (twice the size is fine), or it is stretched and the log says so.
 
 **Vehicles with no turret.** The game never draws a turret on the `opel`, `deuce`, `clownCar`, `m5`, `howitzer`, `germHowitzer`, `pak36`, `pak38`, `nebel`, `landMattress`, `flak30`, `goliath`, `sdkfz2`, `weasel`, `bike`, `horseCart`, `ambulance`, `stug` and `wespe`: their guns are part of the body. A `turret` image for one of them never shows, and neither does a `[sprites]` rule for its `<tag>Turret`; `qm lint` warns for both. Draw the gun into `body`, or give it as one of the vehicle's [`turrets`](#turrets-on-a-vehicle) (on these, a turret whose `parent` is `turret` turns with the body).
 
@@ -3892,353 +4273,6 @@ tommy = "example_smg"
 ```
 
 Unlike a reskin, the weapon's tag really changes, so the game's own checks for the old tag stop matching for those soldiers. `qm faction check` says how many such checks each swap affects (`k98` has 14, `shotgun` 9, `m1` 3; most have none). Prefer a reskin when it does the job.
-
----
-
-# Weapon behaviour
-
-What a weapon does beyond its numbers: `[weapon_kinds]` in a faction, and `QM.Weapons` from Lua.
-
-## Weapon behaviour: `[weapon_kinds]`
-
-The game decides some of a weapon's behaviour by its class or tag: an AT rifle fires a set number of shots and is dropped when they run out, only the Boys rifle smashes cover, only the Sten Mk VI fires quietly. A copy made with `based_on` gets a new tag and so loses that behaviour. Behaviour keys set it on any weapon, reskin or new, and a **kind** is a named set of them that weapons share:
-
-```toml
-[weapon_kinds.at_rifle]
-like = "boysRifle"                 # start from the Boys rifle: charges, heavy hits
-ammo = "magazine"                  # but fire from its own magazine, and reload
-prone = true                       # lie down to fire it
-vehicle_damage = { armor_1 = [20, 50], armor_2 = [1, 10], puma = [8, 18] }
-
-[[weapons]]
-tag = "example_at_rifle"
-based_on = "boysRifle"
-name = "Example AT Rifle"
-stats = { ammo = 5, maxAmmo = 5 }
-kind = "at_rifle"
-
-[[weapons]]
-tag = "example_quiet_smg"
-based_on = "stenMKVI"
-name = "Example Quiet SMG"
-suppressed = true                  # firing does not always break stealth or camo
-reveal_chance = 3                  # percent per enemy who sees the shooter
-```
-
-A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), and a weapon takes it with `kind = "<name>"`. Kinds are the mod's own: the game has none, so `at_rifle` above is only the example's name, and the game's AT rifles keep their own behaviour. The keys go on a kind, on a weapon, or both; a weapon's own keys win over its kind's, and a key nobody sets keeps the game's behaviour. `like` (kinds only) names a game weapon to start from, with every key as that weapon has it: `"boysRifle"` brings everything the Boys rifle does, `"stenMKVI"` the quiet shots, `"shotgun"` the spread and close range. An AT rifle is a weapon based on `boysRifle` or `pz39`, or with `class = "atRifle"`. The game's AT rifles are loot with a set number of shots; the example above reloads instead, and stays in the soldier's hands when empty.
-
-The last column is what the game does when the key is left unset; no game weapon sets these keys.
-
-| Key | Values | Meaning | Unset (the game's behaviour) |
-|---|---|---|---|
-| `ammo` | `"magazine"`, `"charges"` | Where shots come from: the weapon's own `ammo` and `maxAmmo`, refilled by reloading, or the set shots of an AT rifle picked up as loot ("N shots left" over the soldier, no reloading; AT rifles only). | charges for AT rifles |
-| `when_empty` | `"reload"`, `"switch_back"` | Reload, or go back to the gun the soldier had before he picked up an AT rifle (with none, he reloads). With only `ammo` set it follows: a magazine reloads, charges switch back. | switch back for AT rifles |
-| `casing` | `"shell"`, `"small_shell"`, `"big_shell"`, `"shotgun_shell"`, `"none"` | The casing each shot drops. | small for SMGs, big for AT rifles, the shotgun's own |
-| `pellets` | `true`, `false` | A shotgun's spread: a miss leaves four tracers and no dirt splash. | on for the shotgun |
-| `close_range` | `true`, `false` | A shotgun's range: much more accurate and twice the damage up close, weaker far off. | on for the shotgun |
-| `tracer` | `"normal"`, `"red"`, `"armor_piercing"`, `"incendiary"`, `"heavy"` | The tracer a miss leaves. A soldier's special rounds keep their own. | heavy for AT rifles |
-| `miss_morale` | `true`, `false` | A miss shakes the target's morale. | on for AT rifles |
-| `breaks_trees` | `true`, `false` | A miss that hits a tree breaks it. | on for AT rifles |
-| `heavy_hits` | `true`, `false` | A shot that strikes light cover smashes it, and a hit on a vehicle bursts (`flakExplosion` unless `vehicle_burst` says otherwise). | on for the Boys rifle |
-| `vehicle_burst` | an explosion, or `"none"` | The explosion a hit on a vehicle sets off: one of the game's (as in [`[[explosions]]`](#ordnance-ordnance-and-explosions), or a game name such as `flakExplosion` or `pzExplosion`), or one of your `[[explosions]]`. | `flakExplosion` for the Boys rifle, `pzExplosion` for the PzB 39 |
-| `gibs` | `true`, `false` | A kill can blow the target apart. | on for AT rifles |
-| `armor_hit` | `true`, `false` | A hit on armour plays the AT rifle's hit sound and sparks. | on for AT rifles |
-| `suppressed` | `true`, `false` | Firing does not always break the stealth or camo buff: each shot rolls to give the shooter away. | on for the Sten Mk VI |
-| `reveal_chance` | 0 to 100 | With `suppressed`: the chance in percent, per enemy who can see the shooter, that a shot gives him away. | 5 |
-| `counts_as` | `"smg"`, `"lmg"`, `"rifle"` | The role the game's SMG and LMG checks see: an SMG's accuracy up close, an LMG's drop at long range, the gunner's assistant, the AI's squad role. | the weapon's class |
-| `night_sight` | `true`, `false` | The IR StG 44's sight: sees through smoke, spots as well at night, finds hidden enemies and vehicles, and spots ambushes while standing still. | on for the IR StG 44 |
-| `fires` | an `[[ordnance]]` id | Each shot leaves as that ordnance, towards the target and spread by the shooter's skill. A thrown ordnance is lobbed (`impact = true` makes it go off where it lands, like a rocket); a rifle or launcher one (`kind = "rifle"` or `"launcher"`) flies flat. | bullets |
-| `fires_chance` | 0 to 100 | With `fires`: the share of shots, in percent, that leave as the ordnance; the rest are bullets. | every shot |
-| `fires_ammo` | 1 or more | With `fires`: the ordnance's own rounds, apart from the magazine, full again each battle. A shot as the ordnance uses one and shows the rounds left; with none left the weapon fires bullets. | the magazine is the ordnance |
-| `prone` | `true`, `false` | The soldier lies down to fire it, as with a bipod set up. `false` keeps an AT rifle picked up as loot standing. | on for a picked-up AT rifle |
-| `vehicle_damage` | `{ armor_1 = [20, 50], puma = [8, 18] }` | What a hit does to a vehicle, by armour level (`armor_0`, `armor_1`, `armor_2`) and by vehicle tag; a tag wins over its armour level. An AT rifle (`armor_hit`) rolls it in place of the game's; any other weapon with it damages vehicles too (a heavy machine gun, an autocannon), with the metal chunks of an AT rifle's hit. A shot that leaves as ordnance (`fires`) hurts a vehicle by its explosion instead. | AT rifles: 1 to 50 against armour 1, else 1 to 10; other weapons none |
-| `melee_damage` | a number, or `[min, max]` | Added to the soldier's hand-to-hand damage roll: a bayonet, a knife, a shovel. A number below 0 is a penalty. | 0 |
-| `melee_skill` | a number | Added to his hand-to-hand attack roll, which is out of 100 (the commando's is +10). | 0 |
-| `melee_defense` | a number | Added to his roll to fend off a hand-to-hand attack: a shield, a long weapon. | 0 |
-| `buff` | a buff's name, or a table | A [buff](#buffs-buffs) he holds while the weapon is in his hands: cover penetration, accuracy, slower movement for a heavy gun. | none |
-| `cost` | `{ rounds = 1 }` | Paid from the soldier's [resources](#resources-resources) for each round fired. If he is short, he doesn't fire, as when his gun is not ready. A soldier without the resource fires free. | none |
-
-Where a table takes `[min, max]`, each roll is a whole number between the two; a single number is always that number. The keys work on both sides. They need `weapon_kinds` in `qm_features`, except `heavy_hits`, `suppressed` and `reveal_chance` (`weapon_traits`), `prone` (`weapon_prone`), the three melee keys (`weapon_melee`), `vehicle_damage` (`vehicle_damage`) and `cost` (`resources`); `fires` also needs `ordnance`, for the `[[ordnance]]` it fires. A mod's Lua sets the same keys with [`QM.Weapons`](#weapon-behaviour-qmweapons).
-
-Template: [`faction-weapon-kinds`](#starting-from-a-template).
-
-### Launchers and pick-ups
-
-A weapon that `fires` ordnance is a launcher. `replaces_pickup` (on a new weapon) puts a weapon in place of the game's AT rifle loot for the faction's soldiers:
-
-```toml
-[[ordnance]]
-id = "example_rocket"
-sprite = "weapons/example_rocket.png"
-explosion = "faust"
-impact = true                      # goes off where it lands
-
-[[weapons]]
-tag = "example_launcher"
-based_on = "m1"
-name = "Example Launcher"
-stats = { ammo = 1, maxAmmo = 1, range = 300 }
-fires = "example_rocket"           # each shot is the rocket
-casing = "none"
-
-[weapon_kinds.pickup_rifle]
-like = "boysRifle"                 # all of the Boys rifle's behaviour
-
-[[weapons]]
-tag = "example_pickup_rifle"
-based_on = "boysRifle"
-name = "Example Pick-up AT Rifle"
-kind = "pickup_rifle"
-replaces_pickup = "boysRifle"      # what our soldiers get from the Boys rifle loot
-```
-
-A launcher's round with [`guided`](#guided-rounds-guided) goes for what the soldier shot at. A faction's [drones](#drones-loiter) (`kind = "loiter"`) and [aircraft](#aircraft-that-land-lands) (`kind = "lands"`) are called in by its abilities, conditions and class skills; an aircraft brings the faction's side's soldiers.
-
-`replaces_pickup` is `"boysRifle"` or `"pz39"`. A soldier of the faction's side who picks up that AT rifle gets this weapon instead, with the loot's shots. The loot itself, the rifle on his back and its text stay the game's; change them in `[sprites]` and `[text]` (`loot_boysRifle`, `pack_boysRifle`, `lootText_boysRifle`). A weapon based on an AT rifle needs a kind `like` it to keep its behaviour, since its new tag loses what the old tag gave.
-
-### A grenade launcher on a gun
-
-With `fires_chance` and `fires_ammo`, a gun fires bullets and, now and then, the ordnance from a few rounds of its own:
-
-```toml
-[[ordnance]]
-id = "example_launcher_grenade"
-kind = "rifle"                     # flies flat, as a rifle grenade
-sprite = "weapons/example_launcher_grenade.png"
-explosion = "rifle_grenade"
-range = 400
-
-[[weapons]]
-tag = "example_grenade_rifle"
-based_on = "m1"
-name = "Example Grenade Rifle"
-fires = "example_launcher_grenade"
-fires_chance = 20                  # one shot in five
-fires_ammo = 3                     # three grenades a battle, apart from the magazine
-```
-
-### Close combat: bayonets, knives, shields
-
-The melee keys change hand-to-hand combat, which the game rolls in two steps: the attacker's skill roll to land a blow (out of 100) against the defender's skill roll to fend it off, then the attacker's damage roll.
-
-```toml
-[weapon_kinds.bayonet]
-like = "m1"
-melee_damage = [10, 50]            # added to his hand-to-hand damage
-melee_skill = 10                   # and to his attack roll
-
-[[weapons]]
-tag = "example_bayonet_rifle"
-based_on = "m1"
-name = "Example Bayonet Rifle"
-kind = "bayonet"
-```
-
-A heavy weapon can take a penalty (`melee_damage = -5`), and `melee_defense` makes its holder harder to hit: a shield, a pike. They add to what the game already gives (the class's `hth_damage` bonus, the commando's +10).
-
-## Weapon behaviour: `QM.Weapons`
-
-What the game decides by a weapon's class or tag (AT rifle shots, the Boys rifle's hits, the Sten Mk VI's quiet shots, the shotgun's spread, the IR StG 44's sight) can be set for any weapon tag from Lua, with the keys of a faction's [weapon behaviour](#weapon-behaviour-weapon_kinds):
-
-```lua
--- A kind with the IR StG 44's night sight and the Sten Mk VI's quiet shots.
-QM.Weapons.kind("night_raider", { night_sight = true, suppressed = true, reveal_chance = 2 })
-
--- The game's M1 Carbine and Sten get it.
-QM.Weapons.set("m1Carbine", { kind = "night_raider" })
-QM.Weapons.set("sten", { kind = "night_raider", tracer = "red" })
-
--- The PzB 39 smashes cover, and its hits on vehicles burst like the Boys rifle's.
-QM.Weapons.set("pz39", { heavy_hits = true, vehicle_burst = "flakExplosion" })
-```
-
-| Function | Does |
-|---|---|
-| `QM.Weapons.kind(name, keys)` | Names a set of keys. `like = "<game weapon>"` starts it from that weapon's behaviour. Returns the kind's keys. |
-| `QM.Weapons.set(tag, keys)` | The behaviour of every weapon with that tag. `kind` and `like` work here too, with its own keys on top. Setting a tag again replaces what it had. Returns the keys it ended up with. |
-| `QM.Weapons.get(tag)` | A copy of a tag's keys, or nil. |
-| `QM.Weapons.clear(tag)` | The tag goes back to the game's behaviour. |
-| `QM.Weapons.game(tag)` | A game weapon's own behaviour, every key set: what `like` copies. |
-| `QM.Weapons.rounds(weapon)` | The ordnance rounds a weapon (a soldier's `weapon` table) has left this battle, with `fires_ammo`; nil without. |
-| `QM.Weapons.roll(dice)` | A roll of a number or `{ min, max }`, as the keys roll them. |
-
-Behaviour belongs to the tag, and the game's checks read it as they run, so a soldier who changes guns, or is loaded from a save, gets the behaviour of the gun in his hands. A key not on the list, or a value it doesn't take, is left out with a line in the log. `fires` names a `QM.Ordnance` id. Needs `weapon_kinds` in `qm_features`, which also has QuarterMaster add the hooks that read the behaviour.
-
-Template: [`weapon-behaviour`](#starting-from-a-template).
-
----
-
-# Classes and skills
-
-The Allied side's classes and the skills shown above a soldier's portrait: `[classes]` and `[[skills]]` in a faction, and `QM.Skills` from Lua for any mod.
-
-## Classes: `[classes.<slot>]` (Allied side)
-
-The game has 12 class slots: `rifle`, `light`, `gunner`, `medic`, `comms`, `officer`, `engy`, `scout`, `sniper`, `commando`, `sapper`, `intel`. You can rename and rebalance them, but not add new ones.
-
-```toml
-[classes.rifle]
-name = "Rifleman"
-description = "Medium to long range with the M1."
-start_weapon = "m1"                        # given on promotion to this class
-unlocks = ["m1", "m3", "bar"]              # weapon upgrade tiers 1 to 3
-bonus = { speed = 0, skill = 5 }           # replaces the game's bonus for this class
-icon = "icons/rifle.png"                   # class badge
-```
-
-- `unlocks` and `start_weapon` take any weapon tag, the faction's own new weapons too.
-- `bonus` keys: `speed`, `skill`, `max_health` (also heals by the same amount) and `hth_damage` are added to the soldier; `detect_range` and `mine_detect_range` are multiplied.
-- `skills = ["Smoke, ...", "Frag, ...", "Charge, ..."]` renames the class's three skills (name, then text). To change what they do, their icons and levels, or how many there are, use [`[[skills]]`](#skills-skills).
-- With only a `name`, the vanilla description is kept, and the other way round.
-- `buff` gives every soldier of the class a [buff](#buffs-buffs) he holds.
-- `folder` and `frames` give the class a [look of its own](#art-variants-and-class-looks), drawn for every soldier of the class.
-
-The vanilla values, for balancing against:
-
-| Slot | Vanilla name | Start weapon | Vanilla bonus | Unlocks |
-|---|---|---|---|---|
-| `rifle` | Heavy Infantry | `m1` | none | `matchGarand`, `m1941`, `t20` |
-| `light` | Light Infantry | `m1Carbine` | speed +10 | `m1CarbinePara`, `m2Carbine`, `m2CarbineA1` |
-| `gunner` | Gunner | `bar` | speed -10, detect range +200 | `bren`, `m1919`, `vicker` |
-| `medic` | Medic | keeps weapon | skill -15 | `sten`, `m3`, `m1` |
-| `comms` | Signaller | keeps weapon | speed -10 | `sten`, `m3`, `tommy` |
-| `officer` | Officer | keeps weapon | none | `m1Carbine`, `tommy`, `m1` |
-| `engy` | Engineer | `shotgun` | mine detect x3 | `m3`, `m1Carbine`, `m1` |
-| `scout` | Scout | `shotgun` | detect range x2 | `sten`, `m3`, `tommy` |
-| `sniper` | Sniper | `1917` | skill +15 | `scopedGarand`, `scopedSpringfield`, `scopedEnfield` |
-| `commando` | Commando | `sten` | hand-to-hand +25, health +20 | `m3`, `tommy`, `stenMKVI` |
-| `sapper` | Sapper | `shotgun` | mine detect x3 | `sten`, `m3`, `tommy` |
-| `intel` | Intel | `sten` | none | `m3`, `mp40`, `stg44` |
-
-Template: [`faction-classes`](#starting-from-a-template).
-
-## Skills: `[[skills]]`
-
-A faction changes its classes' skills as [Class skills](#class-skills-qmskills) does from Lua: change a game skill, give it another class's skill, the faction's ordnance or another skill level, remove it, or add new ones.
-
-```toml
-[[skills]]
-class = "rifle"
-slot = 1
-name = "Tungsten rounds"
-description = "armour-piercing rounds, ready sooner"
-icon = "icons/tungsten.png"
-cooldown = 120
-
-[[skills]]
-class = "rifle"
-slot = 3
-game = "light:3"                        # the light infantry's charge
-
-[[skills]]
-class = "gunner"
-slot = 3
-remove = true                           # no incendiary rounds
-
-[[skills]]
-class = "sniper"
-slot = 3
-unlock = 1                              # head shots from the start
-
-[[skills]]
-class = "medic"
-slot = 4                                # a new skill above the three
-game = "officer:1"                      # the officer's rally
-unlock = 4                              # at a skill level past 3
-```
-
-| Key | Meaning |
-|---|---|
-| `class`, `slot` | Required. The class ([class slots](#classes-classesslot-allied-side)) and the skill: 1 to 3 are the class's own, 4 and up new ones, above the third. |
-| `game` | A game skill: `2` (the class's own skill 2) or `"light:3"` (any class's). The radio operator's calls go through only for radio operators. |
-| `ordnance` | An `[[ordnance]]` id of this faction, thrown, fired or called in where the player clicks next (as its `skill` key does). |
-| `remove` | `true`: the class has no skill in this slot. |
-| none of these | On slots 1 to 3, the game's own skill stays, with the other keys' changes. A new slot needs `game` or `ordnance`. |
-| `name`, `description` | The mouse-over text and the promotion's text for its skill level. They win over the class's `skills` names. |
-| `icon` | An image file, shown at the size of the game's skill icons (46 by 46) whatever its resolution. A new skill without one shows the game's blank skill button. |
-| `backdrop` | `true`: the icon is drawn on the game's blank skill button, fitted inside its circle, as the game's skill icons look. Leave it out for an icon with its own button drawn in. |
-| `sprite_icon` | `true`, with `ordnance`: the ordnance's sprite on the game's blank skill button is the icon. It works on a game slot too, which otherwise keeps its own icon. |
-| `cooldown` | Seconds before it can be used again (the game's own unless set). |
-| `unlock` | The skill level it comes with; unless set, its slot number, or 3 for a new skill. Past 3, promotions offer more skill levels. |
-| `buff`, `buff_radius`, `buff_targets` | What the skill does: gives a [buff](#buffs-buffs) to the soldier, or with `buff_radius` to every soldier within that distance (`buff_targets`: `"allies"`, `"enemies"` or `"all"`). |
-| `cost` | `{ stamina = 40 }`: paid from the soldier's [resources](#resources-resources) when the skill is used. If he is short, the click is refused with "<label> too low". A skill that waits for a throw or a click pays when its cooldown starts, so one armed and never used costs nothing. A game skill takes it too. Needs `resources`. |
-
-One entry per class and slot, and none on a slot the faction's ordnance takes. Class skills are the player's, so on the Axis side they are never used. Needs `skills` in `qm_features`, and `skill_backdrops` for `backdrop` and `sprite_icon` (here and on an `[[ordnance]]` entry's `skill`).
-
-Template: [`faction-classes`](#starting-from-a-template).
-
-## Class skills: `QM.Skills`
-
-Each class has three skills, one per skill level, shown above the soldier's portrait in a Campaign battle (classic mode has no class skills). A mod can change any of them (give it its own code, ordnance, another class's skill or another skill level), remove one, or add new skills, at skill levels past 3 too.
-
-The simplest is a new skill. `QM.Skills.add` puts it on the class's next free slot above the game's three:
-
-```lua
-local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
-_G.ExampleMod = ExampleMod
-
-QM.Skills.add({
-  class = "rifle",                    -- the class that gets the skill
-  name = "Rally",
-  description = "charge forward, as the light infantry do",
-  icon = "example_mod_rally",         -- assets/sprites/example_mod_rally.png
-  cooldown = 90,                      -- seconds before it is ready again
-  use = function(soldier)
-    buffer(soldier, "charge")         -- the game's own charge buff
-    buffSound:clone():play()
-  end,
-})
-
-return ExampleMod
-```
-
-Everything else is `QM.Skills.set` on a slot: 1 to 3 are the class's own skills, 4 and up new ones.
-
-```lua
-local ExampleMod = _G.ExampleMod or {}   -- the mod's table, shared by all its files
-_G.ExampleMod = ExampleMod
-
--- Change a game skill: the riflemen's armour-piercing rounds, with a new name, icon and cooldown.
-QM.Skills.set({ class = "rifle", slot = 1, name = "Tungsten rounds",
-  description = "armour-piercing rounds, ready sooner", icon = "example_mod_tungsten", cooldown = 120 })
-
--- Give a game skill your own code: the riflemen's rifle grenade becomes a steadying buff.
-QM.Skills.set({ class = "rifle", slot = 2, name = "Hold fast", description = "steady under fire",
-  cooldown = 90, use = function(soldier)
-    buffer(soldier, "hold fast")          -- the game's own buff
-    buffSound:clone():play()
-  end })
-
--- Another class's game skill: the riflemen's third is the light infantry's charge.
-QM.Skills.set({ class = "rifle", slot = 3, game = "light:3" })
-
--- Remove a skill, and give another an earlier level.
-QM.Skills.remove("gunner", 3)                               -- no incendiary rounds
-QM.Skills.set({ class = "sniper", slot = 3, unlock = 1 })   -- head shots from the start
-
--- New skills, as many as you like, at skill levels past 3 too.
-QM.Skills.add({ class = "medic", game = "officer:1", unlock = 4 })   -- the officer's rally
-
-return ExampleMod
-```
-
-`set` and `add` take the keys of a faction's [`[[skills]]`](#skills-skills) (`class`, `slot`, `game`, `ordnance`, `remove`, `name`, `description`, `icon`, `backdrop`, `sprite_icon`, `cooldown`, `unlock`), with these differences:
-
-| Key | In Lua |
-|---|---|
-| `slot` | Required for `set`; `add` takes the next free one. New skills go above the third, seven to a column, then in a column to the right. |
-| `use` | `function(soldier, index)`: what the skill does, at once, when it is clicked. |
-| `ordnance` | An entry or its id from [`QM.Ordnance`](#ordnance-qmordnance). |
-| `icon` | An image's name in the game (an image in `assets/sprites/`). |
-| `name`, `description` | Shown as "name: description". |
-| `cooldown` | The game's own, the ordnance's, or 60 for `use`, unless set. The button shows the time left. |
-| `unlock` | Up to the class's highest skill level. |
-
-`QM.Skills.remove(class, slot)` is `set` with `remove = true`, and `QM.Skills.get(class, slot)` returns what is set. For a mod that draws its own buttons, the blank skill button (46 by 47) is the image `qm_skill_blank` once the game has loaded, and `QM.Skills.onButton(image)` returns that image drawn on it. A skill level whose skills have all moved or gone is still a step in promotions, with no text. Several mods can change the same class; for one slot, the last one loaded holds, with a line in the log.
-
-Needs `skills` in `qm_features` (or `ordnance` when a skill uses ordnance), which also has QuarterMaster add the hooks skills work through. `backdrop`, `sprite_icon` and the blank skill button need QuarterMaster 2.2.2 (`min_qm`).
-
-Template: [`class-skills`](#starting-from-a-template).
 
 ---
 
@@ -4657,12 +4691,15 @@ Each of QuarterMaster's Lua modules is described next to what it changes, in the
 | Module | What it covers | Where |
 |---|---|---|
 | [`QM.Sprites`](#qmsprites), `QM.Strings` | Image sizes and places; text written into the code | [Replacing art and sound](#replacing-art-and-sound-assets), [The `qm` Lua module](#the-qm-lua-module) |
-| [`QM.Pools`](#pools-qmpools), `QM.Where` | The random pools; where in the Campaign | [Game data](#game-data-qmtoml) |
+| `QM.Where` | Where in the Campaign | [Game data](#game-data-qmtoml) |
 | [`QM.Buffs`](#buffs-qmbuffs), [`QM.Perks`](#perks-qmperks) | Buffs, perks | [Buffs and perks](#buffs-and-perks) |
+| [`QM.Skills`](#class-skills-qmskills) | Class skills | [Classes and skills](#classes-and-skills) |
 | [`QM.Abilities`](#commander-abilities-qmabilities) | Commander abilities | [Commander abilities](#commander-abilities) |
 | [`QM.Resources`](#resources-qmresources) | Batteries, stamina, command points | [Resources](#resources) |
+| [`QM.Weapons`](#weapon-behaviour-qmweapons) | Weapon behaviour | [Weapon behaviour](#weapon-behaviour) |
+| [`QM.Pools`](#pools-qmpools) | Loot and weapon pools | [Loot and weapon pools](#loot-and-weapon-pools) |
 | [`QM.Ordnance`](#ordnance-qmordnance), `QM.Explosions`, `QM.Air` | Grenades, fire support, drones, aircraft | [Ordnance](#ordnance), [Fire support](#fire-support), [Guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft) |
-| [`QM.Vehicles`](#vehicles-qmvehicles) | Vehicles' numbers, turrets, overlays and guns | [Vehicle numbers](#vehicle-numbers), [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns) |
+| [`QM.Vehicles`](#vehicles-qmvehicles) | Vehicles' numbers, turrets, overlays, guns, wrecks and debris | [Vehicle numbers](#vehicle-numbers), [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns), [Vehicle wrecks and debris](#vehicle-wrecks-and-debris) |
 | [`QM.Waves`](#the-enemys-waves-qmwaves), `QM.Campaign` | The enemy's soldiers; the Campaign's maps | [Campaign maps and waves](#campaign-maps-and-waves) |
 | [`QM.Conditions`](#battle-conditions-qmconditions) | Battle conditions | [Battle conditions](#battle-conditions) |
 | [`QM.Objectives`](#objectives-qmobjectives) | Objectives | [Objectives](#objectives) |
@@ -4671,8 +4708,6 @@ Each of QuarterMaster's Lua modules is described next to what it changes, in the
 | [`QM.Structures`](#structures-qmstructures) | Walls, windows and cover | [Structures](#structures) |
 | [`QM.Civilians`](#civilians-qmcivilians) | Civilians | [Civilians](#civilians) |
 | [`QM.Art`](#unit-art-qmart) | Unit looks and held launchers | [Faction art and sound](#faction-art-and-sound) |
-| [`QM.Weapons`](#weapon-behaviour-qmweapons) | Weapon behaviour | [Weapon behaviour](#weapon-behaviour) |
-| [`QM.Skills`](#class-skills-qmskills) | Class skills | [Classes and skills](#classes-and-skills) |
 | [`QM.Events`](#game-events-qmevents), [`QM.Save`](#mod-data-in-the-save-qmsave), [`QM.Debrief`](#lines-after-a-battle-qmdebrief), [`QM.AI`](#the-ai-hook-qmai) | Events, the save, lines after a battle, the AI | [Events, saves and the AI](#events-saves-and-the-ai) |
 | [`QM.Menu`](#qmmenu-functions), [`QM.Input`](#qminput-functions) | Menus and keybinds | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml) |
 
@@ -6076,7 +6111,11 @@ Unsaved changes are asked about before either dialog opens.
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-sounds` | Game sounds and music replaced by files of the same name, and sound pools made larger. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-images` | A game image replaced at four times its resolution, new images given a size, and a replacement lined up with the game's. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-text` | A game text (the M1's description) replaced by a .txt file, text written into the game's code replaced where it is drawn, and how to replace a font. No code. |
+| [Classes and skills](#classes-and-skills) | `class-skills` | Class skills changed, given your own code or another class's skill, removed, moved and added (a fourth for the riflemen, two past level 3 for the medics), with buffs and a new perk. |
+| [Classes and skills](#classes-and-skills) | `faction-classes` | An Allied class renamed, with its own weapons, bonus and badge, and class skills changed, taken from another class, removed, moved and added. |
 | [Resources](#resources) | `resources` | Resources: a battery the scouts' and snipers' sniperscopes drain, stamina for a sprint, rounds a gunner carries, one spent a shot, and command points the commander spends on an air recon. |
+| [Weapon behaviour](#weapon-behaviour) | `faction-weapon-kinds` | New weapons that behave like others: an AT rifle that reloads and is fired lying down, a quiet SMG, a rocket launcher, a weapon in place of the Boys rifle loot, a rifle that fires the odd grenade, a bayonet, and a guided anti-tank missile. |
+| [Weapon behaviour](#weapon-behaviour) | `weapon-behaviour` | Game weapons given other behaviour with QM.Weapons: a quiet night-sight kind on the M1 Carbine and the Sten, the PzB 39 hitting like the Boys rifle, a bayonet on the M1, and an M1919 that damages armoured cars. |
 | [Ordnance](#ordnance) | `ordnance-tables` | Grenades, mortars, barrages, air strikes and supply drops for any mod, without Lua: a grenade in place of the frag and on a class skill, a rifle grenade, heavier fire support, commander abilities that call in a barrage, heal, reveal and send a rifle platoon, and battle conditions, one opening with a barrage. |
 | [Ordnance](#ordnance) | `custom-grenade` | A grenade and a rifle grenade with their own sprites and explosions, each on a class skill; the Axis also fire the rifle grenade in place of their own. |
 | [Fire support](#fire-support) | `fire-support` | A heavy mortar for the riflemen and the Axis; a barrage, a bomber run and a supply drop called in as fourth skills; and commander abilities: a rocket barrage, a radio check in Lua and the spotter plane offered more often. |
@@ -6101,10 +6140,6 @@ Unsaved changes are asked about before either dialog opens.
 | [Faction mods](#faction-mods-factiontoml) | `faction-both-sides` | One faction for both sides: a German side with its own rifle, names and tank name, and a grenade both sides throw. |
 | [Faction art and sound](#faction-art-and-sound) | `faction-art` | A faction's soldiers drawn with frames of its own, the Sherman reskinned, its own voice lines, and other game images and sounds replaced while it is active. |
 | [Faction vehicles and weapons](#faction-vehicles-and-weapons) | `faction-weapons` | A game weapon reskinned with new art, sound and stats, a new weapon based on another, weapon and loot pools, and a weapon swapped in everywhere. |
-| [Weapon behaviour](#weapon-behaviour) | `faction-weapon-kinds` | New weapons that behave like others: an AT rifle that reloads and is fired lying down, a quiet SMG, a rocket launcher, a weapon in place of the Boys rifle loot, a rifle that fires the odd grenade, a bayonet, and a guided anti-tank missile. |
-| [Weapon behaviour](#weapon-behaviour) | `weapon-behaviour` | Game weapons given other behaviour with QM.Weapons: a quiet night-sight kind on the M1 Carbine and the Sten, the PzB 39 hitting like the Boys rifle, a bayonet on the M1, and an M1919 that damages armoured cars. |
-| [Classes and skills](#classes-and-skills) | `class-skills` | Class skills changed, given your own code or another class's skill, removed, moved and added (a fourth for the riflemen, two past level 3 for the medics), with buffs and a new perk. |
-| [Classes and skills](#classes-and-skills) | `faction-classes` | An Allied class renamed, with its own weapons, bonus and badge, and class skills changed, taken from another class, removed, moved and added. |
 | [Changing game code](#changing-game-code-qmtoml) | `first-patch` | One pattern patch: a line of the game's code found, and your code put after it. |
 | [Changing game code](#changing-game-code-qmtoml) | `pattern-patches` | Pattern patches in the three positions, a pattern of two lines, and patches in the short form sorted into groups for the Patches tab. |
 | [Changing game code](#changing-game-code-qmtoml) | `regex-patch` | Regex patches: a number in the game's code set from a variable, and a line added inside a function. |
@@ -6598,11 +6633,11 @@ In the order of the wiki's pages:
 |---|---|---|
 | `[strings]` | `strings` | [Text written into the code](#text-written-into-the-code-strings) |
 | `[sprites]` | `sprite_sizes` | [Image resolution and size](#image-resolution-and-size) |
-| `[pools.<pool>]` | `item_pools` | [Pools](#pools-pools) |
 | `[buffs.<name>]` | `buffs` | [Buffs](#buffs-buffs) |
 | `[perks.<name>]` | `perks` | [Perks](#perks-perks) |
 | `[abilities.<name>]` | `abilities` | [Commander abilities](#commander-abilities-abilities) |
 | `[resources.<name>]` | `resources` | [Resources](#resources-resources) |
+| `[pools.<pool>]` | `item_pools` | [Loot and weapon pools](#pools-pools) |
 | `[[ordnance]]`, `[[explosions]]` | `ordnance_tables` | [Ordnance](#ordnance-ordnance-and-explosions) |
 | `[vehicles.<tag>]` | `vehicles` | [Vehicle numbers](#vehicle-numbers-vehicles) |
 | `[campaign]` | `campaign_maps` | [Campaign maps](#campaign-maps-campaign) |
