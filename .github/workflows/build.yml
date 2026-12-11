@@ -23,9 +23,9 @@ env:
   # release, then change the tag and the SHA-256 here and in check-registration.yml in one
   # commit.
   BUILDER_REPO: Gamiseus/QuarterMaster
-  BUILDER_TAG: qm-site-builder-v1.2.2
+  BUILDER_TAG: qm-site-builder-v1.2.3
   BUILDER_ASSET: qm-site-builder.exe
-  BUILDER_SHA256: 9243bfc7ddb2a98cc4e3ad7a709f723795966e5d17b6dcc1247bf4b0d30cce8e
+  BUILDER_SHA256: f96129f1e43235f65250a6f2a7ab9557f37734971280d13c5ed680fcc177c2ff
 
 jobs:
   build:
