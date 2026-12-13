@@ -213,6 +213,7 @@ Each page names the feature its keys need. The full list, oldest first:
 | `weapon_traits` | `heavy_hits`, `suppressed` or `reveal_chance` on a weapon or kind in `faction.toml` | 2.2.2 |
 | `weapon_kinds` | `[weapon_kinds]`, or `kind`, `replaces_pickup` or another behaviour key on a weapon in `faction.toml`; `QM.Weapons` in Lua | 2.2.2 |
 | `faction_sides` | An `[allied]` or `[axis]` table in `faction.toml` (both sides in one file) | 2.2.2 |
+| `faction_blocks` | [`[[faction]]` blocks](#both-sides-in-one-file) in `faction.toml`, one per side, or an `id` on an `[allied]` or `[axis]` table | 2.4.0 |
 | `ordnance_replaces` | `replaces` or `sides` on an `[[ordnance]]` entry in `faction.toml`, or in `QM.Ordnance.register` | 2.2.2 |
 | `ordnance_effects` | An `[[ordnance]]` `explosion` that is one of the game's grenade effects (`smoke`, `molotov`, ...) | 2.2.2 |
 | `ordnance_speed` | `speed` on an `[[ordnance]]` entry | 2.2.2 |
@@ -230,7 +231,7 @@ Each page names the feature its keys need. The full list, oldest first:
 | `vehicle_variants` | `[[vehicle_variants]]` and a vehicle's `weight` in `faction.toml`; `QM.Vehicles.variant` in Lua | 2.3.0 |
 | `item_pools` | An item pool (`loot`, `ammo_loot`, `supply`), or `weights` or `only` on any pool, in `faction.toml`; `[pools]` in `qm.toml`; `QM.Pools` in Lua | 2.3.0 |
 | `ordnance_vehicle_damage` | [`vehicle_damage`](#against-vehicles) on ordnance: what its explosion does to each vehicle | 2.4.0 |
-| `buff_numbers` | [QuarterMaster's buff numbers](#plates-resists-and-wall-bonus): `plates`, `morale_resist`, `bleed_resist` and `wall_pass_bonus` | 2.4.0 |
+| `buff_numbers` | [QuarterMaster's buff numbers](#quartermasters-buff-numbers): `plates`, `morale_resist`, `bleed_resist`, `wall_pass_bonus`, `block_front`, `morale_damage`, `ammo_bonus` and `max_ammo_bonus` | 2.4.0 |
 | `buff_auras` | [`held_by` and `aura`](#auras-unit-and-rank-buffs) on a buff: held by a class, unit, rank, side or vehicle, and given to those around its holder | 2.4.0 |
 | `combat_events` | The events [`soldier_killed`, `vehicle_destroyed`, `promoted`, `skill_level`, `battle_won` and `battle_lost`](#kills-promotions-and-battle-results) | 2.4.0 |
 | `mod_save` | [`QM.Save`](#mod-data-in-the-save-qmsave): a mod's own values kept in the save | 2.4.0 |
@@ -258,6 +259,7 @@ Each page names the feature its keys need. The full list, oldest first:
 | `aircraft_ordnance` | [Aircraft that land](#aircraft-that-land-lands): `[[ordnance]]` of `kind = "lands"`, in `qm.toml`, `faction.toml` or Lua, `QM.Air`, and the `ordnance_delivered` event | 2.4.0 |
 | `civilians` | [Civilians](#civilians-civilians): `[[civilians]]` in `qm.toml` or `faction.toml`, `QM.Civilians`, and the civilian events | 2.4.0 |
 | `structures` | [Structures](#structures-structurestoml): `structures.toml`, `QM.Structures` and the `structures_changed` event | 2.4.0 |
+| `sound_lines` | [Sound lines](#sound-lines-sound_lines): `[sound_lines]` in `qm.toml`, `sounds.toml` and a faction | 2.4.0 |
 | `vehicle_overlays` | A vehicle's [`overlays`](#overlays-images-on-a-vehicle), in `qm.toml`'s `[vehicles]`, on a faction's vehicle or variant, or in `QM.Vehicles.set`; with them the `vehicle_fired` event | 2.4.0 |
 | `vehicle_shots` | A vehicle's [`fires`](#fires-ordnance-from-a-vehicles-gun), in `qm.toml`'s `[vehicles]`, on a faction's vehicle or variant, or in `QM.Vehicles.set`; and the `vehicle_fired` [event](#game-events-qmevents) alone: each main-gun shot of a vehicle | 2.4.0 |
 | `vehicle_turrets` | A vehicle's [`turrets`](#turrets-on-a-vehicle), in `qm.toml`'s `[vehicles]`, on a faction's vehicle or variant, or in `QM.Vehicles.set`; `QM.Vehicles.turrets` and `aim`, and the `turret_fired` event | 2.4.0 |
@@ -282,6 +284,25 @@ ExampleSounds/
 ```
 
 A file replaces the game's file with the same name. The game's own files are packed inside `mnb.exe`: start the game once in [debug mode](#debug-mode) and press Ctrl+Shift+Alt+D to extract all of them to `Mods/qm/game-dump-full/`, with every name, to use as references.
+
+## What it can replace
+
+Any sound, image, font or text the game loads from a file can be replaced, at startup or whenever the game loads it later (a battle's map, a screen opened for the first time):
+
+- **Sound effects** (about 1,300 files in `sounds/`): weapons firing and handled (`garand1`, `mg42Sound`, `boltOpen1`), explosions and hits (`airBurst1`, `ricochet3`, `metalHit2`), vehicles and planes (`pantherIdle`, `p47Flyby`), soldiers moving and falling (`bushMove1`, `bodyFalls1`), the battlefield around them (`rainSound`, `distantWar1`, `dogBark1`) and the interface (`mapClick`, `perkClick`, `button7`).
+- **Voice lines** (about 2,000 files in `sounds/vo/allied`, `vo/axis` and `vo/frenchies`): everything the soldiers say, from `contact1` when they spot the enemy to the debriefing after a battle.
+- **Music** (`music/`): the menu, battle, victory and defeat tracks (`introLoop`, `MudAndBloodLoop1`, `victorySong`, `squadLost`).
+- **Images** (about 2,900 in `sprites/`, and `ui/`, `cheevos/`, `splash/`): soldiers, weapons, vehicles, buildings, map objects, craters, icons, the interface, achievements and the splash screens.
+- **Fonts and text**: the game's font, and the text strings of its `localisation.lua`.
+- **Files of your own**, for your patches and factions to use (a file that matches nothing is loaded as a new asset).
+
+What an asset doesn't do, and what does:
+
+- **When, how often or how loud** a sound plays, and where an image is drawn, are the game code's: a replacement keeps the original's volume, looping and size. `[sprites]` rules move and resize images; a [patch](#changing-game-code-qmtoml) or Lua changes behaviour.
+- **What the game draws in code** has no file to replace: shapes, the text it writes with the font (use [`[strings]`](#text-written-into-the-code-strings)), and the screen effects such as film grain and fog, which are shaders.
+- **One side or faction only**: an asset is on whenever the mod is. A faction's [`[voices]`](#voices-voices), [`[sounds]`](#other-images-and-sounds-sprites-sounds) and `[sprites]` apply only while that faction is active.
+- **One file for several names**: copy the file under each name.
+- **Taking a sound out**: replace it with a silent file.
 
 ## Folders
 
@@ -314,13 +335,74 @@ Template: [`replace-sounds`](#starting-from-a-template).
 
 ## Numbered sound pools
 
-Many sounds come in numbered sets (`garand1.wav` to `garand4.wav`), and the game picks one at random.
+Many sounds come in numbered sets, and the game picks one at random each time it plays one: a rifle's shots (`garand1.wav` to `garand4.wav`), a soldier spotting the enemy (`contact1.wav` to `contact35.wav`), a soldier moving through bushes (`bushMove1.wav` to `bushMove5.wav`), the distant battle (`distantWar1.wav` to `distantWar42.wav`). The same rules hold for every kind: sound effects, voice lines and music.
 
-- Replace any of them by number.
-- Add more than the game has (`garand5.wav`, `garand6.wav`): the game picks from the larger set. No code needed.
+- Replace any of them by number. The numbers you don't replace keep the game's recording.
+- Add more than the game has (`garand5.wav`, `contact36.wav`): the game picks from the larger set. No code needed.
 - Where the game has a single sound, add numbered versions of it (`mg42Sound1.wav`, `mg42Sound2.wav`) and each play picks one.
+- With fewer recordings than the game's set, the game's own still play for the numbers you leave out. A [sound line](#sound-lines-sound_lines) plays a few recordings in place of the whole set instead, so none of the game's plays, for any sound; a faction's [`[voices]`](#voices-voices) does it for a folder of voice lines.
 
 Template: [`replace-sounds`](#starting-from-a-template).
+
+## Sound lines: `[sound_lines]`
+
+A sound line is a sound of your own, one file or several the game picks from, played in place of one or more of the game's sounds. It takes any game sound, whatever its shape: a single sound (`rainSound`), a whole numbered set (`contact`, every one of `contact1` to `contact35`), or one number of a set (`contact7`). The size of the game's set stops mattering: two recordings can stand in for 35, or 50 for 4. One recording can stand in for several sounds, a set can come up by weight, and a sound can be silenced.
+
+```toml
+[sound_lines.spotted]
+files = ["vo/spotted_a.wav", { file = "vo/spotted_b.wav", weight = 3 }]
+replaces = ["contact"]
+
+[sound_lines.medic]
+files = ["vo/medic.wav"]
+replaces = ["manDown", "bleeding"]
+
+[sound_lines.quiet]
+files = []
+replaces = ["crateJoke"]
+```
+
+- **`files`**: your files, `.wav`, `.ogg` or `.mp3`, anywhere in the mod. Each time the game plays a sound the line replaces, it picks one. A file with `weight = 3` comes up three times as often as one without (1). An empty list plays nothing, so the sounds it replaces go quiet.
+- **`replaces`**: the game's sounds, by the names its code knows them by: usually the file's name without its number (`contact1.wav` to `contact35.wav` are the set `contact`), the names in the [game dump](#replacing-art-and-sound-assets). One line can replace several sounds: above, a soldier going down and a soldier bleeding make the same call.
+- **How they play**: at the volume, looping and streaming of the game's sound each replaces. A sound the game loops and later stops (rain, the menu music) takes the line's first file, since the game must be able to stop it.
+- **Where they go**: `[sound_lines]` in `qm.toml`; the same tables in a `sounds.toml` beside it, for a mod with many lines; or a faction's `faction.toml`, where they apply only while the faction is active. In a file for both sides, a line's Allied voices stay out while only its German side is picked, and the German voices the other way round.
+- **When two lines meet**: when two mods replace the same sound, the one loaded later holds, with a warning naming both. Within one mod, the line later in name order holds.
+- **What they don't do**: they play a sound where the game plays its own, never somewhere new, and they don't change how loud or how often the game plays it. A line with a missing file is left out whole, so a mistake never silences a sound.
+
+A `sounds.toml` holds `[sound_lines]` tables and nothing else. Its first line can name its schema, for completion and checks in your editor ([Editor schemas](#editor-schemas)):
+
+```toml
+#:schema https://gamiseus.github.io/schemas/sounds.schema.json
+[sound_lines.spotted]
+files = ["vo/spotted_a.wav", { file = "vo/spotted_b.wav", weight = 3 }]
+replaces = ["contact"]
+```
+
+`qm lint` checks the files and the names: a name the game doesn't have gets a warning with the nearest ones it does. Needs `sound_lines` in `qm_features`.
+
+Template: [`sound-lines`](#starting-from-a-template).
+
+### `QM.Sounds`
+
+`QM.Sounds` points more of the game's sounds at sound lines, plays a line or a game sound, and makes lines from Lua. It exists in every modded game. Lines given before the game has loaded its sounds apply once it has; later, at once.
+
+```lua
+-- example_mod's qm.toml has [sound_lines.spotted]: its line is "example_mod:spotted".
+QM.Sounds.replace("pinned", "example_mod:spotted")   -- pinned plays the same recordings
+QM.Sounds.play("example_mod:spotted", 0.8)          -- now, at 80% volume
+QM.Sounds.play("rainSound")                         -- a game sound, by its name
+```
+
+| Function | Does |
+|---|---|
+| `line(id, { files, replaces, except })` | A sound line, as `[sound_lines]` writes one: `files` are `{ path, weight }` with a full path (a patch's `{{qm_hack:patch_dir}}` is your mod's folder: [Variables](#variables-vars)), `replaces` the game's sounds, `except` numbers of a set it leaves to the game (`"contact3"`). A line given again under the same id takes the place of the first. |
+| `replace(name, id)` | The game's sound `name` plays line `id` too. A line from `qm.toml` or `sounds.toml` is `<mod id>:<key>`; a faction's, `<faction id>:<key>`. |
+| `play(what, volume)` | Plays a line (one of its files, by weight) or a game sound by its name (a set: one of its numbers). Returns the sound playing, a copy, so it can sound over itself. |
+| `find(name)` | The game's sound: `{ set, count, slot }` (`slot` is its game file, as the launcher's asset list names it), or `nil`. |
+| `catalogue()` | Every sound the game has loaded, its sets together, in name order: a list of what `find` gives, each with its `name`. |
+| `lines` | The lines given, by id. |
+
+Needs `sound_lines` in `qm_features`.
 
 ## Text files
 
@@ -431,6 +513,13 @@ Players can overrule that in the **Assets** view of the launcher's Patches tab. 
 
 The view marks a mod that replaces only part of a numbered set (29 of the game's 30 lines), and an image whose size differs from the game's, since the game draws most images at fixed places. A font file changes every size of that font, because the game makes all sizes from one file. Numbers above the game's count are additions; nothing is renumbered.
 
+Two other things can each have only one setting, and the launcher's checks warn before the game starts when two mods both set them:
+
+- An image's `[sprites]` rule (its size or place), when two mods give the same image different rules. A faction's sizes count. The game uses only one rule.
+- A weapon tag that both active factions define in their `faction.toml`. The game keeps the Axis faction's weapon.
+
+While the game runs, the Health card's last run also names the two mods when it happens there: the same image's `[sprites]` rule, or the same weapon tag or kind set through [`QM.Weapons`](#weapon-behaviour-qmweapons). The one set last is used.
+
 ## Other ways to replace assets
 
 | Way | Use it when |
@@ -472,7 +561,7 @@ where = { steps = [5, 120], not_in = ["vire"] }   # from the hedgerows to Aachen
 | `sectors` | The sectors it holds in, by number or name (table below): a list, `[3, "st_lo"]`, or a table of sector to `"always"` or a weight there. Without it, every sector. |
 | `not_in` | Sectors it never holds in. |
 
-All the keys a block gives have to hold. The sector goes by the step, also when the Campaign's maps are shuffled: the map changes, the sector and the briefing's name for it don't. A battle's conditions are drawn as the battle before it is won, for the step of the battle ahead. Outside a Campaign a `where` block has no effect. When more than three conditions are `"always"` in one sector, only the first three are drawn (game conditions a mod changed first, then new ones in the order the mods load), and the check warns. Needs `campaign_where` in `qm_features`.
+All the keys a block gives have to hold. The Campaign also counts days beside the steps: one for each battle, one to four more when a battle's link-up is missed. It is won at step 333 and lost at day 333, and the step is kept at most ten ahead of the day. The sector goes by the step, also when the Campaign's maps are shuffled: the map changes, the sector and the briefing's name for it don't. A battle's conditions are drawn as the battle before it is won, for the step of the battle ahead. Outside a Campaign a `where` block has no effect. When more than three conditions are `"always"` in one sector, only the first three are drawn (game conditions a mod changed first, then new ones in the order the mods load), and the check warns. Needs `campaign_where` in `qm_features`.
 
 | # | Name | Steps | The game's name |
 |---|---|---|---|
@@ -552,9 +641,9 @@ A buff is named `<mod id>:<name>` in Lua, and by its plain name in the mod's own
 
 Lua: [`QM.Buffs`](#buffs-qmbuffs). Template: [`faction-classes`](#starting-from-a-template).
 
-### Plates, resists and wall bonus
+### QuarterMaster's buff numbers
 
-Four more numbers, which the game's code doesn't have, so QuarterMaster makes them work:
+Eight more numbers, which the game's code doesn't have, so QuarterMaster makes them work:
 
 ```toml
 [buffs.body_armour]
@@ -563,6 +652,11 @@ time = "lasting"
 plates = 2                              # stops two bullets; filled again at a supply crate
 morale_resist = 0.25                    # a quarter less morale lost
 bleed_resist = 0.5                      # half the chance to bleed while down
+
+[buffs.riot_shield]
+name = "Riot shield"
+time = "lasting"
+block_front = 0.6                       # stops 6 bullets in 10 from in front of him
 ```
 
 | Number | What it does (on the soldier who has the buff) |
@@ -571,6 +665,10 @@ bleed_resist = 0.5                      # half the chance to bleed while down
 | `morale_resist` | 0 to 1: the share of each morale loss he doesn't take (an Axis soldier's momentum loss for the Germans). |
 | `bleed_resist` | 0 to 1: the share of the chance to bleed while he is down that he doesn't have; 1 never bleeds. |
 | `wall_pass_bonus` | -100 to 100: added to the chance in 100 that his grenades go through a building's wall, as [`wall_pass`](#walls-and-scatter) on the ordnance (a grenade without `wall_pass` starts from 0). It counts for ordnance thrown through QuarterMaster: a mod's own grenades and the ones that stand in for the game's. |
+| `block_front` | 0 to 1: the share of bullets fired at him from in front that he stops, as a shield would: from the front third of the way he faces (120 degrees). "blocked" shows over him. It works where plates do (bullets fired by a soldier), and before them, so a blocked bullet uses no plate. |
+| `morale_damage` | -1 to 2: the morale his shots take from the soldiers he fires at, more by this share (0.5: half as much again) or less (-1: none). It counts for the morale a bullet takes when it hits, misses close by or is fired. |
+| `ammo_bonus` | -100 to 100: added to his penetration when cover on the ground (woods, ruins, a field's cover) would save the soldier he hits, as the game's own special ammo adds 10. The game's `penetration` counts everywhere cover is rolled; this only there. |
+| `max_ammo_bonus` | -1 to 3: his gun's magazine, larger by this share (0.5: half as many again) or smaller, at least 1 round. It follows the gun he holds, within a second of the buff starting or ending, and the game's size comes back when the buff ends. |
 
 Several buffs add up. A faction's buffs take them too. `QM.Buffs.plates(soldier)` and `QM.Buffs.refill(soldier)` read and fill his plates from Lua, for a resupply of your own. Needs `buff_numbers` in `qm_features`, which also has QuarterMaster add the plate hook in the game's code.
 
@@ -646,7 +744,7 @@ QM.Skills.add({ class = "medic", name = "Second wind", description = "allies nea
 | `QM.Buffs.remove(soldier, name)`, `QM.Buffs.has(soldier, name)` | Takes it off; whether he has it. |
 | `QM.Buffs.near(soldier, name, radius, who)` | Gives it once to every soldier within `radius` of him: `"allies"` (his side, him too), `"squad"` (the player's soldiers), `"enemies"` or `"all"`. Returns how many got it. For a buff that stays while they are near, give it an [`aura`](#auras-unit-and-rank-buffs). |
 | `QM.Buffs.class(class, name, side)` | A buff every soldier of a class holds (on `side` only, when given); `nil` takes it away. |
-| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#plates-resists-and-wall-bonus). |
+| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#quartermasters-buff-numbers). |
 | `QM.Buffs.total(soldier, number)` | His buffs' number added up, such as `"damage_resist"` or `"plates"`. |
 | `QM.Buffs.plates(soldier)`, `QM.Buffs.refill(soldier)` | His plates left and the most he can carry; fills them. Needs `buff_numbers`. |
 
@@ -1392,8 +1490,8 @@ QM.Weapons.set("pz39", { heavy_hits = true, vehicle_burst = "flakExplosion" })
 
 | Function | Does |
 |---|---|
-| `QM.Weapons.kind(name, keys)` | Names a set of keys. `like = "<game weapon>"` starts it from that weapon's behaviour. Returns the kind's keys. |
-| `QM.Weapons.set(tag, keys)` | The behaviour of every weapon with that tag. `kind` and `like` work here too, with its own keys on top. Setting a tag again replaces what it had. Returns the keys it ended up with. |
+| `QM.Weapons.kind(name, keys)` | Names a set of keys. `like = "<game weapon>"` starts it from that weapon's behaviour. Kind names are shared by all mods, so give yours a prefix of your own (`example_mod_heavy`). Returns the kind's keys. |
+| `QM.Weapons.set(tag, keys)` | The behaviour of every weapon with that tag. `kind` and `like` work here too, with its own keys on top. Setting a tag again replaces what it had; when another mod set it before, the Health card's last run names both mods. Returns the keys it ended up with. |
 | `QM.Weapons.get(tag)` | A copy of a tag's keys, or nil. |
 | `QM.Weapons.clear(tag)` | The tag goes back to the game's behaviour. |
 | `QM.Weapons.game(tag)` | A game weapon's own behaviour, every key set: what `like` copies. |
@@ -2443,6 +2541,8 @@ sprites = { bg1 = "art/sand1.png", bg2 = "art/sand2.png" }   # the ground there,
 | `cologne` | Cologne Plain (15) |
 | `heart_of_germany` | Heart of Germany (17) |
 
+**How the game makes a Campaign map.** As a battle starts, the game builds its map with the sector's builder, then adds the anti-tank guns it rolls for: Pak 38s, Pak 88s and ZB-60s, and Pak 36s from step 6. Every step of a sector builds the same way: the builders read the step only to tell the first battle (the landing) from the others, and to know the Roer's steps. Two sectors with one builder build the same way too. Before it builds, the battle's [conditions](#battle-conditions-conditions) may lengthen the map or make it night. The enemy's soldiers, guns and vehicles, the mines and the crates not found yet stay hidden until they are spotted. The Mod Engine's [Maps view](#maps-a-battle-map-as-the-game-draws-it) builds any sector this way, with your mod's entries.
+
 Lua: `QM.Campaign.builder()` gives the builder of the battle now (`nil` when the game chose), `QM.Campaign.beach()` whether it starts with the landing, and the `map_built` [event](#game-events-qmevents) comes as a Campaign map is built.
 
 Template: [`campaign-maps`](#starting-from-a-template).
@@ -2503,7 +2603,7 @@ Each is made as the game makes its own: a plain soldier (with the skill, health 
 
 **The Campaign.** The entries that hold come as a battle starts. When the battle is fought again (after a retreat), each entry that came is topped up to its count, as the game tops up its own; a loaded save knows which came. A battle's tanks come with its conditions, and `replace` does not remove them. Outside these, the enemy the game sends for its conditions (Brandenburgers, a Luftwaffe squad) comes as before.
 
-**Factions.** An Axis faction can have `[[waves]]` too, and so can a file with both sides (at its top level, with `[axis]` below); its entries come before the mods'. Needs `wave_tables` in `qm_features`: QuarterMaster adds the two hooks that leave the game's own out only for a mod that lists it.
+**Factions.** An Axis faction can have `[[waves]]` too, and so can a file with both sides (at its top level or in the German side's block); its entries come before the mods'. Needs `wave_tables` in `qm_features`: QuarterMaster adds the two hooks that leave the game's own out only for a mod that lists it.
 
 Lua: [`QM.Waves`](#the-enemys-waves-qmwaves) makes one of the enemy's soldiers of any unit, or an entry's soldiers and vehicles, at any time.
 
@@ -2994,7 +3094,7 @@ Each `buildings` entry is one kind of building (or a few, mixed), laid out in a 
 | `ruins` | 240 by 240 | no |
 | `ruinedTower` | 200 by 200 | no |
 
-**Where they go.** The roads are laid first, then each entry in turn, each building where no road or earlier building stands. One that finds no room is left out, and the check warns when some don't fit. Each battle draws a seed, and the same seed gives the same roads, buildings and rooftops. The Mod Engine's [Maps view](#maps-a-sketch-of-each-map-type) draws where a seed puts them.
+**Where they go.** The roads are laid first, then each entry in turn, each building where no road or earlier building stands. One that finds no room is left out, and the check warns when some don't fit. Each battle draws a seed, and the same seed gives the same roads, buildings and rooftops. The Mod Engine's [Maps view](#maps-a-battle-map-as-the-game-draws-it) builds and draws the map for a seed.
 
 **Doors onto the street.** A building whose [structure profile](#structures-structurestoml) has doors (`door`, `closed_door` or `opening` zones) is turned so a door faces a street: a road within 400 straight out from the door. With no street in reach it faces an alley instead, the next building within 200. A building is turned half round, or a quarter round when it is square, and left as it stands when no turn does better. Its cover, its rooftop spot and its zones turn with it. Buildings without such a profile stand as the game puts them.
 
@@ -3154,6 +3254,8 @@ place = [{ object = "sandBags", cover = 80 }]
 **Destroyed.** The game destroys standing objects in blasts as it always does, cover and all. One with `destroyed` leaves that image where the game leaves its wreck. Where the game leaves only debris flying off (sandbags, piles, barrel walls), a wreck is laid for it, a crate's debris without the mod.
 
 **Saves.** The objects are part of the map, so the save keeps them. Each keeps the name of the game's image, with its own image named after the mod and the file. A save opened without the mod draws the game's sandbags, car or crate in its place, and its own image again once the mod is back. `[map]` puts its objects down once a battle: a battle loaded from a save, or a map the game keeps from one battle to the next, keeps the ones it has.
+
+**Fortified floors.** The game draws a fortified building's floor about the middle of its plain floor, so a fortified picture of another size lands off the building: the box car's (232 by 425 pixels over a 109 by 348 floor) sat 61.5 pixels right and 38.5 down from its wagon. QuarterMaster centres such a picture on its building. A mod that [lines the fortified picture up](#lining-an-image-up) itself places it instead.
 
 **Camouflage nets.** A net the game hangs (a soldier's, or one at an ambush) is moved off any building it would cover, to the nearest open ground that still covers the spot where it can, else beside the building, kept on the map where it fits. A soldier inside a building hangs none, and a player's soldier says so.
 
@@ -3317,12 +3419,12 @@ Walls, windows, doors and cover drawn on the game's buildings and map objects, o
 
 ## Structures: `structures.toml`
 
-In the game, a building is its floors: one or a few cover areas over the whole of it, and a line of sight that goes in one side and out the other is blocked, wherever its windows are. A profile gives a structure parts: walls that block sight, windows and doors that let it through, and zones of cover of their own. Profiles go in `structures.toml` at the mod's root, keyed by the image the structure is drawn with:
+In the game, a building is its floors: one or a few cover areas over the whole of it, and a line of sight that goes in one side and out the other is blocked, wherever its windows are. A profile gives a structure parts: walls that block sight, windows and doors that let it through, objects that soldiers walk round, and the ground beside them where a soldier takes cover. Profiles go in `structures.toml` at the mod's root, keyed by the image the structure is drawn with:
 
 ```toml
 #:schema https://gamiseus.github.io/schemas/structures.schema.json
 
-# The game's church: stone walls with windows and a door in them, and the altar and pews to hide behind.
+# The game's church: stone walls with windows and a door in them, and the altar and a pew to hide behind.
 [church]
 floor_cover = 40
 
@@ -3337,6 +3439,12 @@ name = "north window"
 kind = "window"
 line = [[22, -115.5], [81, -115.5]]
 thickness = 14
+
+# Cover is where a soldier stands: inside, under the window, against shooters outside.
+[[church.zones]]
+name = "under the north window"
+line = [[22, -94.5], [81, -94.5]]
+thickness = 30
 cover = 60
 facing = "out"
 
@@ -3352,31 +3460,53 @@ kind = "door"
 line = [[406.5, 10], [406.5, 70]]
 thickness = 18
 
+# The altar and a pew are obstacles: seen over, walked round. Their cover lies beside them.
 [[church.zones]]
 name = "altar"
+kind = "obstacle"
 box = [-349, -24, -289, 77]
-cover = 65
-move = false
 
 [[church.zones]]
-name = "pews"
-box = [-200, -95, 340, 0]
+name = "behind the altar"
+line = [[-274, -24], [-274, 77]]
+thickness = 30
+cover = 65
+facing = "right"
+
+[[church.zones]]
+name = "pew"
+kind = "obstacle"
+line = [[-180, -84], [-163, 13]]
+thickness = 33
+
+[[church.zones]]
+name = "east of the pew"
+line = [[-149, -89.5], [-132, 7.5]]
+thickness = 30
 cover = 55
+facing = "right"
 
-# The game's ruins: broken walls to crouch behind that block nothing.
+[[church.zones]]
+name = "west of the pew"
+line = [[-211, -78.5], [-194, 18.5]]
+thickness = 30
+cover = 55
+facing = "left"
+
+# The game's ruins: a broken wall that blocks nothing, with cover on either side of it.
 [[ruins1.zones]]
-name = "north wall"
-line = [[-95, -84], [95, -84]]
-thickness = 22
+name = "outside the north wall"
+line = [[-95, -110], [95, -110]]
+thickness = 30
 cover = 50
-facing = "out"
+facing = "right"
 
 [[ruins1.zones]]
-name = "east wall"
-line = [[84, -95], [84, 95]]
-thickness = 22
+name = "inside the north wall"
+line = [[-95, -58], [95, -58]]
+thickness = 30
 cover = 50
-facing = "out"
+facing = "left"
 ```
 
 The points are in the picture's frame: the game's pixels at size 10, with 0, 0 the middle of the image and y going down. A building's frame is its floor image (`church_floor`). The zones turn and scale with the object on the map, as the game draws it. The [Mod Engine's Structures view](#structures-drawing-walls-and-cover) draws them on the picture, so you rarely type a point.
@@ -3389,7 +3519,7 @@ The points are in the picture's frame: the game's pixels at size 10, with 0, 0 t
 
 A profile in force is the last loaded mod's: two mods can share one `structures.toml` of the game's buildings, and a later mod replaces a profile by its key. Movement is not enforced by the game's soldiers; a mod that moves soldiers asks `QM.Structures.crosses` with `"move"`.
 
-QuarterMaster changes nothing in the game until a loaded mod has a profile that needs it: the sight hook only for zones that block sight or a building with windows, the cover areas only for zones with cover, and the roll only for `facing` and `resist`. The game's own functions always run.
+QuarterMaster changes nothing in the game until a loaded mod has a profile that needs it: the sight hook only for zones that block sight or a building with windows, the cover areas and the roll only for zones with cover or `resist`. The game's own functions always run.
 
 Needs `structures` in `qm_features`. A `structures.toml` mistake leaves out only its profile, with the reason in the log. A mod can be only `mod.json` and `structures.toml`.
 
@@ -3410,11 +3540,11 @@ And what it does:
 
 | Key | Meaning |
 |---|---|
-| `kind` | `wall` (blocks sight and movement), `window` (sight passes, movement doesn't), `door` (both pass), `closed_door` (movement passes, sight doesn't), `opening` (a gap: both pass) or `cover` (nothing blocked; the default). A window, door or opening over a wall lets through the wall what it lets through. |
-| `sight`, `move` | `true` or `false`: what passes, over the kind's. A door with `sight = false` is shut. |
-| `cover` | Cover for a soldier in the zone, 0 to 100, as the game's own cover areas: a hit is stopped when a roll of 1 to 100 is below the cover less the shooter's penetration. |
+| `kind` | `wall` (blocks sight and movement), `window` (sight passes, movement doesn't), `door` (both pass), `closed_door` (movement passes, sight doesn't), `opening` (a gap: both pass), `obstacle` (a low object such as a pew, sandbags or a crate: sight passes, movement doesn't) or `cover` (ground a soldier stands on: both always pass; the default). A window, door or opening over a wall lets through the wall what it lets through. |
+| `sight`, `move` | `true` or `false`: what passes, over the kind's. A door with `sight = false` is shut. Not on a `cover` zone. |
+| `cover` | Cover for a soldier standing in the zone, 0 to 100, as the game's own cover areas: a hit is stopped when a roll of 1 to 100 is below the cover less the shooter's penetration. Only on a zone soldiers can stand in: a `cover` zone, a door or an opening. |
 | `facing` | Which shooters the cover holds against: `all` (the default), `out` (shooters on its outer side, away from the object's middle; across it, for a line), `in` (on its inner side), and for a line `left` or `right` (shooters on that side, looking from its first point to its second). |
-| `resist` | Taken off the shooter's penetration for a soldier in the zone, 0 to 100, but never below none: a stone wall that rifle rounds don't go through. |
+| `resist` | Taken off the shooter's penetration for a soldier standing in the zone, 0 to 100, but never below none: cover behind a stone wall that rifle rounds don't go through. Only where `cover` may be. |
 | `when` | The states it holds in: `"standing"`, `"fortified"`, `"destroyed"`, or a list. Standing and fortified unless set. |
 | `name` | A name to tell it by, in the Mod Engine and in Lua. |
 
@@ -3424,9 +3554,9 @@ And what it does:
 
 A [map type](#map-types-map_types) turns a building with doors so one faces a street or an alley.
 
-**Cover.** A soldier's cover comes from the first area that holds him, as in the game: a profile's zones come first, in the order written, then the game's own areas (a building's floors, sandbags). The game takes a zone's cover over the box around it, or the circle, so a slanted line covers the box it spans. A zone facing away from a shooter is passed over for that shot.
+**Cover.** Cover is the ground a soldier stands on, so draw it beside what gives it: a strip along each side of a pew or a broken wall, facing it (`left` or `right` of the strip, toward the object), or a strip inside a window, facing `out`. A zone soldiers can't walk into (a wall, a window, an obstacle, anything with `move = false`) gives none, and a `cover` zone always lets sight and movement pass. A soldier's cover comes from the first area that holds him, as in the game: a profile's zones come first, in the order written, then the game's own areas (a building's floors, sandbags). A zone holds a soldier inside its own shape, so a slanted strip covers only the strip. A zone facing away from a shooter is passed over for that shot.
 
-**Wrecks.** When a building is destroyed, its zones with `when = "destroyed"` hold over the wreck it leaves, unless the wreck has a profile of its own (`church_destroyed`). A map object's wreck works the same way. Ruins can give cover without blocking anything: a `cover` zone with no other kind.
+**Wrecks.** When a building is destroyed, its zones with `when = "destroyed"` hold over the wreck it leaves, unless the wreck has a profile of its own (`church_destroyed`). A map object's wreck works the same way. A ruin's broken walls can block nothing: leave the wall out and draw `cover` zones on either side of it.
 
 ## Structures: `QM.Structures`
 
@@ -3610,23 +3740,23 @@ side_name = "Example"        # optional: the word the game uses for the side
 
 That is a complete, valid faction that changes nothing. Each section you add changes one thing. All paths are relative to the mod folder.
 
+The pages that follow write a side's keys at the top level, as here. A file for both sides puts each side in a `[[faction]]` block instead, with `faction.` in front of that side's tables: see [Both sides in one file](#both-sides-in-one-file).
+
 Template: [`faction-minimal`](#starting-from-a-template).
 
 ## Both sides in one file
 
-One `faction.toml` can hold both sides of the game. The top level is the side it `replaces`, as always, and an `[allied]` or `[axis]` table is the other side:
+One `faction.toml` can hold both sides of the game. Each side is a `[[faction]]` block with its own `id`, `name` and `replaces`, and what the two sides share goes at the top level, above the blocks:
 
 ```toml
 schema = 1
-id = "example_war"
-name = "Example War"
-replaces = "allied"                     # the top level is the Allied side
-side_name = "Example"
 
-[[weapons]]                             # shared: weapons, ordnance, images, text ...
+[[weapons]]                             # shared, at the top: weapons, ordnance, images, text ...
 tag = "example_axis_rifle"
 based_on = "g43"
 name = "Example Axis Rifle"
+top_sprite = "weapons/example_axis_rifle_top.png"
+side_sprite = "weapons/example_axis_rifle_side.png"
 
 [[ordnance]]
 id = "example_grenade"
@@ -3636,26 +3766,43 @@ impact = true
 speed = 450                             # slower than the game's contact grenade (600)
 replaces = "contact_frag"               # every side the file holds throws it
 
-[axis]                                  # the German side: its own keys only
+[[faction]]                             # the Allied side
+id = "example_war"                      # stored in saves; also names what both sides share
+name = "Example War"
+replaces = "allied"
+side_name = "Example"
+
+[[faction.vehicles]]                    # this block's own: under it, with faction. in front
+reskin = "m20"
+husk = "vehicles/example_wreck.png"     # its own wreck (without it, the game leaves the Greyhound's)
+
+[[faction]]                             # the German side
+id = "example_war_axis"
+name = "Example War Axis"
+replaces = "axis"
 side_name = "Axis"
 spawn_swap = { g43 = "example_axis_rifle" }
 
-[axis.names]
+[faction.names]
 last = ["Brandt", "Vogel", "Keller"]
 
-[[axis.vehicles]]
+[[faction.vehicles]]
 reskin = "panzer4"
 name = "Example Tank"
 ```
 
-- **The other side's table** holds that side's own keys: `name`, `side_name`, `description`, `units`, `spawn_swap`, `names`, `voices`, `vehicles` and `ranks`, and on the Allied side also `classes`, `[[skills]]` and `[intro]`. Its `name` is the faction's unless set.
-- **Shared, at the top level:** `[[weapons]]`, `[weapon_kinds]`, `[pools]`, `[[explosions]]`, `[[ordnance]]` (with its reskins), `[sprites]`, `[sounds]`, `[text]` and `[hooks]`. In the side's table `qm faction check` says to move them. Weapon tags, ordnance and images belong to the whole game, so a weapon goes to one side through that side's [`spawn_swap`](#swapping-a-weapon-everywhere-spawn_swap).
+- **A block** holds who its side is (`id`, `name`, `replaces`, `side_name`, `description`) and that side's own keys: `units`, `spawn_swap`, `names`, `voices`, `vehicles`, `vehicle_variants` and `ranks`, and on the Allied side also `classes`, `[[skills]]` and `[intro]`. Write its tables with `faction.` in front, such as `[faction.units.base]`, `[faction.names]` and `[[faction.vehicles]]`: each belongs to the `[[faction]]` block above it.
+- **Shared, at the top level:** `[[weapons]]`, `[weapon_kinds]`, `[buffs]`, `[perks]`, `[abilities]`, `[conditions]`, `[resources]`, `[pools]`, `[[explosions]]`, `[[ordnance]]` (with its reskins), `[sprites]`, `[sounds]`, `[text]`, `[strings]` and `[hooks]`. Inside a block, `qm faction check` says to move them. Weapon tags, ordnance and images belong to the whole game, so a weapon goes to one side through that side's [`spawn_swap`](#swapping-a-weapon-everywhere-spawn_swap).
+- **The file's once:** `[campaign]`, `[[waves]]` and `[[civilians]]` go at the top level or in a block, but only once. The Campaign's maps are used by the Allied side and the waves by the German side, wherever they are written.
+- **Ids:** a side's `id` is what a save stores for that side and what a profile picks. The first block's `id` also names what both sides share (a new perk is `<that id>:<key>`), so keep the blocks in the same order once the mod is out.
 - **Ordnance:** `replaces` stands in for the game's ordnance on every side the file holds (both, here); `sides` picks which.
-- **Picking:** the two sides are picked separately, so a player can run this mod's Germans with another mod's Allies. The shared part comes along with whichever side, or sides, run. Both share the faction's `id`, which a save stores per side.
+- **Picking:** the two sides are picked separately, so a player can run this mod's Germans with another mod's Allies. The shared part comes along with whichever side, or sides, run, except what belongs to the side that doesn't. With only one side running, the other side's weapon pools stay out (`allied`, `allied_sniper`, `grunt`, `para`, `resistance` and `smg` are the Allies'; `axis` and `axis_crew` the Germans'), weapons added by `loot_side` included. With the Allies out, each `[[ordnance]]` entry's `skill` stays out too, as the class skills are the Allies'; the ordnance itself is kept. QuarterMaster's log names what it left out.
 - **Hooks:** the hooks file loads once, and `on_enable` is called for each side that runs.
-- **Messages:** `qm faction check` names the other side's keys with their table, such as `axis.ranks.sarge`.
+- **Messages:** `qm faction check` names the second block's keys with its side, such as `axis.ranks.sarge`.
 
-A file can't have a table for the side it replaces. Needs `faction_sides` in `qm_features`.
+A file for one side can be one `[[faction]]` block, or the short form the other pages show: that side's `id`, `name`, `replaces` and keys at the top level, with no block. Blocks need `faction_blocks` in `qm_features`.
+
+**The older form.** Before blocks, the top level was the side the file `replaces` and an `[allied]` or `[axis]` table was the other side. Files written that way still load. The table takes the same keys as a block, but not `replaces`; its `id` needs `faction_blocks`, and without one the side shares the file's `id`. That form needs `faction_sides` in `qm_features`, and a file uses one form or the other.
 
 Template: [`faction-both-sides`](#starting-from-a-template).
 
@@ -3754,7 +3901,7 @@ A `faction.toml` takes the [game-data tables](#game-data-qmtoml) of `qm.toml`: [
 - **Icons and images** are files, relative to the mod folder; no `icon_files` is needed.
 - **Its side.** Perks, abilities, conditions and Campaign maps are the Allied player's, so an Axis faction's are never used, and neither are its class skills. An ordnance entry's `replaces` without `sides` stands in on the sides the faction holds: its own, and the other one too when the file has [both sides](#both-sides-in-one-file).
 - **It wins its side.** On the side it holds, a faction's stand-in for one of the game's grenades or fire support wins over another mod's `qm.toml`, whatever the load order. A side the faction doesn't hold, such as the Germans' contact grenade from an Allied faction, takes its stand-in only while no other mod's faction holds that side.
-- **More places give buffs:** the faction's weapons and kinds, classes and skills ([Buffs from classes and skills](#buffs-from-classes-and-skills)). A buff can use [QuarterMaster's numbers](#plates-resists-and-wall-bonus), such as `plates` for body armour, and be [held by a unit or rank, or given as an aura](#auras-unit-and-rank-buffs): a unit's armour, a squad leader's steadiness.
+- **More places give buffs:** the faction's weapons and kinds, classes and skills ([Buffs from classes and skills](#buffs-from-classes-and-skills)). A buff can use [QuarterMaster's numbers](#quartermasters-buff-numbers), such as `plates` for body armour, and be [held by a unit or rank, or given as an aura](#auras-unit-and-rank-buffs): a unit's armour, a squad leader's steadiness.
 - **Abilities** can [reveal the enemy, heal, send soldiers and be limited per battle](#reveal-heal-reinforcements-and-uses): reinforcements of the faction's own units, an aid station twice a battle.
 - **Conditions** can [change the game's numbers, draw the battle dark and refuse call-ins](#game-numbers-darkness-and-blocks), for a faction's own weather.
 - **Conditions and abilities** can [put objects on the map](#objects-on-the-map-map-and-place) with `place`: a faction's own barriers at the front, or a wall where the player clicks, drawn with the faction's images. `[map]` is `qm.toml`'s alone.
@@ -4047,7 +4194,7 @@ A frame a look leaves out is the unit's. Each image is shown at the size of the 
 
 ## Voices: `[voices]`
 
-Name your files like the game's voice lines (`contact1.wav`, `pinned3.wav`, `alliedHurt1.wav`); the originals are in the game's `sounds/vo/allied/` and `sounds/vo/axis/`.
+What a faction's soldiers say: the voice lines of the side it replaces, while the faction is active for that side. `[voices]` is a short way to write [sound lines](#sound-lines-sound_lines) for a whole folder of recordings: QuarterMaster makes a line for each of the game's voice lines and sets you have recordings for. Sound effects and music go in [`[sounds]`](#other-images-and-sounds-sprites-sounds) or sound lines.
 
 ```toml
 [voices]
@@ -4057,13 +4204,19 @@ dirs = { frenchies = "voices_fr" }  # the french unit's own folder
 fill_missing = true                 # the default
 ```
 
-You need fewer recordings than the game has. With `fill_missing`, 5 `contact` lines for the game's 35 are reused across all 35, so no original line slips through.
+- **Name your files like the game's files**: `contact1.wav`, `pinned3.wav`, `alliedHurt1.wav`, in any letter case. The originals are in the game's `sounds/vo/allied/` and `sounds/vo/axis/`, and the French resistance's in `sounds/vo/frenchies/`. A few are known in the game's code by another name (`bestOfUs.wav` plays as `newGuy`, `fs_1.wav` to `fs_9.wav` as the set `enemyFJ`): the file's name is enough, QuarterMaster finds the line.
+- **`fill_missing`** (the default): each time the game plays a line of a set you have recordings for, it plays one of yours, picked at random. Five `contact` recordings stand in for the game's 35, and none of the game's slips through.
+- **`fill_missing = false`**: each recording replaces only the number it is named for (`contact3.wav` is `contact3`), and the numbers you have no recording for keep the game's.
+- **A line you have no recording for at all** keeps the game's. A file no game line in that folder takes gets a warning, with the names the folder's files start with.
+- **To go further**, give the same sounds [sound lines](#sound-lines-sound_lines) of your own in the faction: they hold over its voices, so a set can come up by weight, or one recording can stand in for several sets.
+
+In the launcher's asset list, a player can give one line of a set back to the game or to another mod; that number then plays theirs.
 
 Template: [`faction-art`](#starting-from-a-template).
 
 ## Other images and sounds: `[sprites]`, `[sounds]`
 
-Any other image or sound, by its global name:
+Any other image or sound, by the name the game's code knows it by: a sound effect, a piece of music or a single voice line, an icon, a map object or a piece of the interface. The name is the game's variable: usually the file's name (`rainSound` is `sounds/rainSound.mp3`), sometimes another (`b17Flyby` is `sounds/b17.wav`). For example:
 
 ```toml
 [sprites]
@@ -4680,7 +4833,7 @@ A module loaded after `require "includes/directives"` can do this at its top lev
 
 Always call the original. A wrapper that doesn't call it silently turns off every other mod that wrapped the same function, and the launcher flags it ([Code checks](#code-checks)).
 
-QuarterMaster wraps a few game functions itself: `updateProfile` (the save check), and for an active faction `weaponCreator`, `specClick`, `newProfile`, the weapon pool functions, the name functions and the soldier and vehicle spawners. If your mod replaces one of these, QuarterMaster puts its own part back around your version when `love.load` ends. The save check and the faction then keep working whether or not you call the original, and QuarterMaster's part still runs only once per call.
+QuarterMaster wraps some game functions itself: `updateProfile` (the save check); for an active faction `weaponCreator`, `specClick`, `newProfile`, the name functions and the soldier and vehicle spawners; and the functions its tables work through, such as a weapon pool's function once `[pools]` edits it, and the game functions buffs, ordnance and skills use. If your mod replaces one of these, QuarterMaster puts its own part back around your version when `love.load` ends, and within a second if you replace it later while the game runs. The save check, the faction, the pools and the rest then keep working whether or not you call the original, and QuarterMaster's part still runs only once per call.
 
 Template: [`module`](#starting-from-a-template).
 
@@ -4691,6 +4844,7 @@ Each of QuarterMaster's Lua modules is described next to what it changes, in the
 | Module | What it covers | Where |
 |---|---|---|
 | [`QM.Sprites`](#qmsprites), `QM.Strings` | Image sizes and places; text written into the code | [Replacing art and sound](#replacing-art-and-sound-assets), [The `qm` Lua module](#the-qm-lua-module) |
+| [`QM.Sounds`](#qmsounds) | Sound lines, and playing a line or a game sound | [Replacing art and sound](#replacing-art-and-sound-assets) |
 | `QM.Where` | Where in the Campaign | [Game data](#game-data-qmtoml) |
 | [`QM.Buffs`](#buffs-qmbuffs), [`QM.Perks`](#perks-qmperks) | Buffs, perks | [Buffs and perks](#buffs-and-perks) |
 | [`QM.Skills`](#class-skills-qmskills) | Class skills | [Classes and skills](#classes-and-skills) |
@@ -6132,6 +6286,7 @@ Unsaved changes are asked about before either dialog opens.
 |---|---|---|
 | [What a mod is](#what-a-mod-is) | `empty` | A mod.json and a qm.toml with no patches yet: the start of any mod. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-sounds` | Game sounds and music replaced by files of the same name, and sound pools made larger. No code. |
+| [Replacing art and sound](#replacing-art-and-sound-assets) | `sound-lines` | Two files for all 35 of the game's contact calls, one call for two of its sets, and the crate jokes silenced, with sound lines. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-images` | A game image replaced at four times its resolution, new images given a size, and a replacement lined up with the game's. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-text` | A game text (the M1's description) replaced by a .txt file, text written into the game's code replaced where it is drawn, and how to replace a font. No code. |
 | [Classes and skills](#classes-and-skills) | `class-skills` | Class skills changed, given your own code or another class's skill, removed, moved and added (a fourth for the riflemen, two past level 3 for the medics), with buffs and a new perk. |
@@ -6152,7 +6307,7 @@ Unsaved changes are asked about before either dialog opens.
 | [Objectives](#objectives) | `objectives` | Battle conditions that give the squad a task for its battle, without Lua: blow up a workshop, bring a wounded soldier back alive, hold a crossing, win in time and carry a supply crate, most for double experience or none. |
 | [Map types](#map-types) | `map-types` | Map types, without Lua: an old town of houses, city blocks with cobbled streets and rooftops that hold the high ground, then ruins; Classic fights on it one battle in two, the Campaign in its Aachen battles. |
 | [Map objects](#map-objects) | `placed-objects` | The game's map objects put down without Lua: log walls along the front drawn with the mod's own image, tank traps at the start line and a farm truck that leaves its own wreck. Also a battle condition that wires the front and leaves an ammo crate that steadies those near it, and a commander ability that builds a wall where the player clicks. |
-| [Structures](#structures) | `structures` | A wall with a window in it, a door and pews in the game's church, and a broken wall and rubble in its ruins, without Lua: sight through the window and door only, cover at the window against shooters outside, and cover in the rubble that blocks nothing. |
+| [Structures](#structures) | `structures` | Walls with a window and a door in the game's church, its altar and a pew, and a broken wall in its ruins, without Lua: sight through the window and door only, cover under the window against shooters outside, cover beside the altar and the pew, and cover either side of the ruins' wall. |
 | [Civilians](#civilians) | `civilians` | Civilians, without Lua: townspeople in and around the map's buildings who run from gunfire and can be hit by stray shots and blasts, a penalty for killing one, and fighters hidden among them in the Aachen battles. |
 | [Faction mods](#faction-mods-factiontoml) | `faction-minimal` | A faction that takes over the Allied side with a new name. No art, no code. |
 | [Faction mods](#faction-mods-factiontoml) | `faction-names-text` | A faction's soldier names from text files, vehicle call signs, a game text, the opening's words, and rank names with the skill each promotion gives. |
@@ -6255,28 +6410,64 @@ The pieces come finished as the game's debris is drawn: **Burnt** darkens them a
 
 **Save wreck** writes one PNG (a file of that name is replaced). A [vehicle reskin or variant](#vehicles-vehicles) takes it with `husk = "vehicles/example_tank/wreck.png"`, and any mod with `wreck` on [`[vehicles.<tag>]`](#a-vehicles-own-wreck).
 
+### Making a crater
+
+**Make crater** draws a crater in the game's look: a dark, half-clear splash thrown out in spikes, a lighter floor in the middle and stones scattered round it. Pick which of the game's craters it is for: `crater` (left by explosions outside a roofed building, drawn larger for a bigger blast), `deepCrater` (the heavy bomber's bombs and the V-1) or `uxoCrater` (under an unexploded bomb). It is drawn at twice the size of the game's, and the game shows it at its own size.
+
+- **Spikes**, **Spike reach**, **Floor**, **Stones** and **Darkness** shape it; **Ink** outlines the floor and the stones.
+- **Again** for other spikes and stones with the same settings.
+- The game's crater is shown under yours, on the ground of an open field, to compare.
+
+**Save crater** writes one PNG. Saved as `assets/sprites/crater.png` (the name it starts with), it [replaces](#replacing-art-and-sound-assets) the game's while the mod is on. The game turns each crater at random, so a crater that points one way looks wrong.
+
+## Vehicles: putting a vehicle together
+
+**Vehicles** at the top of the Mod Engine shows a game vehicle as the game draws it with your mod on: its images in the game's order (body, driver, turret, passengers, gunner), each your image or the game's, at the size and place your `[sprites]` rules give it, with your [turrets](#turrets-on-a-vehicle) and [overlays](#overlays-images-on-a-vehicle) at their offsets.
+
+1. **Pick the vehicle** (the ones your mod changes are marked) and, if your mod gives it [variants](#variants-vehicle_variants), the variant.
+2. **Turn** the hull and the game's turret with the sliders. Your turrets turn with what they sit on. A vehicle starts facing the way the game spawns it: an Allied one to the right, a German one to the left.
+3. **Set the crew and state.** Only what changes something on this vehicle is offered: the driver and gunner (the images drawn while they are in, whether the game's turret takes aim, whether guns fire), the passengers when the vehicle has their picture, and moving or firing when one of your overlays shows only then.
+4. **Pick a turret** in the list, or its pivot on the drawing. Its fields hold every key a turret takes; an empty field uses the default or its parent's value, shown in grey. On the drawing, drag its pivot to move it, the dots at the ends of its arc to set how far it turns each way, and the red dot to place its gun's muzzle. A turret that aims gets a slider to turn it by hand, held inside its arc.
+5. **Arrange the drawing.** **Drawn** puts a turret above the body, above the turret or on top; **Move up** and **Move down** set the order it is drawn in among the others there (a turret is always drawn after the one it sits on). **Add turret** and **Remove** add and take out turrets. Overlays have the same fields, buttons and order.
+6. **Save** writes your changes to the file the list comes from, named under **Turrets** and **Overlays**. Only the turrets and keys you changed are written: comments and the rest of the file stay as they were. A change the game would refuse (an id with a space, an arc written the wrong way round) is not saved, and the view says why. **Discard** goes back to the file. Another vehicle, another mod or leaving the view asks first. Saving adds `vehicle_turrets` or `vehicle_overlays` to `mod.json` when they are missing.
+7. **Show** the arcs (from where each turret rests; one that points with its parent shows its gun's cone when picked), the ranges, and the pivots with a line to each turret's parent.
+8. **Set targets** to see the turrets in action. **One per turret** puts a marker for each turret that turns to a target, and one for the game's turret; each turret is ordered at its own, as `QM.Vehicles.aim` orders it. **One for all** puts a single marker, and each turret takes it or not as it picks a target in a battle. The turrets start at once and keep going, with a clock, until **Pause**. Drag a marker, or move it with the arrow keys (Shift for farther), and the turrets turn to it at their own speeds and fire: a dashed line joins each turret to the marker it holds, each shot shows as a line from its muzzle, and the list counts each gun's rounds (and what it has left, with `ammo`) through its bursts and reloads. **Targets are vehicles** makes the markers vehicles; it is offered when a turret takes only one kind, or the vehicle has the game's turret.
+
+The turrets are run by the code the game runs, on the game's own Lua, so the view needs the game set in Settings. Your turrets go through QuarterMaster's turret code itself: range, the kind they take, their arc, and for a gun that points with its parent, its cone. The game's turret turns as the game's code turns it, at the vehicle's own speed and only while the game would man it. Like the game's, it sometimes turns the long way round, and it stops about 4 degrees counterclockwise of its target (the game's code adds 1.5 radians where a quarter turn is 1.571), so in the view, as in a battle, its barrel passes beside the marker. A line shows where it points: solid once its main gun has locked on, where the game fires it when loaded. The list says when the target is in its machine gun's sights (15 degrees either side for a soldier, 5 for a vehicle), why a turret doesn't take the marker meant for it (beyond its range, outside its arc, the wrong kind) or holds its fire (the gunner is out), and what QuarterMaster warned about your turrets. A turret whose own marker it can't take turns to another one it can, as it would turn to another enemy in a battle.
+
+The list under the turrets says where they come from: the most specific entry that sets `turrets` (a variant's, the faction's vehicle, then `[vehicles.<tag>]`, the side's and `all` in `qm.toml`) gives the vehicle all of its own, as in the game. Turrets from `[vehicles.all]` or a side's entry are shared, so a change there reaches every vehicle that takes them. **Images** says which file each of the game's images is and where it sits in the game's box. A turret the game would leave out (its parent missing, a mistake in it) is listed and noted, and an image the mod does not have is noted.
+
 ## Structures: drawing walls and cover
 
 **Structures** at the top of the Mod Engine draws a [structure's profile](#structures-structurestoml) over its picture: the zones in their colours, and for a building the floors the game lays under it with their cover.
 
 1. **Open** one of the mod's profiles, a building of the game, an image picked from the game, this mod or another, or a name typed in.
 2. **Draw** with **Line**, **Box**, **Circle** and **Polygon** (click each corner; a double click, Enter or a click on the first corner closes it). Points snap to the picture's edges and the other zones' corners; hold Alt to place freely.
-3. **Select** a zone to drag it, or drag its handles to reshape it; the arrow keys move it (Shift for ten), Delete takes it out. Its card sets the kind, what passes, cover, resist, facing, the states it holds in, the shape and each point. **Earlier** and **Later** change its place in the list, which decides a soldier's cover when two zones hold him.
+3. **Select** a zone to drag it, or drag its handles to reshape it; the arrow keys move it (Shift for ten), Delete takes it out. Its card sets the kind, what passes, cover, resist, facing, the states it holds in, the shape and each point. **Cover beside** lays a strip of cover along each long side of the selected object, facing it, and turns a `cover` zone drawn over an object into an `obstacle`; drag a strip's ends for its length and set its **Width** for its depth. **Earlier** and **Later** change its place in the list, which decides a soldier's cover when two zones hold him.
 4. **Test** with **Test**: drag from a shooter to a soldier. The line shows where sight is blocked, and the card says which zone blocks it, the cover the soldier gets and from where, and the share of hits it stops for the **Penetration** set.
 5. **Look at it** standing, fortified or destroyed (the wreck's picture), turned and at another size as the map may draw it, on checks, a dark or a light ground. **Floors** and **Picture** hide the floors and the image.
 6. **Save to mod** writes the profile into `structures.toml`, keeping the file's comments and the rest of its profiles, and adds `structures` to `mod.json`. **Revert** goes back to the profile as saved; **Remove from mod** takes it out of the file. **Undo** and **Redo** are Ctrl+Z and Ctrl+Y.
 
 A profile not saved yet is asked about before you leave the mod. When `structures.toml` changes on disk, the list follows, and an open profile with nothing unsaved is read again.
 
-## Maps: a sketch of each map type
+## Maps: a battle map as the game draws it
 
-**Maps** at the top of the Mod Engine draws each of the mod's [map types](#map-types-map_types) from above, for a seed: the roads, each building's floors in a colour of its kind, the rooftops as dots, the squad's start on the left and the end of the map on the right. It is the plan the game builds from, so a seed gives the same streets in game. A line above says how long the map is and how many trees, rocks, hedges and objects the game scatters where the buildings leave room.
+**Maps** at the top of the Mod Engine builds a whole battle map and shows it as the game draws it. The game's own code builds it, with your mod's map types, `[campaign]` and `[map]` entries and images, and the game's own drawing code draws it: the ground under each screen, its patches and roads, the buildings' floors and roofs, the objects with their shadows, the trees, rocks and the small things on the ground, each image at the size and place the game shows it. It needs the game set in Settings, since it runs the game's own Lua.
 
-- **Map type** picks the type when the mod has more than one.
-- **Seed**, or **New seed** for another, shows what other battles get.
-- **Reload** reads `qm.toml` again after you change it; the zoom goes from 10% to the game's size.
+- **Map** picks what builds it:
+  - one of your mod's [map types](#map-types-map_types);
+  - a sector of the Campaign, by the game's name, with the [steps](#where-in-the-campaign-where) it covers ("Hedgerows (Campaign, steps 5 to 24)"). Every step of a sector builds the same way, so the sector is all there is to pick; it is built as a battle there starts ([How the game makes a Campaign map](#campaign-maps-campaign));
+  - a Classic battle, or one of its advanced trench mode, built as a Classic battle starts: the squad on the left, the first Germans, and the ground the game lays for it;
+  - one of the game's events (Brest, Heart of Germany, Aachen, Christmas around Bastogne, Cologne, Hill 103 in the outskirts of Brest, Moongrave, the Remembrance Day Offensive), each with its own map and ground.
 
-The check's errors and warnings for the type are listed under it, and a warning when buildings don't fit with the seed. A mod with no map types offers the [`map-types`](#starting-from-a-template) template.
+  When your mod's `[campaign]` or `[map]` puts one of your map types in place of the game's map there, the map is built with it, and the line above the map says so.
+- **Seed**, or **New seed** for another, builds another map from the same code. Your map type's roads, buildings and rooftops are the ones a battle with that seed gets; the scatter around them, and the game's own maps, are another draw of what the same code builds, since a battle draws its numbers from the game's own random generator.
+- **Build again** reads your mod's files again after you change them.
+- **Zoom** fits the map's height to the view, or shows it from 10% to the game's size; the wheel or a drag moves along it. **Screens** marks each 1280-pixel screen the game shows, and the battle's end.
+- **Show hidden** draws what a battle keeps hidden until it is spotted: the enemy's soldiers, guns and vehicles, the mines, and the crates not found yet. Off, the map is as a battle starts.
+- **Night**, on a night battle (Moongrave), lays the game's night over each screen, as the game does; off, the map is lit.
+
+A line above the map says how many buildings, roads, trees, rocks, objects and small things it holds, how many enemies, mines or crates are hidden, and how many of its images are your mod's. Under it: what the game's code or QuarterMaster said while it built the map, and for one of your map types, its length and the check's errors and warnings. The battle's conditions are not drawn (a Campaign battle rolls them as it starts), nor the interface or the weather the game draws over the screen.
 
 ## Testing your mod
 
@@ -6288,7 +6479,7 @@ The **Test run** panel follows the game's log while it runs: errors and warnings
 
 ## Releasing
 
-**Release** at the top of the Mod Engine (beside **Files**, **Patch Studio**, **Sprites** and **Maps**) goes through [Building a release](#building-a-release) in four steps:
+**Release** at the top of the Mod Engine (beside **Files**, **Patch Studio**, **Sprites**, **Vehicles**, **Structures** and **Maps**) goes through [Building a release](#building-a-release) in four steps:
 
 1. **Version.** Pick the next fix, feature or major version, or type one newer than the mod's version now.
 2. **Changelog.** One line per change. **Write version and changelog** puts the version in `mod.json` and under `[manifest]` in `qm.toml` (each file otherwise as it was), and the lines under a new `## <version>` at the top of `CHANGELOG.md`, made when the mod has none.
@@ -6476,7 +6667,7 @@ The launcher also has its own editor for mods, the [Mod Engine](#the-mod-engine)
 | `qm faction check <mod_dir> [--json]` | Checks a faction and lists what it changes. |
 | `qm watch [--relaunch]` | Watches your workspace folder and re-checks mods as you save. With `--relaunch`, restarts the game. |
 | `qm pack <mod_dir> [--out <dir>]` | Builds the release `.zip` and prints its checksum entry. |
-| `qm schema [--out <dir>]` | Writes the editor schemas `mod.schema.json`, `qm.schema.json`, `faction.schema.json` and `structures.schema.json` into `schemas` (or `--out`). |
+| `qm schema [--out <dir>]` | Writes the editor schemas `mod.schema.json`, `qm.schema.json`, `faction.schema.json`, `structures.schema.json` and `sounds.schema.json` into `schemas` (or `--out`). |
 | `qm sync-workspace [<dir>]` | Imports every mod in a workspace folder into the launcher's library. |
 | `qm import <path>` | Imports one mod (folder or zip). |
 | `qm launch [--profile <id>] [--vanilla]` | Starts the game with a profile, or without mods. |
@@ -6495,7 +6686,7 @@ Older template names still work and give the template that took them in: `patch`
 The schema files give completion and error checking as you type:
 
 - `mod.json`: add `"$schema": "<path>/mod.schema.json"`.
-- `qm.toml`, `faction.toml` and `structures.toml`: make the first line `#:schema <path>/qm.schema.json` (or `faction.schema.json`, `structures.schema.json`), in editors with a TOML extension that reads schemas, such as Even Better TOML for VS Code.
+- `qm.toml`, `faction.toml`, `structures.toml` and `sounds.toml`: make the first line `#:schema <path>/qm.schema.json` (or `faction.schema.json`, `structures.schema.json`, `sounds.schema.json`), in editors with a TOML extension that reads schemas, such as Even Better TOML for VS Code.
 
 `<path>` is a folder with your own copy (`qm schema --out <folder>` writes one) or the QuarterMaster site, which always has the current ones:
 
@@ -6504,6 +6695,7 @@ https://gamiseus.github.io/schemas/mod.schema.json
 https://gamiseus.github.io/schemas/qm.schema.json
 https://gamiseus.github.io/schemas/faction.schema.json
 https://gamiseus.github.io/schemas/structures.schema.json
+https://gamiseus.github.io/schemas/sounds.schema.json
 ```
 
 ## The `qm` Lua module
