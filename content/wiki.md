@@ -5901,8 +5901,8 @@ All under the game's `Mods/qm/` folder:
 |---|---|
 | `log/latest.log` | This run's log: every mod loaded, every patch applied or missed, and everything the game `print`s. `prev.log` is the run before. |
 | `log/err.log` | Only the errors. |
-| `log/crashes/` | One report per crash, naming the mod and patch whose code was running. |
-| `patch-report.json` | The outcome of every patch, override and anchor, as data. |
+| `log/crashes/` | One report per crash: what the error usually means, the mods it points at and how sure QuarterMaster is, the values on the line that failed, the call stack with the owner of each step, and the last lines of the log. See [Crashes](#crashes). |
+| `patch-report.json` | The outcome of every patch, override and anchor, as data, and the warnings QuarterMaster's Lua code logged while the game ran. |
 | `game-dump/` | Game files as the game loaded them, before patching: normally only the files your mods patch; in debug mode every file the game loads, and all of them after Ctrl+Shift+D. |
 | `dump/` | The same files after patching. When something misbehaves, read your patch in place here. Each patched file has a `.json` beside it listing which patch wrote which lines. |
 | `game-dump-full/` | Everything in the game's archive, after Ctrl+Shift+Alt+D in debug mode. |
@@ -5921,13 +5921,36 @@ All under the game's `Mods/qm/` folder:
 | A setting is always on | Testing `modSettings.x` or `player.option_x` for truth. | Compare with `== 1`, or use `QM.settings`. |
 | A keybind does nothing | `on_trigger` names something not reachable from the global table. | Make the module global, and check the spelling. |
 | The mod doesn't load at all | A missing `requires`, a failed feature gate, or an unreadable `mod.json`. | The log and the launcher say which. |
+| "expected, got nil" in a crash, such as `bad argument #1 to 'draw' (Drawable expected, got nil)` | A name in your data or code points at nothing: misspelt, or never loaded. | The crash report's values show the name. For names in your `qm.toml` data, a `[QM][Check]` line in the log names the key and the nearest name that exists. |
+| `[QM][Check] ... is not a loaded image` in the log | An item pool entry names no image the game has loaded. QuarterMaster leaves it out of the pool, so the game never draws it. | Fix the name; the line suggests the nearest loaded one. |
 | "duplicate key `id` in table `patches.pattern`", and the mod is skipped | One patch has the same key twice: the `[[patches]]` and `[patches.<type>]` lines that start the next patch are usually missing, so its keys fell into the patch above. | Add the two header lines above the line the error names. |
 | A replacement image looks stretched | Its shape (width to height) differs from the original's, and it is fitted to the original's box. | Keep the original's proportions, or set its size under `[sprites]`. |
 | A new image is far too large | With no original to take a size from, it is shown at its pixel size. | Add a `[sprites]` rule: `scale`, `like` or `size`. |
 
 ## Crashes
 
-When Lua code crashes, QuarterMaster works out which mod's patch wrote the line that failed and saves a report. The launcher's crash list shows the report and offers to turn that mod off. Reports are most useful when your patches have ids and your code is in modules, where error messages carry your own file name and line number.
+When Lua code crashes, QuarterMaster reads the game's state at the moment it failed and saves a report in `Mods/qm/log/crashes/`. That includes a crash while the game starts, such as a module that does not compile or fails as it is required, and a crash in a faction's `hooks.lua`; the report places it at the line that failed in your file and quotes it. The game's crash screen gets a short summary under "QuarterMaster Crash Attribution": what the error usually means, the likely cause and how sure that is, the values on the failing line, and the report's file name. Reports and the screen are always in English, so a player anywhere can send one to a mod author.
+
+The line that failed is often only where bad content showed up. A misspelt name in a mod's data can crash the game's own drawing code, far from the mod that gave it. So the report looks further than that line:
+
+| Finding | Means |
+|---|---|
+| A patch wrote the failing line | That patch's code failed. |
+| A mod's code was running | A mod's module, or a line a mod's patch wrote, is on the call stack: at the failing line (high confidence) or further up (medium). |
+| A value came from a mod | A value on the failing line is in a mod's `qm.toml` or `faction.toml` data, or a mod's code handed it to a `QM` function such as `QM.Pools.edit`. A name that the line looked up and found missing is high confidence. |
+| QuarterMaster's own code failed | The report names the file and line in QuarterMaster, and the mod whose code called it. With no mod named, it is a QuarterMaster bug: please report it. |
+| A warning shortly before | The log named a loaded mod in a warning just before the crash (low confidence). |
+
+A report with no finding says so plainly rather than blaming the last patch on the file. It also lists what each mod gave the game besides patches (Lua modules, data tables, a `faction.toml`, files in `assets/`), since none of that shows on any line of a game file.
+
+The launcher's crash list shows each report's findings, and its Details hold the values, the call stack with the owner of each step and the log lines before the crash. It offers to turn the suspected mod off when a patch on the line or a high or medium finding names it. **Find the cause** on the Health card tests the crash's suspect, the mods its findings name, fixes changed since the last run without problems and the patches of the file that crashed, leaving out half of what is left on each test run. When all of those are ruled out, it goes on to every mod in the profile.
+
+Reports are most useful when your patches have ids and your code is in modules, where error messages carry your own file name and line number.
+
+Not every problem crashes. The Health card's "Last run" also lists:
+
+- problems in the mods' files found as the game loaded them, first a `faction.toml` left out because of errors (the game then runs without that faction);
+- the warnings QuarterMaster logged while the game ran, counted by mod: a `QM.Events` handler that failed, a `hooks.lua` that does not compile, a name a faction or `[pools]` gives that the game doesn't have. [`QM.Log`](#qmlog-and-qmcheck) adds your own.
 
 ---
 
@@ -6533,6 +6556,23 @@ local kx, ky = QM.Sprites.scaleOf(badge)
 love.graphics.draw(badge, 0, 0, 0, 1 / kx, 1 / ky)          -- 400x400 pixels
 ```
 
+### `QM.Log` and `QM.Check`
+
+`QM.Log` writes a warning to the log and keeps it for the launcher, which lists the last run's warnings by mod on the Health card. `QM.Check` checks names your mod gives once the game has loaded.
+
+```lua
+QM.Log.warn("ExampleMod", "no spawn point on this map, using the edge")
+QM.Check.ref("image", "example_badge", "example_mod", "[example.badge]")
+```
+
+| Function | Does |
+|---|---|
+| `QM.Log.warn(area, text[, mod_id])`, `QM.Log.error(...)` | Writes `[QM][area] text` to the log and keeps it, with the mod it is about: `mod_id`, else the mod whose code called. The launcher keeps the first 300 of a run and counts the rest. |
+| `QM.Check.ref(kind, name[, mod_id[, where]])` | Checks after `love.load` (at once, when called later) that `name` names something the game has: `kind` is `"image"` for a loaded image, `"global"` for any value. A missing name is a `[QM][Check]` warning with the nearest name that exists and `where`, your label for it. |
+| `QM.Check.bad[name]` | `true` for a name the check found missing. |
+
+QuarterMaster checks the entries of item pools this way, whether they come from `[pools]` or `QM.Pools.edit`, and leaves a missing one out of the pool, so the game never draws it.
+
 ## The launcher
 
 What the launcher shows on a mod's page:
@@ -6551,7 +6591,7 @@ On the Patches tab, a file's changes scroll sideways for long lines (**Wrap** wr
 
 A mod states its version in `mod.json` or in the `[manifest]` of its `qm.toml`. One with neither (a folder of `assets/`, or only a `faction.toml`) is installed as `0.0.0`, and the launcher says so; any version the author gives it later counts as newer.
 
-The Diagnostics screen has the crash list, the live log, and a health report. Two switches under **Settings > Launch** matter to mod authors, in every profile: **Debug mode** starts the game in [debug mode](#debug-mode), and **Developer commands** unlocks the game's own [developer commands](#developer-commands).
+The Diagnostics screen has the crash list (see [Crashes](#crashes)), the live log, and a health report. Two switches under **Settings > Launch** matter to mod authors, in every profile: **Debug mode** starts the game in [debug mode](#debug-mode), and **Developer commands** unlocks the game's own [developer commands](#developer-commands).
 
 ### Game window settings
 
