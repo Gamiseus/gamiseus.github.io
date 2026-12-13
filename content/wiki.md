@@ -179,7 +179,7 @@ A mod that uses newer QuarterMaster features says so in `mod.json`. A QuarterMas
 }
 ```
 
-`min_qm` is a version (`"1.8.0"` means that version or newer) or a range (`">=1.8 <2"`); a value that is not a version also skips the mod. `qm_features` lists features by name. List the ones the mod uses, and only those: `qm lint` warns when a file uses a feature its `mod.json` doesn't list, so you can add names as the checks ask for them instead of reading the whole table. The gates cover a whole mod; a single patch or entry can't be gated.
+`min_qm` is a version (`"1.8.0"` means that version or newer) or a range (`">=1.8 <2"`); a value that is not a version also skips the mod. `qm_features` lists features by name: the ones the mod uses, and only those. You don't have to write the list yourself: the [Mod Engine](#the-mod-engine) adds a name to it each time it checks the mod and finds the name missing, and so does `qm lint <mod> --fix`. Without `--fix`, `qm lint` names the missing ones in a single warning. The gates cover a whole mod; a single patch or entry can't be gated.
 
 For `faction.toml` this matters most: an older QuarterMaster can't read a table it doesn't know and leaves the whole faction out. `ordnance`, `ordnance_tables`, `skills`, `weapon_kinds`, `placed_objects`, `map_variants`, `objectives`, `wave_tables`, `guided_ordnance`, `loiter_ordnance` and `aircraft_ordnance` also tell QuarterMaster to add the hooks in the game's code that those features work through; a faction gets them from the keys it sets. Patch-level `requires` has no feature name; if your mod depends on it being checked, set `min_qm`.
 
@@ -3586,6 +3586,7 @@ end
 |---|---|
 | `QM.Structures.define(key, profile, owner)` | A profile as `structures.toml` takes it (the zones a list, the shapes as tables), or `nil` to take one away. `owner` is the mod's id. |
 | `QM.Structures.profile(key)` | The profile in force for a key, or `nil`. |
+| `QM.Structures.keys(owner)` | The keys of the profiles in force, sorted; with `owner` (a mod's id), only that mod's, its `structures.toml` included. With `profile` and `define`, a mod can take its own profiles away (an option to play without them) and put them back. Needs QuarterMaster 2.4.1 (`min_qm`). |
 | `QM.Structures.zones(filter)` | The zones on the map now, in the world's coordinates. A filter picks: `key`, `blocks = "sight"` or `"move"`, `cover = true`, `near = { x, y, radius }`. |
 | `QM.Structures.crosses(x1, y1, x2, y2, what)` | The first zone on the line that blocks `"sight"` or `"move"`, and the x and y where the line meets it; `nil` when clear. Zones holding either end don't count. |
 | `QM.Structures.at(x, y)` | The zones holding a point. |
@@ -6361,7 +6362,7 @@ A short pause in typing checks the open file:
 | Other TOML and JSON | Syntax only. |
 | Lua | Compiled with the game's own Lua, so a syntax error shows with its line. This needs the game folder set; without it the problems list says Lua was not checked. |
 
-Saving also runs the full check of the mod, the one `qm lint` runs: every file, and whether each patch finds its place in the game's code. A patch that finds none is listed on its line in `qm.toml`, the summary under the problems says how many patches found their place, and the mod's row in the workspace list shows the result. **Check mod** runs it without saving. Click a problem to open its file at its line.
+Saving also runs the full check of the mod, the one `qm lint` runs: every file, and whether each patch finds its place in the game's code. A patch that finds none is listed on its line in `qm.toml`, the summary under the problems says how many patches found their place, and the mod's row in the workspace list shows the result. **Check mod** runs it without saving. Click a problem to open its file at its line. A [feature name](#feature-gates-min_qm-and-qm_features) the mod uses and doesn't list is added to `mod.json`'s `qm_features`, and the check says which.
 
 ## Files changed elsewhere
 
@@ -6661,7 +6662,7 @@ The launcher also has its own editor for mods, the [Mod Engine](#the-mod-engine)
 | Command | Does |
 |---|---|
 | `qm new <id> "<name>" [--template <t>]` | Creates a new mod folder from a template (below). |
-| `qm lint <mod_dir>` | Checks `mod.json`, runs every patch against the game's files to find patterns that don't match, checks a `faction.toml`, warns about features used without their name in `qm_features`, and lists what the code can do. Run it before every release. |
+| `qm lint <mod_dir> [--fix]` | Checks `mod.json`, runs every patch against the game's files to find patterns that don't match, checks a `faction.toml`, names the features used without their name in `qm_features` (`--fix` adds them), and lists what the code can do. Run it before every release. |
 | `qm validate [--mod-dir <dir>] [--json]` | Runs all enabled mods together offline and reports conflicts between them. |
 | `qm test-patches [--target <file.lua>] [--mod-dir <dir>]` | Lists, for each game file, the patches that ran on it in order, with their result and the lines they wrote. |
 | `qm faction check <mod_dir> [--json]` | Checks a faction and lists what it changes. |
