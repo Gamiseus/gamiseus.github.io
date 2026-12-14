@@ -6199,7 +6199,7 @@ image = "preview.png"
 |---|---|
 | `repository` | Your repository's exact `owner/name` (letter case doesn't matter). Required. It keeps forks and copies from being listed by accident: a fork is listed only once its own `[publish]` table names the fork. |
 | `asset` | The release file to install. Without it, the first `.zip` or `.qmpack` in the release. |
-| `summary` | One line of at most 140 characters for the list. Without it, the first line of the mod's description. |
+| `summary` | One line of at most 200 characters for the list. Without it, the first line of the mod's description, shortened at a word with "…" when it is longer. |
 | `image` | A picture for the mod's card: a `.png`, `.jpg`, `.webp` or `.gif` in the mod's folder (a subfolder is fine: `"art/preview.png"`), at most 1 MB, cropped to 16:9 on the card. Without it, the card shows the first letter of the mod's name. |
 | `channel` | Only `"stable"` for now. |
 

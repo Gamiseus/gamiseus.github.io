@@ -35,9 +35,9 @@ concurrency:
 env:
   # Keep these four the same as in build.yml.
   BUILDER_REPO: Gamiseus/QuarterMaster
-  BUILDER_TAG: qm-site-builder-v1.2.4
+  BUILDER_TAG: qm-site-builder-v1.2.5
   BUILDER_ASSET: qm-site-builder.exe
-  BUILDER_SHA256: dc7985f6523c0967fc587295472c25ece465e1a25476fe4d1b14cb78cb08f85c
+  BUILDER_SHA256: 6bb2d5ef1c6e67fa4f2229413efbff63164d8721cf8cdfd7af46fa99a2f1e07e
 
 jobs:
   review:
