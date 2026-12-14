@@ -2,6 +2,10 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.5
+
+- a mod's summary in the list and on its page may be up to 200 characters; one taken from the mod's description ends at a whole word with "…" instead of stopping mid-word
+
 ## 1.2.4
 
 - on wide screens the wiki's text sits in the middle of the page, with the sidebar to its left
