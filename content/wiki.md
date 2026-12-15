@@ -3066,7 +3066,7 @@ Each `buildings` entry is one kind of building (or a few, mixed), laid out in a 
 | `count` | How many: 1 unless set. |
 | `layout` | `scatter` (the default): anywhere in the stretch, `gap` apart all round. `rows`: side by side along rows at the `rows` heights, `gap` apart and up to 40 more. `blocks`: city blocks in columns, one under another at the `rows` heights, with a street between each column and the next. |
 | `from`, `to` | The stretch of the map the entry is laid out in: from 700 to 300 short of the end unless set. |
-| `gap` | Room kept between buildings: 60 unless set. Roads keep at most 60 clear, so a wide gap still lets buildings stand beside a road. |
+| `gap` | Room kept between buildings: 60 unless set. Roads keep at most 60 clear, so a wide gap still lets buildings stand beside a road. In `blocks` it is the room between columns of a section, and other buildings are kept at most 10 clear: `gap = 0` with `rows` one building's length apart puts them wall to wall, as one large building made of several. |
 | `rows` | The height of each row (the map is 720 high): 180 and 540 for `rows`, and for `blocks` as many rows as fit, in the middle. |
 | `street` | `blocks`: the road between the columns, `cobble` (the default), `dirt` or `none`. |
 | `street_width` | `blocks`: the room between the columns, 160 unless set (80 with no street); at least 120 with a street. |
@@ -6149,8 +6149,9 @@ The part after `#` is the file name attached to your GitHub release. `"Nexus:123
 
 What the launcher does with them, for players:
 
-- It checks at startup and every 6 hours while open (Settings > Updates turns this off; **Check now** checks at once). Listed mods are checked through the site's mod list, others through the latest release of the repository in their update key.
+- It checks at startup and every 6 hours while open (Settings > Updates turns this off; **Check now** checks at once). Listed mods are checked through the site's mod list, others through the latest release of the repository in their update key. A listed mod's repository is asked for its latest release too, so a release out before the site's mod list names it is offered at once: with each mod's version from the release's `qm-release-index.json` (a release of several mods), or, for a repository of one mod, from a tag that is a version (`v1.2.0`).
 - An update is offered in a note and on the Mods screen (the **Updates** filter and **Update all**). With **Install mod updates automatically** on, it installs while the game is closed; a mod's Overview can set this for that mod alone.
+- Browse shows the version each install gives, and asks first when it is older than the version you have, since installing it would put the older one in its place.
 - By default the new version takes the old one's place in every profile. With **Keep the old version when a mod updates** on, both stay installed: the profile in use moves to the new version and the other profiles stay on the old.
 - A mod in the workspace mods folder is never updated this way; it updates from its folder.
 
@@ -6158,7 +6159,7 @@ QuarterMaster updates itself the same way: Settings > Updates shows the installe
 
 ## Listing a mod in the launcher's Browse tab
 
-Published mods appear on the QuarterMaster site and in the launcher's **Mods > Browse** tab, where players install them with one click and get updates automatically. The site checks for new releases every 15 minutes; GitHub sometimes delays a check, so allow an hour or two. A mod needs three things to be listed.
+Published mods appear on the QuarterMaster site and in the launcher's **Mods > Browse** tab, where players install them with one click and get updates automatically. The site checks for new releases every 15 minutes; GitHub sometimes delays a check, so allow an hour or two. Players who have the mod are offered a new release sooner: their launcher asks the repository for its latest release when it checks for updates. A mod needs three things to be listed.
 
 Template: [`publish-ready`](#starting-from-a-template).
 
@@ -6207,7 +6208,7 @@ The index looks for `qm.toml` files up to three folders deep, so `qm.toml` at th
 
 ### 3. Publish a release
 
-Create a GitHub release and attach the mod archive: a `.zip` holding the mod folder with its `mod.json` (what `qm pack` builds), or a `.qmpack` exported from the launcher, which can hold several mods.
+Create a GitHub release and attach the mod archive: a `.zip` holding the mod folder with its `mod.json` (what `qm pack` builds), or a `.qmpack` exported from the launcher with **Put every mod's files in the modpack** turned on, which can hold several mods. Without that box, a modpack names the mods Browse already lists instead of holding their files.
 
 Only the **latest** release is listed. The index checks that the archive holds a `mod.json` with the same id as the folder that published it, and records the archive's SHA-256. The launcher refuses a download whose hash doesn't match, so never replace a release's files after publishing; make a new release instead.
 
@@ -6781,6 +6782,15 @@ What the launcher shows on a mod's page:
 On the Patches tab, a file's changes scroll sideways for long lines (**Wrap** wraps them). **Assets** lists every sound, image and font a mod or faction replaces, and **View** on a file shows the game's version and each mod's side by side: images shown, sounds played, text as text. Conflicts that belong to no line (a module that replaces a whole game file, two mods setting one `[vars]` name) are listed above the files, each with **View** for the game file it names and **Dismiss**. A dismissed conflict stays under "Dismissed" for that profile and stops counting until **Show again**. Errors can't be dismissed.
 
 **Versions.** With more than one version of a mod installed, its version in the mod list is a picker: each profile chooses its version, the newest until you pick another. Installing a version of a mod that is already there asks: **Upgrade** puts it in place of the installed one (a version another profile uses stays), **Install alongside** keeps the installed versions too. An update from the Mods screen works like Upgrade. The Overview tab lists the versions, each removable there; a profile set to a removed version goes back to the newest.
+
+**Sharing a profile.** **Manage profiles** shares a profile two ways:
+
+- **Copy share code** copies a code starting `QM2-`: the profile's mods and their versions, the load order and the mod options. **Import share code** in the profile menu shows each mod as installed, to download or missing, then downloads the missing ones from Browse, checked against the published files, and makes the profile, set to those versions. A code can't bring a mod that isn't in Browse; the launcher names those when it copies the code.
+- **Export as modpack...** saves a `.qmpack` file. Mods in Browse are named by their release and downloaded when the modpack is imported; the files of every other mod go in the file. **Put every mod's files in the modpack** puts them all in, for a modpack you attach to a release or for players without the internet. **Import modpack...** in the profile menu, or dropping the file on the launcher, imports it the same way as a code. A modpack holds at most 512 MB of mods.
+
+A launcher older than the one that made a code or modpack refuses it: update QuarterMaster first. A mod version that can no longer be downloaded is replaced by the one Browse lists now, and the import says so. A mod that needs a newer QuarterMaster (its `min_qm` or `qm_features`) is named before the import, when it is installed or in the modpack.
+
+A share code also travels as a link, `qm://import-profile?code=QM2-...`, and a `.qmpack` file can be opened from Windows. Either opens the same import in the launcher, the one already running if there is one; nothing is made until you press **Import**. The installer registers both. With the zip download, run `qm register-protocols` once in the launcher's folder.
 
 A mod states its version in `mod.json` or in the `[manifest]` of its `qm.toml`. One with neither (a folder of `assets/`, or only a `faction.toml`) is installed as `0.0.0`, and the launcher says so; any version the author gives it later counts as newer.
 
