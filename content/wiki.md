@@ -2,7 +2,7 @@
 
 Everything a mod author can use in QuarterMaster (QM) for *Mud and Blood* v0.5.3b, from swapping a sound to patching the game's code and publishing the mod.
 
-The pages are grouped by what they change. **Getting started** covers what every mod has and how the data tables work. Five groups follow, one for each part of the game: soldiers and the commander, weapons and fire support, vehicles, battles and the Campaign, and the battle map. Their pages need no code, only a few lines of TOML, and each ends with the `QM` module that does the same from Lua; the few tables there that only a faction takes say so. After them come faction mods, code and Lua, working with other mods, testing and publishing, and reference pages to look things up in.
+The pages are grouped by what they change. **Getting started** covers what every mod has, how the data tables work, and the game's modes. Five groups follow, one for each part of the game: soldiers and the commander, weapons and fire support, vehicles, battles and the Campaign, and the battle map. Their pages need no code, only a few lines of TOML, and each ends with the `QM` module that does the same from Lua; the few tables there that only a faction takes say so. After them come faction mods, code and Lua, working with other mods, testing and publishing, and reference pages to look things up in.
 
 The examples share one made-up mod, **Example Mod** (`example_mod`).
 
@@ -12,6 +12,7 @@ The examples share one made-up mod, **Example Mod** (`example_mod`).
 |---|---|---|
 | Replace sounds, music, sprites or fonts | Files in a folder. No code. | [What a mod is](#what-a-mod-is), [Replacing art and sound](#replacing-art-and-sound-assets) |
 | Learn how the data tables work, or keep something to part of the Campaign | A few lines of TOML. No code. | [Game data](#game-data-qmtoml) |
+| Change one game mode only (the Campaign, Classic, advanced trench mode, rush, a special event), or check which mode a table reaches | A key on some tables, or a few lines of Lua. | [Game modes](#game-modes) |
 | Change soldiers' buffs, perks, classes and skills or the commander's abilities, or give soldiers a battery, stamina or ammunition to spend | A few lines of TOML. No code. | [Buffs and perks](#buffs-and-perks), [Classes and skills](#classes-and-skills), [Commander abilities](#commander-abilities), [Resources](#resources) |
 | Change how weapons behave, what the dead and the supply crates leave, or add grenades, mortars, artillery, air strikes, drones or aircraft | A few lines of TOML. No code. | [Weapon behaviour](#weapon-behaviour), [Loot and weapon pools](#loot-and-weapon-pools), [Ordnance](#ordnance), [Fire support](#fire-support), [Guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft) |
 | Change how vehicles fight, or give them turrets, images, guns and wrecks of their own | A few lines of TOML. No code. | [Vehicle numbers](#vehicle-numbers), [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns), [Vehicle wrecks and debris](#vehicle-wrecks-and-debris) |
@@ -273,6 +274,8 @@ Each page names the feature its keys need. The full list, oldest first:
 
 The simplest kind of mod is nothing but an `assets/` folder: no code and no patch file. QuarterMaster loads its files over the game's own.
 
+**Modes.** Every [game mode](#game-modes): a replaced file stands in for the game's everywhere the game loads it.
+
 ```
 ExampleSounds/
   assets/
@@ -423,7 +426,7 @@ Much of what the game shows is not a text variable but text written into its cod
 
 QuarterMaster makes the replacements as the game draws text (`love.graphics.print` and `printf`, and a font's width and wrap, so centred and wrapped text still fits). They reach every text on screen but never change what the code does: a name the game compares stays as it is in the code. A key is plain text, matched with its letter case; longer keys are replaced first. A short key replaced inside every text gets a warning from `qm lint`: use `whole` for it.
 
-A faction has the same `[strings]` table, applied while it is active. From Lua: `QM.Strings.set(from, to, { whole = true })`, `QM.Strings.remove(from)` and `QM.Strings.apply(text)`, which gives a text with the replacements made. Needs `strings` in `qm_features`.
+A faction has the same `[strings]` table, applied while it is active. From Lua: `QM.Strings.set(from, to, { whole = true })`, `QM.Strings.remove(from)` and `QM.Strings.apply(text)`, which gives a text with the replacements made. `QM.Strings.setYears(year, late_year)` puts a fallen soldier's years and the memorial's in another war: `year` stands for the game's 1944 and `late_year` (or `year` again) for its 1945, and `QM.Strings.setYears(nil)` gives the game's back. It changes a text ending in a birth year and 1944 or 1945; other dates stay. Needs `strings` in `qm_features`.
 
 Template: [`replace-text`](#starting-from-a-template).
 
@@ -538,6 +541,8 @@ The tables sit in the same `qm.toml` as [patches](#changing-game-code-qmtoml), n
 
 A faction's `faction.toml` takes the same tables, and they then apply while the faction is active. [Game data in a faction](#game-data-in-a-faction) says what differs there. Lua reaches the same data through the `QM` module at the end of each page; [Adding your own Lua files](#adding-your-own-lua-files) says how a mod's Lua is loaded.
 
+Which [game modes](#game-modes) each table reaches is in the table on that page: most hold in every battle, and some only in the Campaign or only in Classic.
+
 ## Where in the Campaign: `where`
 
 A Campaign goes through the game's sectors one battle at a time. A `where` block keeps something to part of it, by the Campaign's step (1 for the beach, one more for each battle won, and two for a battle won at the first try) or by the sector that step is in. [Battle conditions](#battle-conditions-conditions) and [Campaign maps](#campaign-maps-campaign) take it:
@@ -591,11 +596,159 @@ Template: [`ordnance-tables`](#starting-from-a-template).
 
 ---
 
+# Game modes
+
+*Mud and Blood* has two games in one: the Campaign, a war fought sector by sector with a squad that carries over, and Classic, one long battle against waves. Classic has several start modes, a rush mode, an advanced trench mode and special events. This page says how code tells them apart, which of QuarterMaster's tables and modules reach each one, and how to keep a change to one mode.
+
+## The modes
+
+| Mode | How a player starts it | `player.gameType` | `player.mnb2SubGame` |
+|---|---|---|---|
+| The Campaign | A new or loaded Campaign. Training or war difficulty, maps in order or shuffled, and a choice of how the beach landing goes. | `0` | not used |
+| Classic | Classic's usual start: four soldiers, waves about every minute, tactical points (TP) to spend on the bottom bar. | `1` | `0` |
+| Random squad | A Classic start mode. | `1` | `2` |
+| Build your own squad | A Classic start mode: 20 TP and no soldiers. | `1` | `3` |
+| Commandos | A Classic start mode: six commandos, TP starting at -10. | `1` | `4` |
+| Last game's TP | A Classic start mode: the TP left from the last game. | `1` | `5` |
+| Last stand | A Classic start mode: 50 TP and 10 more for each rank above Division Commander, with no TP limit. | `1` | `6` |
+| Para challenge | Classic with paratroopers only, costing a para challenge credit until the player has earned his wings; no vehicles or upgrades to buy. | `1` | `7` |
+| Advanced trench mode | Classic's trench mode: no waves, five trenches across the field, ability cards, a German commander with TP of his own, and its own end screen. | `1` | `8` |
+| Rush | Classic with faster waves (`player.mnb2Hardcore` is `1`). | `1` | `9` |
+| Special event | The event the date gives, on its own map: Halloween (5 October to 5 November), Christmas (12 December to 12 January), Remembrance Day (11 to 13 November), and through the rest of the year Brest, Heart of Germany, Aachen and Cologne in turn. | `1` | `99` |
+
+Most of Classic's start modes unlock with Classic's commander rank, `player.mnb2Rank`: rush at 2, random squad at 4, build your own squad at 5, commandos at 6, last game's TP at 7 and last stand at 8. The usual start and advanced trench mode are open from the first game, and the para challenge goes by its credits.
+
+## Telling the modes apart
+
+Code reads the mode from the `player` table whenever a battle is on. This function gives each mode a name:
+
+```lua
+-- "campaign", "classic", "trench", "rush" or "event" (with the event's name).
+function ExampleMod.mode()
+  if player.gameType == 0 then return "campaign" end
+  local sub = player.mnb2SubGame
+  if sub == 8 then return "trench" end
+  if sub == 99 then return "event", specialEvent end  -- and which event
+  if sub == 9 then return "rush" end
+  return "classic"                       -- Classic's other start modes: 0, 2 to 7
+end
+```
+
+- `player.gameType` is `0` for the Campaign and `1` for Classic and every mode started from it.
+- `player.mnb2SubGame` says which Classic mode runs. Read it only while `gameType` is `1`.
+- `specialEvent` is a global, not a `player` field: the event the date gives, `"Halloween"`, `"Xmas"`, `"Remembrance"`, `"Brest"`, `"HoG"` (Heart of Germany), `"Aachen"` or `"Cologne"`. It is set on every day, so check `mnb2SubGame == 99` before reading it as the battle's event.
+- In the Campaign, [`where`](#where-in-the-campaign-where) and [`QM.Where`](#where-in-the-campaign-where) say which sector and battle it is.
+
+[Game reference](#game-reference) lists the other mode fields: waves, kills, misses and Classic's rank.
+
+## What reaches which mode
+
+QuarterMaster's tables and modules work through the game's own functions, so each one reaches the modes where the game calls those functions. "Every mode" means the Campaign, Classic and its start modes, rush, advanced trench mode and the special events.
+
+| Page | Campaign | Classic, its start modes and rush | Advanced trench mode | Special events |
+|---|---|---|---|---|
+| [Replacing art and sound](#replacing-art-and-sound-assets), `[sounds]`, `[strings]` | yes | yes | yes | yes |
+| [Buffs](#buffs-and-perks) | yes | yes | yes | yes |
+| [Perks](#perks-perks) | yes | no: Classic's promotions raise a soldier's skill and give no perks | no | no |
+| [Classes and skills](#classes-and-skills) | yes | no: Classic has no class skills | no | no |
+| [Commander abilities](#commander-abilities) | yes: offered on the career panel | no: Classic's bottom bar has its own calls | no | no |
+| [Resources](#resources) | yes | yes, except the bars in the squad's row of faces, which Classic does not draw | yes, the same | yes, the same |
+| [Weapon behaviour](#weapon-behaviour) | yes | yes | yes | yes |
+| [Loot and weapon pools](#loot-and-weapon-pools) | yes | yes | the item lists, and `getRandomSMG`; its soldiers' rifles, LMGs and carbines come from lists the pools don't reach | yes |
+| [Ordnance](#ordnance), [fire support](#fire-support), [guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft) | yes | yes | yes | yes |
+| [Vehicles](#vehicle-numbers): numbers, turrets, overlays, wrecks, riders | yes | yes | yes; Axis riders that `dismounts` puts in make for the nearest trench | yes |
+| [`[[waves]]`](#the-enemys-waves-waves) | entries with `where`, or with neither `where` nor `wave` | entries with `wave`, or with neither | no: trench mode sends no waves | entries with `wave`, or with neither |
+| [Battle conditions](#battle-conditions) | yes: drawn before each battle | no | no | no |
+| [Objectives](#objectives) | yes | from Lua only (`QM.Objectives.begin`), as a task with its events; its experience reward is the Campaign's | from Lua only, the same | from Lua only, the same |
+| [Campaign maps](#campaign-maps-campaign) | yes | no | no | no |
+| [Map types](#map-types) | through a `[campaign]` entry that names one | yes, by `[map] types` | yes, under the five trenches | no: each event has its own map |
+| [Map objects](#map-objects) (`[map] place`, variants), [structures](#structures) | yes | yes | yes | yes |
+| [Civilians](#civilians) | yes, and entries with `where` | yes, entries without `where` | yes, entries without `where` | yes, entries without `where` |
+| [Faction mods](#faction-mods-factiontoml) | yes | yes: the squad, reinforcements and waves | yes | yes |
+| [`QM.Events`](#game-events-qmevents) | yes | yes; `wave_start` for each wave | yes; `battle_won` says `"held"`, `battle_lost` says `"overrun"` | yes |
+| [`QM.Debrief`](#lines-after-a-battle-qmdebrief) | yes: after a battle won, and after the squad is lost or retreats | no: Classic's end screen is another | no: trench mode's end screen is another | no |
+| [`QM.Save`](#mod-data-in-the-save-qmsave) | yes, in the Campaign's save (`saveMNB3.lua`) | yes, in Classic's own save (`saveMNB2.lua`): what the Campaign's save holds is not there | yes, Classic's save | yes, Classic's save |
+| [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml) | yes | yes | yes | yes |
+
+## Changing one mode only
+
+Two tables have a key per mode: [`[[waves]]`](#the-enemys-waves-waves) and [civilians](#civilians). An entry with `wave` and no `where` is Classic's only, and one with `where` and no `wave` is the Campaign's only:
+
+```toml
+# Classic only: SS from wave 10 (an entry with wave and no where is Classic's).
+[[waves]]
+wave = [10, 999]
+units = [{ unit = "ss", count = [2, 3] }]
+
+# The Campaign only: two snipers in every Hurtgen Forest battle.
+[[waves]]
+where = { sectors = ["hurtgen_forest"] }
+units = [{ unit = "base", count = 2, class = "sniper" }]
+```
+
+Other tables have no mode key: a `[[buffs]]` entry, a `[pools]` edit or a `[vehicles]` change holds in every mode. To keep one of those to one mode, make the change from Lua as a battle starts, and undo it as the battle ends. Here the M1 Carbine is quiet in advanced trench mode only:
+
+```lua
+-- The M1 Carbine is quiet in advanced trench mode, and itself again after the battle.
+QM.Events.on("battle_start", function()
+  if ExampleMod.mode() == "trench" then
+    QM.Weapons.set("m1Carbine", { suppressed = true })
+  end
+end, "example_mod")
+
+QM.Events.on("battle_end", function()
+  QM.Weapons.clear("m1Carbine")
+end, "example_mod")
+```
+
+`battle_start` comes once a battle is on and its mode is set, so the check sees the right mode. `QM.Weapons.clear` gives the tag back to the game's own behaviour, not to what another mod set, so use it for a weapon only your mod changes. Other modules undo the same way, such as `QM.Pools.clear` and `QM.Buffs.class` with `nil`. The mod lists `weapon_kinds` and `weapon_traits` in `qm_features`, as for any [weapon behaviour](#weapon-behaviour-qmweapons) set from Lua.
+
+To change what a game function does in one mode, [wrap it](#wrapping-a-game-function) and call the original as it was in every other mode. `giveTp` is the function Classic gives tactical points through; here each point counts twice in the commandos start mode:
+
+```lua
+-- In the commandos start mode (sub-game 4), each tactical point the game gives counts twice.
+local give_tp = giveTp
+function giveTp(nbr, ...)
+  if player.gameType == 1 and player.mnb2SubGame == 4 then
+    nbr = nbr * 2
+  end
+  return give_tp(nbr, ...)              -- always call the original
+end
+```
+
+Classic's own functions are in `includes/mnb2.lua`, and advanced trench mode's in `includes/trench.lua` ([Game reference](#game-reference)).
+
+## What can't be kept to one mode
+
+- Perks, class skills, commander abilities and battle conditions belong to the Campaign. Nothing in QuarterMaster brings them to Classic.
+- `QM.Debrief` lines show only on the Campaign's screens after a battle. Classic's and advanced trench mode's end screens show none.
+- Map types don't reach the special events, and Campaign maps reach only the Campaign.
+- A table without a `where` or `wave` key can't be told which mode it is for. Use Lua, as above.
+
+Template: [`game-modes`](#starting-from-a-template).
+
+---
+
 <!-- group: Soldiers and the commander -->
 
 # Buffs and perks
 
 Buffs hold a soldier's combat modifiers for a time; perks are what a promoted soldier draws. Both take entries of a mod's own and changes to the game's: `[buffs]` and `[perks]` in `qm.toml`, and `QM.Buffs` and `QM.Perks` from Lua.
+
+**What they reach:**
+- Any soldier's combat numbers, on either side: the game's (`damage_resist = 10`, `move_bonus = 15`) and [QuarterMaster's own](#quartermasters-buff-numbers) (`plates`, `morale_resist` and the rest).
+- A soldier for a time, when something gives the buff: a [perk](#perks-perks), a [class skill](#skills-skills) (`buff`), a [commander ability](#commander-abilities-abilities), a [battle condition](#battle-conditions-conditions), a [weapon's behaviour](#weapon-behaviour-weapon_kinds), or Lua (`QM.Buffs.give`).
+- Every soldier who matches, for as long as he matches: a class, a unit, a rank or a side ([`held_by`](#auras-unit-and-rank-buffs), `held_by = { classes = ["medic"] }`).
+- The soldiers around a holder, or around a vehicle ([`aura`](#auras-unit-and-rank-buffs), `aura = { radius = 200 }`).
+- What a promoted soldier draws: perks of your own, and the game's 21 perks changed or left out ([`[perks]`](#perks-perks)).
+
+**What they don't reach:**
+- A vehicle's own numbers: a vehicle wears no buffs, and only gives an aura. Use [`[vehicles]`](#vehicle-numbers-vehicles).
+- A weapon's own numbers (damage, range, rate of fire): use a faction's [`[[weapons]]`](#weapons-weapons) or [weapon behaviour](#weapon-behaviour).
+- Civilians: use [`[[civilians]]`](#civilians-civilians).
+- `extinguish_bonus`: the game keeps it, and nothing reads it.
+
+**Modes.** Buffs hold in every [game mode](#game-modes). Perks are drawn only at a promotion in the Campaign: in Classic and its modes a promotion raises a soldier's skill and gives no perk.
 
 ## Buffs: `[buffs]`
 
@@ -743,6 +896,7 @@ QM.Skills.add({ class = "medic", name = "Second wind", description = "allies nea
 | `QM.Buffs.give(soldier, name, { time = n })` | Gives a buff (the game's names work too), with another time if set. False for a name with no buff. |
 | `QM.Buffs.remove(soldier, name)`, `QM.Buffs.has(soldier, name)` | Takes it off; whether he has it. |
 | `QM.Buffs.near(soldier, name, radius, who)` | Gives it once to every soldier within `radius` of him: `"allies"` (his side, him too), `"squad"` (the player's soldiers), `"enemies"` or `"all"`. Returns how many got it. For a buff that stays while they are near, give it an [`aura`](#auras-unit-and-rank-buffs). |
+| `QM.Buffs.in_front(soldier, other)` | Whether `other` stands in the front third of the way the soldier faces (120 degrees), for a buff that only works one way. |
 | `QM.Buffs.class(class, name, side)` | A buff every soldier of a class holds (on `side` only, when given); `nil` takes it away. |
 | `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#quartermasters-buff-numbers). |
 | `QM.Buffs.total(soldier, number)` | His buffs' number added up, such as `"damage_resist"` or `"plates"`. |
@@ -838,6 +992,18 @@ A perk gained is sent as the `perk_gained` [event](#game-events-qmevents). Needs
 # Classes and skills
 
 The Allied side's classes and the skills shown above a soldier's portrait: `[classes]` and `[[skills]]` in a faction, and `QM.Skills` from Lua for any mod.
+
+**What they reach:**
+- The three skills of each of the game's twelve Allied classes, for any mod ([`QM.Skills`](#class-skills-qmskills)): changed, given your own code, [ordnance](#ordnance) or another class's skill, removed, moved to another level, or added past the third (`QM.Skills.add`).
+- A class's name, weapons, bonus and badge, in a faction that replaces the Allies ([`[classes.<slot>]`](#classes-classesslot-allied-side)).
+- What a skill does in place of the game's: a [buff](#buffs-and-perks) (`buff`), ordnance (`ordnance`), or a function (`use`), each with a cooldown and a [resource](#resources) cost.
+
+**What they don't reach:**
+- New classes: a faction renames and re-equips the game's twelve; there is no thirteenth.
+- The Germans' classes: the enemy has no skills to change. Give them [buffs by class](#auras-unit-and-rank-buffs) instead (`held_by = { classes = ["sniper"], side = "axis" }`).
+- Classic and its modes: they have no class skills. Classic's own calls are on its bottom bar.
+
+**Modes.** The Campaign only ([Game modes](#game-modes)).
 
 ## Classes: `[classes.<slot>]` (Allied side)
 
@@ -1001,7 +1167,7 @@ return ExampleMod
 | `cooldown` | The game's own, the ordnance's, or 60 for `use`, unless set. The button shows the time left. |
 | `unlock` | Up to the class's highest skill level. |
 
-`QM.Skills.remove(class, slot)` is `set` with `remove = true`, and `QM.Skills.get(class, slot)` returns what is set. For a mod that draws its own buttons, the blank skill button (46 by 47) is the image `qm_skill_blank` once the game has loaded, and `QM.Skills.onButton(image)` returns that image drawn on it. A skill level whose skills have all moved or gone is still a step in promotions, with no text. Several mods can change the same class; for one slot, the last one loaded holds, with a line in the log.
+`QM.Skills.remove(class, slot)` is `set` with `remove = true`, and `QM.Skills.get(class, slot)` returns what is set. `QM.Skills.maxLevel(class)` is the class's highest skill level: 3, or the highest `unlock` a mod gave one of its skills. For a mod that draws its own buttons, the blank skill button (46 by 47) is the image `qm_skill_blank` once the game has loaded, and `QM.Skills.onButton(image)` returns that image drawn on it. A skill level whose skills have all moved or gone is still a step in promotions, with no text. Several mods can change the same class; for one slot, the last one loaded holds, with a line in the log.
 
 Needs `skills` in `qm_features` (or `ordnance` when a skill uses ordnance), which also has QuarterMaster add the hooks skills work through. `backdrop`, `sprite_icon` and the blank skill button need QuarterMaster 2.2.2 (`min_qm`).
 
@@ -1012,6 +1178,18 @@ Template: [`class-skills`](#starting-from-a-template).
 # Commander abilities
 
 The ability cards the player picks from after a battle: `[abilities]` in `qm.toml`, and `QM.Abilities` from Lua.
+
+**What they reach:**
+- The game's abilities: how often each is offered (`weight`), its cooldown, what it calls in or gives, its icon and text, or left out (`remove = true`) ([`[abilities]`](#commander-abilities-abilities)).
+- Abilities of your own, doing what the game's do: reveal the enemy, heal, send reinforcements, call in [ordnance](#ordnance), give a [buff](#buffs-and-perks), or run your own code (`use`).
+- A cost in [command points](#resources) or another commander resource.
+
+**What they don't reach:**
+- Classic's bottom bar: its radio calls, reinforcements and gear are the game's own menus, not abilities. [Ordnance](#ordnance) with `replaces` changes what a call fires, and the [code recipes](#a-button-in-the-battle) show a button of your own.
+- How many cards are dealt: the game deals three. A mod changes how often an ability comes up (`weight`), not how many are dealt.
+- Advanced trench mode's ability cards: they are that mode's own, not these abilities.
+
+**Modes.** The Campaign only: the cards are picked on the Campaign's career panel, and Classic has none ([Game modes](#game-modes)).
 
 ## Commander abilities: `[abilities]`
 
@@ -1184,6 +1362,19 @@ Needs `abilities` in `qm_features`, and `ordnance` as well for an ability that c
 
 An amount kept for each soldier or for the commander, such as a battery or command points, that skills, weapons and abilities cost and buffs drain: `[resources]` in `qm.toml`, and `QM.Resources` from Lua.
 
+**What they reach:**
+- An amount for each soldier who matches: of a side, a class or a unit (`scope = "soldier"`, `classes = ["sniper"]`), on either side.
+- One amount for the commander (`scope = "commander"`), which [commander abilities](#commander-abilities) cost.
+- Costs and drains: a [class skill](#classes-and-skills) or a [weapon](#weapon-behaviour) that costs it (`cost = { rounds = 1 }`), and a [buff](#buffs-and-perks) that drains it while held (`drain = { battery = 1 }`).
+- A bar under each of the player's soldiers, and over his face in the squad's row of faces. The enemy's amounts are kept and spent, and not drawn.
+
+**What they don't reach:**
+- The game's own counts: Classic's tactical points (`player.tp`), a soldier's health or ammunition. Code reads and sets those directly ([Game reference](#game-reference)).
+- Vehicles: they keep no resources.
+- A cost in a resource the payer doesn't keep: it is free. A class skill's or weapon's `cost` in a commander resource, or in one only other classes keep, costs nothing.
+
+**Modes.** Every [game mode](#game-modes). Classic does not draw the squad's row of faces, so there the bars show only under the soldiers. Of the tables, only a commander ability's `cost` spends a commander resource, so only in the Campaign; from Lua, `QM.Resources` spends and gives it in any mode.
+
 ## Resources: `[resources]`
 
 A resource is an amount kept for each soldier, or one for the commander: a battery, stamina, rounds carried, command points. Skills, weapons and commander abilities cost them, and buffs drain them while they are on:
@@ -1334,6 +1525,21 @@ Template: [`resources`](#starting-from-a-template).
 # Weapon behaviour
 
 What a weapon does beyond its numbers: `[weapon_kinds]` in a faction, and `QM.Weapons` from Lua. New weapons, and the game's reskinned, are a faction's: [Weapons](#weapons-weapons).
+
+**What it reaches**, for any weapon tag of either side, or a kind several tags share:
+- Its ammunition: charges, what happens when it runs dry, casings (`ammo`, `when_empty`, `casing`).
+- Its shots: pellets, close range, tracers, heavy hits that smash cover, a burst against vehicles, gibs, armour hits (`pellets = 8`, `heavy_hits = true`).
+- Being seen: quiet shots and night sights (`suppressed`, `reveal_chance`, `night_sight`).
+- What it counts as for the game's SMG and LMG checks (`counts_as = "smg"`), and a second round it fires, such as a grenade from a rifle (`fires`).
+- Lying down to fire, close combat, damage to vehicles, a buff while it is held, and a [resource](#resources) each shot costs (`prone`, `melee_damage`, `vehicle_damage`, `buff`, `cost`).
+
+**What it doesn't reach:**
+- A weapon's numbers (damage, range, accuracy, rate of fire, magazine): a faction's [`[[weapons]]`](#weapons-weapons), which also makes new weapons and reskins the game's.
+- Who carries it: [weapon pools](#loot-and-weapon-pools) and a faction's [classes](#classes-classesslot-allied-side).
+- Grenades and rounds that explode: [ordnance](#ordnance).
+- A vehicle's guns: [vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns).
+
+**Modes.** Every [game mode](#game-modes).
 
 ## Weapon behaviour: `[weapon_kinds]`
 
@@ -1508,6 +1714,18 @@ Template: [`weapon-behaviour`](#starting-from-a-template).
 
 What the game draws at random: the weapons of reinforcements and of loot, the items a dead enemy drops, and what a supply crate holds. `[pools]` in `qm.toml` or a faction, and `QM.Pools` from Lua. A faction's new weapons can also join pools with their own [`pools`](#weapons-weapons) key.
 
+**What they reach:**
+- Eight of the game's weapon lists, one function each: `getRandomAlliedGun`, `getRandomAlliedSniper`, `getRandomGruntGun`, `getRandomParaGun`, `getRandomResistanceGun`, `getRandomSMG`, `getRandomGermGun` and `getRandomGermCrewGun`. They arm the soldiers and reinforcements the game equips at random, and loot.
+- The three item lists: what a dead enemy drops (`lootTable`), the special ammunition a drop of ammo becomes (`ammoLoot`), and what a supply crate holds (`supplyLoot`).
+- Each list: entries added or taken out, weighted, or replaced by a list of your own (`add`, `remove`, `weights`, `only`).
+
+**What they don't reach:**
+- A weapon the game's code names outright, such as a class's own weapon: a faction's [classes](#classes-classesslot-allied-side), or a faction's [`[spawn_swap]`](#swapping-a-weapon-everywhere-spawn_swap) to put another weapon in its place everywhere.
+- What a supply drop of your own holds: its ordnance's `contents` ([fire support](#fire-support)).
+- The game's other weapon lists: `getRandomRifle`, `getRandomLMG`, `getRandomCarbine`, `getRandomTier1` to `3` and `getRandomAll`. Advanced trench mode arms its soldiers from the first three and the last.
+
+**Modes.** Every [game mode](#game-modes), wherever the game draws from one of the eight lists. Advanced trench mode's soldiers come from lists the pools don't reach, except `getRandomSMG`.
+
 ## Pools: `[pools]`
 
 Loot and reinforcement weapons are drawn from these pools: `allied`, `allied_sniper`, `grunt`, `para`, `resistance`, `smg`, `axis`, `axis_crew` (which the game itself never draws from). Add and remove weapons by tag:
@@ -1566,6 +1784,19 @@ Weapon pools are the game's draw functions (`getRandomGruntGun` ...), wrapped th
 # Ordnance
 
 Grenades, rifle grenades and their explosions, new ones or stand-ins for the game's own: `[[ordnance]]` and `[[explosions]]` in `qm.toml`, and `QM.Ordnance` from Lua. The same entries, with another `kind`, are [fire support](#fire-support) and [guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft).
+
+**What it reaches:**
+- Grenades a soldier throws, rifle grenades and launcher rounds of your own, with their own explosions (`kind = "thrown"`, `"rifle"`, `"launcher"`).
+- The game's own, stood in for by yours (`replaces`): the frag and every other grenade the game throws (the frag a dead enemy drops, the molotov, the smokes, the flare and the rest), the rifle grenade, the mortar round, the artillery shell, the bomb, the strafing run and the supply drop.
+- An explosion's blast: its radius, what it does to walls and vehicles, how far off it lands, and code of your own when it goes off (`frag`, `wall_pass`, `scatter`, `vehicle_damage`, `on_blast`).
+- Either side (`sides`), and a [class skill](#skills-skills) or a [commander ability](#commander-abilities) that uses it.
+
+**What it doesn't reach:**
+- The game's other explosions: a tank's shell, a mine, a vehicle blowing up, and the shells of the Wespe, the howitzers and the heavy mortar. `replaces` takes only the names in its table.
+- Bullets: [weapon behaviour](#weapon-behaviour).
+- When a soldier throws: the game's AI decides; the ordnance decides what he throws.
+
+**Modes.** What soldiers throw and fire on their own, and `replaces`, hold in every [game mode](#game-modes). Ordnance on a class skill, a commander ability or a battle condition comes only where those are: the Campaign.
 
 ## Ordnance: `[[ordnance]]` and `[[explosions]]`
 
@@ -1814,6 +2045,17 @@ Template: [`custom-grenade`](#starting-from-a-template).
 
 Mortars, artillery, air strikes and supply drops: [ordnance](#ordnance) with a `kind`, fired or called in on a spot, from `qm.toml` or from Lua.
 
+**What it reaches:**
+- Mortar rounds fired by a soldier's mortar, artillery barrages, air strikes and supply drops: how many shots, how far they spread, their delay and sound, and the plane that brings them (`shots`, `spread`, `delay`, `plane`).
+- The game's own barrages, bombing, strafing and drops, stood in for by yours (`replaces`). An artillery stand-in also changes the shells an Allied half-track's second turret fires, which the game sends the same way.
+- A class skill, a commander ability or a battle condition that calls one in.
+
+**What it doesn't reach:**
+- Classic's radio menu and its prices in tactical points: they are the game's own menu. `replaces` changes what a call the game makes there fires.
+- Drones, guided rounds and aircraft that land: [guided rounds, drones and aircraft](#guided-rounds-drones-and-aircraft).
+
+**Modes.** `replaces` holds in every [game mode](#game-modes). A call-in on a class skill, a commander ability or a battle condition comes only in the Campaign.
+
 ## Mortars, artillery and air support
 
 These need no image: only the blast shows. Here the riflemen fire heavy mortar rounds with their mortar (their third skill), the barrages land as heavier shells, the radio operators call in a bomber run as their fourth skill, strafing hits are lighter, and supply crates hold med packs, rations and ammunition:
@@ -1990,6 +2232,17 @@ Template: [`fire-support`](#starting-from-a-template).
 
 Three more kinds of [ordnance](#ordnance): grenades that steer themselves onto the enemy, drones that circle a spot before they strike, and aircraft that come down where they are sent.
 
+**What they reach:**
+- A round that steers itself: how fast it turns, what it looks for, and whether it hits from above (`turn_rate`, `seek`, `targets`, `top_attack`).
+- A drone that circles a spot, then strikes or drops what it carries (`loiter`, `radius`, `drops`), and can be shot down (`health`, `shot_chance`).
+- An aircraft that lands where it is sent, with soldiers, crates and healing, and can be shot down on the way (`lands`, `soldiers`, `contents`, `heal`).
+
+**What they don't reach:**
+- The game's own planes (its strafing runs and bombers): they are the game's, and `replaces` on [fire support](#fire-support) changes what they drop.
+- A drone or aircraft the player flies: they go where they are sent.
+
+**Modes.** As [ordnance](#ordnance): every [game mode](#game-modes) for what soldiers fire on their own, the Campaign for class skills, abilities and battle conditions.
+
 ## Guided rounds: `guided`
 
 A thrown or rifle grenade or a launcher's round with `guided` steers itself: it picks the nearest enemy soldier or vehicle within `seek` of where it was aimed, turns towards it as it flies, follows it if it moves, and goes off where it meets it. What it goes for depends on what fired it: from a launcher (a faction weapon's [`fires`](#launchers-and-pick-ups)), what the soldier shot at; from a vehicle's gun ([`fires`](#fires-ordnance-from-a-vehicles-gun)), what the gun shot at; from a skill or in place of one of the game's grenades, what is near the spot:
@@ -2146,6 +2399,20 @@ Template: [`aircraft`](#starting-from-a-template).
 
 How the game's vehicles fight, what the game sends in their place and who rides in them: `[vehicles]` in `qm.toml` or a faction, and `QM.Vehicles` from Lua. Turrets of their own, images drawn on them and ordnance from their guns are on [Vehicle turrets, overlays and guns](#vehicle-turrets-overlays-and-guns), and their wrecks and debris on [Vehicle wrecks and debris](#vehicle-wrecks-and-debris). A faction reskins its side's vehicles and gives them variants: [Faction vehicles and weapons](#faction-vehicles-and-weapons).
 
+**What they reach**, for one vehicle by its tag, or every vehicle (`all`), or one side's (`allied`, `axis`):
+- Its numbers: health, armour, speed, turning, sight, its crew's skill and morale, and its guns' damage, reload, bursts, rockets and smoke (`stats = { health = 400 }`, or `scale = { speed = 0.9 }` for a share).
+- How often hits glance off, from the front and from behind (`deflect`, `deflect_behind`).
+- What the game sends in its place (`swap = "opel"`), its call signs, and who rides in it and gets out (`dismounts`).
+- One spawned now from Lua, with all of the above (`QM.Vehicles.spawn`).
+
+**What they don't reach:**
+- New kinds of vehicle: a faction reskins its side's and gives them [variants](#variants-vehicle_variants), each drawn and set apart, on the game's vehicles.
+- Where a vehicle drives and what it shoots at: the game's AI. [`QM.AI`](#the-ai-hook-qmai) hooks a vehicle's update.
+- When the game sends vehicles: [`[[waves]]`](#the-enemys-waves-waves) adds vehicles to the enemy's waves.
+- Buffs: a vehicle wears none, and only gives an [aura](#auras-unit-and-rank-buffs).
+
+**Modes.** Every [game mode](#game-modes). In advanced trench mode, Axis riders that `dismounts` puts in make for the nearest trench.
+
 ## Vehicle numbers: `[vehicles]`
 
 How a vehicle fights, and what the game sends in its place. `[vehicles.<tag>]` sets one vehicle of either side, by its tag:
@@ -2290,6 +2557,16 @@ Every new vehicle is also sent as the `vehicle_spawned` [event](#game-events-qme
 # Vehicle turrets, overlays and guns
 
 What QuarterMaster adds to the game's vehicles: turrets that sit on a vehicle, on its turret or on each other and turn and fire on their own, images drawn on a vehicle, and ordnance from its main gun. Each goes in `[vehicles]` in `qm.toml` (by tag, or `all`, `allied`, `axis`, as [Vehicle numbers](#vehicle-numbers-vehicles)), on a faction's [`[[vehicles]]`](#vehicles-vehicles) and [variants](#variants-vehicle_variants), or through [`QM.Vehicles`](#turrets-overlays-and-guns-qmvehicles).
+
+**What they reach:**
+- Turrets of your own on a vehicle, on its turret or on another of yours, each turning and firing on its own: a machine gun or [ordnance](#ordnance), its arc, range and targets (`turrets`).
+- Images drawn on a vehicle, still or turning with its body, its turret or what it aims at (`overlays`).
+- Ordnance the vehicle's own main gun fires, in place of its shell or as well (`fires`).
+
+**What they don't reach:**
+- The vehicle's own body and turret images: [Replacing art and sound](#replacing-art-and-sound-assets), or a faction's [vehicle art](#faction-vehicles-and-weapons).
+
+**Modes.** Every [game mode](#game-modes).
 
 ## Turrets on a vehicle
 
@@ -2439,6 +2716,12 @@ Needs `vehicle_turrets`, `vehicle_overlays` or `vehicle_shots` in `qm_features` 
 
 What a vehicle leaves when it is destroyed: its wreck, and the pieces it throws. `wreck` in `[vehicles]`, a faction vehicle's `husk` and `debris`, and `QM.Vehicles.set` from Lua. The Mod Engine draws first versions from a vehicle's body image: [Make wreck](#making-a-wreck) and [Make debris](#making-debris).
 
+**What they reach:** the wreck a destroyed vehicle leaves (`wreck`, a faction's `husk`), and the pieces it throws (`debris`), for one vehicle or a faction's.
+
+**What they don't reach:** the explosion as it is destroyed, which is the game's own.
+
+**Modes.** Every [game mode](#game-modes).
+
 ## A vehicle's own wreck
 
 When a vehicle is destroyed the game leaves its wreck, an image named `<tag>_husk`. A few vehicles leave another vehicle's: the `m20` the `greyHound_husk`, the `churchill` the `sherman_husk`, and the `howitzer`, `germHowitzer` and `landMattress` the `m5_husk`. The `goliath` leaves none, only debris. Replacing `sprites/m20_husk.png` therefore changes nothing in a battle.
@@ -2473,6 +2756,21 @@ Lua: [`QM.Vehicles`](#vehicles-qmvehicles).
 # Campaign maps and waves
 
 The map each Campaign battle is fought on, and the enemy soldiers and vehicles sent at the squad: `[campaign]` and `[[waves]]` in `qm.toml`, and `QM.Waves` from Lua. Both can be kept to part of the Campaign with [`where`](#where-in-the-campaign-where).
+
+**What they reach:**
+- Which builder makes each Campaign battle's map, by step and sector and by weight, with snow and images of its own, or a [map type](#map-types) (`[campaign]`).
+- Enemy soldiers and vehicles added to Classic's waves by wave number, or to Campaign battles by step and sector, or put in place of the game's own (`[[waves]]`, `mode = "replace"`), with a chance per wave or battle.
+- Soldiers and vehicles spawned now from Lua (`QM.Waves.spawn`).
+
+**What they don't reach:**
+- Classic's battle map: [map types](#map-types) (`[map] types`).
+- The special events' maps: each event builds its own.
+- The time between Classic's waves: a pattern patch ([Change a number in a game line](#change-a-number-in-a-game-line)).
+- The player's own reinforcements: [commander abilities](#commander-abilities) (`reinforce`) and `QM.Abilities.reinforce`.
+
+Where a mode has no waves, `QM.Waves.spawn` still sends soldiers and vehicles from Lua, in any battle.
+
+**Modes.** `[campaign]` and `[[waves]]` entries with `where`: the Campaign. Entries with `wave`: Classic, its start modes, rush and the special events. Entries with neither: every Classic wave and every Campaign battle. An entry with both comes by `wave` in Classic and by `where` in the Campaign. Advanced trench mode sends no waves ([Game modes](#game-modes)).
 
 ## Campaign maps: `[campaign]`
 
@@ -2645,6 +2943,17 @@ A soldier an entry made carries `qmWave`, the entry's id and the unit's place in
 # Battle conditions
 
 The conditions each Campaign battle draws and shows in its briefing: `[conditions]` in `qm.toml`, and `QM.Conditions` from Lua. A condition can also give the battle an [objective](#objectives).
+
+**What they reach:**
+- The game's conditions: their title, icon and how often each is drawn, or left out (`weight`, `remove`).
+- Conditions of your own, doing what the game's do (`like`) and more: buffs for a side, vehicles swapped, loot, ordnance at the start, objects placed, an [objective](#objectives), the game's own battle numbers (`bc_mods`), darkness, and call-ins blocked (`blocks`).
+- Where in the Campaign each can be drawn ([`where`](#where-in-the-campaign-where)).
+
+**What they don't reach:**
+- How many are drawn: the game draws three for each battle.
+- Classic and its modes: they draw none. A change kept to one Classic battle is code ([Game modes](#changing-one-mode-only)).
+
+**Modes.** The Campaign only ([Game modes](#game-modes)).
 
 ## Battle conditions: `[conditions]`
 
@@ -2921,6 +3230,12 @@ The battle's start sends `condition_start` once for each of its three conditions
 
 A task for a battle, given by a [battle condition](#battle-conditions): the battle's experience is doubled when it is met. `objective` in `[conditions]`, and `QM.Objectives` from Lua.
 
+**What they reach:** a task for the battle, of one of seven kinds: reach a spot, hold it, destroy a target, win in time, carry a crate, escort a soldier or vehicle, or clear an area (`kind`). Each has its own target, time and reward: the battle's experience times `reward` when it is met, times `fail` when it is not.
+
+**What they don't reach:** rewards other than the battle's experience. Answer [`objective_met`](#game-events-qmevents) with your own code for those. `fail` is 0 unless set, so a failed objective takes the whole battle's experience away.
+
+**Modes.** A condition's objective comes in the Campaign, where conditions are. `QM.Objectives.begin` from Lua starts one in any battle, in every [game mode](#game-modes), but the experience reward is applied only when a Campaign battle is won; elsewhere the objective gives its lines and its `objective_met` and `objective_failed` events, and nothing more.
+
 ## Objectives: what the squad has to do
 
 An `objective` gives a condition a task for its battle, as the game's own LINK UP, SECONDARY DUTIES and BUTTER BAR do: the battle's experience is doubled when it is met, and none is given when it is not.
@@ -3007,6 +3322,18 @@ The states are kept in the save, so a battle loaded from one goes on with them. 
 # Map types
 
 Battle maps built from the game's own pieces, for Classic or a Campaign entry: `[map_types]` in `qm.toml`, and `QM.Maps` from Lua.
+
+**What they reach:**
+- A battle map built from the game's own pieces: its length, ground and background, snow, roads, buildings in rows or city blocks, rooftops that hold the high ground, trees and objects (`length`, `ground`, `roads`, `buildings`, `rooftops`, `trees`, `objects`).
+- Classic's map, one map type or the game's own field drawn by weight (`[map] types`).
+- A Campaign battle's map, through a [`[campaign]`](#campaign-maps-campaign) entry that names the map type as its builder.
+
+**What they don't reach:**
+- Pieces the game doesn't have: a map type lays the game's buildings and objects. Images of your own go on [map objects](#map-objects), and walls and cover on [structures](#structures).
+- The game's own builders (the beach, the hedgerows, the towns): a `[campaign]` entry picks one or a map type, without changing it.
+- The special events' maps.
+
+**Modes.** Classic, its start modes and rush, advanced trench mode (its five trenches are laid on the map type), and Campaign battles whose entry names one. Not the special events ([Game modes](#game-modes)).
 
 ## Map types: `[map_types]`
 
@@ -3194,6 +3521,19 @@ Needs `map_types` in `qm_features`.
 
 The game's map objects (sandbags, wire, cars, crates and the rest) put down where a mod wants them, drawn with its own images, and in other looks: `[map]` and `place` in `qm.toml`, and `QM.Map` from Lua.
 
+**What they reach:**
+- The game's objects (sandbags, wire, cars, crates, barrels, ruins and the rest) put down where a mod says: at the start line, the front, the enemy's side, anywhere, around the squad, or at a spot (`at`), alone, scattered or in a line (`count`, `spread`, `line`).
+- Each with images of your own, standing and destroyed, its cover and an [aura](#auras-unit-and-rank-buffs) (`image`, `destroyed`, `cover`, `aura`).
+- Other looks for the objects the game puts down itself, by weight ([variants](#variants-other-looks-for-map-objects)).
+- From a battle condition, a commander ability or Lua (`place`, `QM.Map.place`).
+
+**What they don't reach:**
+- Walls, windows and doors that block sight: [structures](#structures).
+- New kinds of object with behaviour of their own: each object stands on one of the game's (`object`) and acts as it does.
+- Whole maps: [map types](#map-types).
+
+**Modes.** `[map] place` puts its entries down in every battle; an entry with `where`, only in the Campaign. Variants come in every [game mode](#game-modes); their `where` picks them in the Campaign, and outside it they can be picked anywhere.
+
 ## Objects on the map: `[map]` and `place`
 
 `place` puts the game's map objects down (sandbags, wire, cars, crates and the rest) as the game builds them, with their cover. Each can be drawn with an image of the mod's own, leave an image of its own when it is destroyed, have its cover changed, and give a [buff](#buffs-buffs) to the soldiers near it. A `place` list goes on `[map]` (put down as every battle starts), on a [battle condition](#battle-conditions-conditions) (as its battle starts) and on a [commander ability](#commander-abilities-abilities) (where the player clicks):
@@ -3249,7 +3589,7 @@ place = [{ object = "sandBags", cover = 80 }]
 | `aura` | `{ buff, radius, targets }`: a [buff](#buffs-buffs), its name or a table of numbers, held by the soldiers within `radius` (150) while the object stands. `targets` is `allies` (the default: its side's), `enemies` or `all`. |
 | `side` | Whose it is, for its aura: `allied` (the default) or `axis`. |
 | `size`, `rotation` | Its size, as the game's (10 is the image's own size), and its turn in degrees. The game's unless set. |
-| `where` | `[map]` only: where in the Campaign it is put down, a [`where` block](#where-in-the-campaign-where). |
+| `where` | `[map]` only: where in the Campaign it is put down, a [`where` block](#where-in-the-campaign-where). An entry with `where` is the Campaign's only; one without it goes in every battle. |
 
 **Destroyed.** The game destroys standing objects in blasts as it always does, cover and all. One with `destroyed` leaves that image where the game leaves its wreck. Where the game leaves only debris flying off (sandbags, piles, barrel walls), a wreck is laid for it, a crate's debris without the mod.
 
@@ -3406,6 +3746,7 @@ end, "example_mod")
 | `QM.Map.footprint(entry, list)` | The box `{ x0, y0, x1, y1 }` an object's image covers as drawn (its size and turn); a building's floors. |
 | `QM.Map.turn(entry, quarters)` | Turns an object a quarter round each (1 to 3, clockwise) about the middle of its footprint, with its cover and what its builder put down with it. Odd quarters only for a square one. Returns whether it turned. |
 | `QM.Map.occupied()` | What stands on the map now: a list of `{ box, kind, entry }`, `kind` being `"building"` (ruins too), `"road"` or `"object"`. |
+| `QM.Map.in_building(x, y)` | Whether a point lies inside a building's footprint on the map now, ruins too. |
 | `QM.Map.fits(box, opts)` | Whether a box is clear of what stands on the map, `pad` apart (10 unless set). `roads = true` lets it lie on a road; `objects = false` minds only buildings and roads. |
 | `QM.Map.set_variants(name, list, weight)` | [Variants](#variants-other-looks-for-map-objects) for the objects drawn with the game image `name`: each `{ image, destroyed, weight, where }` (a building's `{ floor, roof, ... }`), the images as for `place` with `image_key`, `destroyed_key`, `floor_key`, `roof_key`; `weight` the game's own image's chance (0). A later call for the same name adds to its list. Returns how many were added. |
 
@@ -3416,6 +3757,12 @@ An image given to `place` is drawn while its name is loaded, so a mod gives its 
 # Structures
 
 Walls, windows, doors and cover drawn on the game's buildings and map objects, or on a mod's own images, so sight and cover follow what the picture shows: `structures.toml`, and `QM.Structures` from Lua.
+
+**What they reach:** walls, windows, doors and cover laid over the game's buildings and map objects, or over a mod's own images, as lines, boxes, circles and shapes (`line`, `box`, `circle`, `poly`). Each is a wall, a window, a door, an opening, an obstacle or a patch of cover, which decides whether sight and movement pass (`kind`), with cover for a soldier standing in it, and holds while the building stands, is fortified or is destroyed (`when`).
+
+**What they don't reach:** where buildings stand ([map types](#map-types), [map objects](#map-objects)), and their pictures ([Replacing art and sound](#replacing-art-and-sound-assets)).
+
+**Modes.** Every [game mode](#game-modes).
 
 ## Structures: `structures.toml`
 
@@ -3603,6 +3950,12 @@ The zones are matched to the map as it changes (a building put down, fortified o
 # Civilians
 
 People of neither side on the battle map: `[[civilians]]` in `qm.toml`, and `QM.Civilians` from Lua.
+
+**What they reach:** groups of people of neither side, by count and chance: their looks, speed and health, how they wander, take fright and lie down, hidden fighters who turn into enemy soldiers, and what killing one costs (`count`, `looks`, `stray`, `scared`, `hidden`, `penalty`).
+
+**What they don't reach:** a side. Civilians don't fight; a hidden fighter who shows himself becomes one of the enemy's soldiers, which [buffs](#buffs-and-perks) and [weapon pools](#loot-and-weapon-pools) then reach.
+
+**Modes.** Every battle, in every [game mode](#game-modes). An entry with `where` comes only in the Campaign.
 
 ## Civilians: `[[civilians]]`
 
@@ -4016,11 +4369,15 @@ Template: [`faction-reader`](#starting-from-a-template).
 
 A third side, new class slots, new vehicle types (a vehicle with behaviour of its own), and the German side's spawn roles. Later schema versions may add some; `schema = 1` files will keep working.
 
+**Modes.** A faction holds in every [game mode](#game-modes): the Campaign's squad, Classic's soldiers and reinforcements, and the enemy's waves all come from the game's own soldier makers (`createAlliedSoldier`, `spawnAxisTroops`), so what a faction changes reaches them all. Its classes and skills and its battle conditions come only in the Campaign. A `where` block decides only in the Campaign: a condition, a `place` entry or a wave or civilians entry with one comes only there, while a look or object variant with one can be picked anywhere outside it.
+
 ---
 
 # Faction art and sound
 
 A faction's soldiers, its other images and its sounds, kept in the faction's folder and named in `faction.toml`. `QM.Art` gives the same unit looks to any mod, from Lua.
+
+**Modes.** A faction's art and sound show in every [game mode](#game-modes), on its side's soldiers, reinforcements and waves alike. A unit look with `where` is picked by it in the Campaign; outside the Campaign every look can come.
 
 ## Unit art: `[units.<unit>]`
 
@@ -4280,6 +4637,8 @@ Template: [`faction-grenades`](#starting-from-a-template).
 
 The vehicles and weapons of a faction's side: reskinned, renamed and retuned, and new weapons copied from the game's.
 
+**Modes.** Every [game mode](#game-modes): the vehicles the game sends and spawns, and the weapons it gives, whatever the mode. A faction's classes and skills come only where class skills do, in the Campaign ([Classes and skills](#classes-and-skills)).
+
 ## Vehicles: `[[vehicles]]`
 
 Reskin, rename and retune a vehicle of your side. New vehicle types aren't supported, because the game writes each vehicle's behaviour separately.
@@ -4437,6 +4796,22 @@ Unlike a reskin, the weapon's tag really changes, so the game's own checks for t
 A patch is an instruction: find this line in a game file, then put this code before it, after it, or in its place. Patches go in `qm.toml`.
 
 To see the code you are patching, start the game once in [debug mode](#debug-mode) and press Ctrl+Shift+D: every Lua file of the game is written to `Mods/qm/game-dump/`. Without debug mode, that folder still holds the files your mods patch, as the game loaded them.
+
+## Choosing a tool
+
+Most changes can be made more than one way. Take the first row that does what you need: the ones higher up keep working when the game or another mod changes the same thing.
+
+| Tool | Use it when | Works with other mods |
+|---|---|---|
+| A data table in `qm.toml` (the pages before this group) | A table covers the change: weapons, buffs, waves, vehicles, maps. | Best: QuarterMaster merges every mod's entries, and warns when two set the same thing. |
+| A `QM` function from Lua ([The `QM` modules](#the-qm-modules)) | You need a condition or a computed value a table can't hold, or the change happens during the battle. | As a table: the same merging, from code. |
+| [`QM.Events`](#game-events-qmevents) | You answer something that happens: a battle starting, a wave, a kill, a save. | Good: every mod's handlers run, each protected from the others' errors. |
+| [Wrapping a game function](#wrapping-a-game-function) | You act before or after a whole game function, or change its arguments or result. | Good, as long as every wrapper calls the original. |
+| A [pattern patch](#pattern-patches) | You change lines inside a game function: a number, a condition, a call. | Fair: two mods that change the same line need [anchors or a compatibility patch](#working-with-other-mods). |
+| A [regex patch](#regex-patches) | A pattern can't pick the line out, or you change part of a line. | As a pattern patch, and harder to read when it fails. |
+| [Replacing a whole game file](#replacing-a-whole-game-file) | Nothing else does it. | Poor: only one mod can replace a file, and every patch other mods make to it is lost. |
+
+The [code recipes](#code-recipes) show several of these at work.
 
 ## Your first patch
 
@@ -4838,6 +5213,222 @@ QuarterMaster wraps some game functions itself: `updateProfile` (the save check)
 
 Template: [`module`](#starting-from-a-template).
 
+## Code recipes
+
+Each recipe is code that runs as it is, in a file loaded as in [Module patches](#module-patches). The template [`code-recipes`](#starting-from-a-template) holds the ones on this page, and the other templates named below hold the rest.
+
+| You want to | Recipe or page |
+|---|---|
+| Change a number inside a game function | [Change a number in a game line](#change-a-number-in-a-game-line) |
+| Change a game function in one mode only | [Game modes](#changing-one-mode-only) (template `game-modes`) |
+| Run code every frame | [Module patches](#module-patches), step 3 |
+| Run code on a timer in the battle | [Code on a timer](#code-on-a-timer) |
+| Draw on the battle screen | [Draw on the battle screen](#draw-on-the-battle-screen) |
+| Add a button to the battle | [A button in the battle](#a-button-in-the-battle) |
+| Act on a click on the map after a button | [A click on the map after a button](#a-click-on-the-map-after-a-button) |
+| Charge tactical points for a button | [Charge for a button](#charge-for-a-button) |
+| Go through the soldiers and change them | [Go through the soldiers](#go-through-the-soldiers) |
+| Spawn soldiers and vehicles | [Spawn soldiers and vehicles](#spawn-soldiers-and-vehicles) |
+| Keep a mod's values in the save | [`QM.Save`](#mod-data-in-the-save-qmsave) (template `mod-save`) |
+| Answer kills, waves and the battle's end | [`QM.Events`](#game-events-qmevents) (template `events`) |
+| Work with another mod's code | [Working with other mods](#working-with-other-mods) (template `other-mods`) |
+
+### Change a number in a game line
+
+Classic sends a wave when `player.deployTimer` passes 60 plus one for each German on the field. After each wave the game sets the timer back by wave number: to 50 before wave 5, 40 before wave 10, 30 before wave 20, a random 1 to 30 before wave 30, and 0 after. So the waits grow from about 10 seconds to 60. A pattern patch with `position = "at"` puts the line back with 55: every wait is 5 seconds shorter. The same line also times advanced trench mode's clock, so the new line keeps 60 there:
+
+```toml
+# Each of Classic's waits between waves 5 seconds shorter; advanced trench mode's clock,
+# timed by the same line, stays.
+[[patches]]
+[patches.pattern]
+id = "example_mod:wave_timer"
+target = "includes/urb_engine.lua"
+pattern = 'if(player.deployTimer > 60 + totalAxis()) then'
+position = "at"
+payload = 'if(player.deployTimer > (player.mnb2SubGame == 8 and 60 or 55) + totalAxis()) then'
+match_indent = true
+times = 1
+```
+
+Find the line in the [game dump](#debug-mode) first, and check how many times it appears: `times` makes the patch warn if the count changes in a later version of the game. Before you patch a line, look around it for what else it controls and what feeds it, as the trench clock and the timer's reset here: a number of 50 or less would send a wave every second until wave 5.
+
+### Code on a timer
+
+[`QM.Events.after`](#game-events-qmevents) runs a function after some seconds of battle. Its clock stops while the game is paused, and timers left over are dropped when the battle ends. A function that starts its own timer again repeats:
+
+```lua
+-- On a timer: a message every 30 seconds of battle (the clock stops while the game is paused).
+local function every_30_seconds()
+  anounceStuff("EXAMPLE MOD: 30 MORE SECONDS")
+  QM.Events.after(30, every_30_seconds, "example_mod")
+end
+
+QM.Events.on("battle_start", function()
+  QM.Events.after(30, every_30_seconds, "example_mod")
+end, "example_mod")
+```
+
+`anounceStuff(text)` is the game's own message: a line in the middle of the battle screen that fades.
+
+### Draw on the battle screen
+
+The game draws a battle in `drawState0` (in `includes/drawFiles.lua`), moved by the camera: a point on the map is drawn at its own `x`, `y`, and a point fixed on the screen at `x + player.screenx`, `y + player.screeny`. Wrap `drawState0` to draw over everything the game draws there, its bars and menus included:
+
+```lua
+-- Drawing on the battle screen, over everything the game draws there.
+local draw_battle = drawState0
+function drawState0(...)
+  local r = { draw_battle(...) }
+  -- The battle is drawn moved by the camera: add player.screenx and screeny to stay put.
+  local x, y = 1180 + player.screenx, 560 + player.screeny
+  love.graphics.setColor(0, 0, 0, 0.6)
+  love.graphics.rectangle("fill", x, y, 80, 30)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.printf("SANDBAGS", x, y + 8, 80, "center")
+  return unpack(r)
+end
+```
+
+- Under the game's bars and menus, but over the map and its soldiers: put the call in a pattern patch on `displayMousePromptIcons()` in `includes/drawFiles.lua`, `position = "before"`, `times = 1`. That line comes after the map, the soldiers, the explosions and the weather, and before the faces, the bottom bar and the hover text.
+- Set the colour back to white (`setColor(1, 1, 1, 1)`) when you are done, so nothing drawn after your code is tinted.
+- The game's screen is 1280 by 720.
+
+### A button in the battle
+
+A button is a box the game watches for clicks: `Button.new(x, y, width, height, label, status, hoverable, tooltip)` ([Game reference](#game-reference)). In a battle the game makes its list of buttons again every 0.05 seconds (`buttonEngine`), so a button of your own goes back in each time, at the box you draw:
+
+```lua
+-- A button on the box. The game makes its list of buttons again every 0.05 seconds, so the
+-- button goes back in each time it does.
+local build_buttons = buttonEngine
+function buttonEngine(...)
+  local r = { build_buttons(...) }
+  if butCpt == 0 then                     -- the list was made again just now
+    buttons[#buttons + 1] = Button.new(1180 + player.screenx, 560 + player.screeny, 80, 30,
+      "example_mod_sandbags", "active", true, "Sandbags: click a spot")
+  end
+  return unpack(r)
+end
+```
+
+- A click on it calls the global function named after its label with `Button` added: `example_mod_sandbagsButton()`, in the next recipe.
+- The tooltip shows by the mouse while it is over the button (`hoverable` is `true`).
+- Start labels with your mod id, and keep the game's own words out of them anywhere: a label that contains `troop_`, `veh_`, `icon_`, `skill_` or another of those in [Game reference](#game-reference) goes to the game's code instead, and one that contains `mnb2` shows other hover text.
+- The button has no picture of its own: draw one where it is, as in the recipe before.
+
+### Charge for a button
+
+Classic's own buttons cost tactical points, `player.tp`. A button of your own can too: check, take them, or refuse with the game's own line and sound. The Campaign has no tactical points, so here the button is free there:
+
+```lua
+-- Paying for it: tactical points in Classic and its modes. The Campaign has none, so it is free
+-- there. noTp() is the game's own "not enough TP" line and sound.
+function ExampleMod.pay(tp)
+  if player.gameType ~= 1 then return true end
+  if player.tp < tp then noTp() return false end
+  player.tp = player.tp - tp
+  return true
+end
+```
+
+The next recipe calls it as the sandbags go down. In the Campaign, a [commander resource](#resources) such as command points does the same job: `QM.Resources.can`, `spend` and `give`.
+
+### A click on the map after a button
+
+A button that needs a spot sets `mousePrompt`: the next click goes to the code for that number instead of moving the squad. The game's numbers are 1 to 109 and QuarterMaster's start at 9001, so take one between them for your mod:
+
+```lua
+-- The next click goes to the mod. The game's prompts are 1 to 109 and QuarterMaster's from
+-- 9001: take a number of your own between them.
+ExampleMod.SANDBAGS_PROMPT = 5101
+
+-- A click on the button calls <label>Button.
+function example_mod_sandbagsButton()
+  buttoned = 1                            -- this click is the button's: no move order
+  mousePrompt = ExampleMod.SANDBAGS_PROMPT
+  mousePromptLock = 1                     -- the prompt waits for the next click
+end
+
+-- The click on the map after the button: sandbags where it lands. qm.toml calls this first
+-- thing in love.mousereleased (main.lua makes that function after this file loads).
+function ExampleMod.released(x, y, button)
+  if mousePrompt ~= ExampleMod.SANDBAGS_PROMPT or mousePromptLock ~= 0 then return end
+  if button == 2 then
+    mousePrompt = 0                       -- a right click puts the button away
+  elseif button == 1 and distanceCheck(x, y, selectionX, selectionY) < 25 then  -- a click, not a drag
+    mousePrompt = 0
+    mousePromptLock = 1                   -- the game's own click code leaves this click alone
+    if ExampleMod.pay(2) then
+      QM.Map.place("sandBags", x + player.screenx, y + player.screeny)
+      buildSound:clone():play()           -- the game's sound for building
+    end
+  end
+end
+```
+
+The game's `love.mousereleased` is made in `main.lua` after the mods' modules load, so a wrapper made as the module loads would be replaced. A patch calls the module instead:
+
+```toml
+# The click after the button: first thing in love.mousereleased.
+[[patches]]
+[patches.pattern]
+id = "example_mod:recipes_click"
+target = "main.lua"
+pattern = 'function love.mousereleased(x,y,button)'
+position = "after"
+payload = 'if ExampleMod and ExampleMod.released then ExampleMod.released(x, y, button) end'
+match_indent = true
+```
+
+- `mousePromptLock = 1` keeps the button's own click from being taken as the spot, and on the spot's click it keeps the game from also moving the squad there. The game sets it back to 0 at the end of every click.
+- `x`, `y` are on the screen: add `player.screenx` and `player.screeny` for the spot on the map.
+- The game counts a release as a click only when it is within 25 pixels of the press (`selectionX`, `selectionY`); further away it is the end of a drag that selects soldiers.
+- `QM.Map.place` needs `placed_objects` in `qm_features` ([Map objects](#map-objects)).
+
+### Spawn soldiers and vehicles
+
+Spawn through QuarterMaster's modules, so that factions and other mods' settings apply to what arrives:
+
+```lua
+-- Spawning: a Sherman of your own at wave 5, and four SS men at wave 10 (Classic's waves).
+QM.Events.on("wave_start", function(wave)
+  if wave == 5 then
+    QM.Vehicles.spawn("sherman")
+  elseif wave == 10 then
+    QM.Waves.spawn({ units = { { unit = "ss", count = 4 } } })
+  end
+end, "example_mod")
+```
+
+| Function | Spawns |
+|---|---|
+| [`QM.Vehicles.spawn(tag, x, y)`](#vehicles-qmvehicles) | A vehicle of either side, by its tag, with every mod's settings. Needs `vehicles`. |
+| [`QM.Waves.spawn(entry, x, y)`](#the-enemys-waves-qmwaves) | Enemy soldiers and vehicles, as a `[[waves]]` entry lists them, where the game sends the enemy unless `x`, `y` are given. Needs `wave_tables`. |
+| [`QM.Abilities.reinforce(reinforce, x, y)`](#commander-abilities-qmabilities) | Soldiers of the player's side, led by the AI, as an ability's `reinforce` lists them. |
+| [`QM.Civilians.spawn(x, y)`](#civilians-qmcivilians) | A civilian. |
+
+### Go through the soldiers
+
+`player.deployedTroops` holds every soldier on the field, of both sides; the player's have `playerControlled` at 1. Change a field and the game uses it from then on ([Game reference](#game-reference) lists them):
+
+```lua
+-- Going through the soldiers: at each wave, the player's wounded soldiers get 10 health back,
+-- with a line over each one. A soldier at 10 or less is out of action and is left alone.
+QM.Events.on("wave_start", function(wave)
+  for _, s in ipairs(player.deployedTroops) do
+    if s.playerControlled == 1 and s.health > 10 and s.health < s.maxHealth then
+      s.health = math.min(s.maxHealth, s.health + 10)
+      floatyText(s, "+10")
+    end
+  end
+end, "example_mod")
+```
+
+`floatyText(soldier, text)` is the game's line over a soldier. `player.deployedVehicles` holds the vehicles the same way.
+
+Template: [`code-recipes`](#starting-from-a-template).
+
 ## The `QM` modules
 
 Each of QuarterMaster's Lua modules is described next to what it changes, in the order of the wiki's pages:
@@ -4865,6 +5456,8 @@ Each of QuarterMaster's Lua modules is described next to what it changes, in the
 | [`QM.Art`](#unit-art-qmart) | Unit looks and held launchers | [Faction art and sound](#faction-art-and-sound) |
 | [`QM.Events`](#game-events-qmevents), [`QM.Save`](#mod-data-in-the-save-qmsave), [`QM.Debrief`](#lines-after-a-battle-qmdebrief), [`QM.AI`](#the-ai-hook-qmai) | Events, the save, lines after a battle, the AI | [Events, saves and the AI](#events-saves-and-the-ai) |
 | [`QM.Menu`](#qmmenu-functions), [`QM.Input`](#qminput-functions) | Menus and keybinds | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml) |
+
+**When to call them.** Every module is there when your module loads, before the game's `love.load`. Calls that define or change something (`define`, `set`, `register`, `add`, `edit`, `on`) can run then, at the top of your file, and keep working in every battle after. Calls that act on what is in a battle (`give`, `spawn`, `place`, `near`, a soldier's or vehicle's table) need a battle on: call them from a battle's events (`battle_start`, `wave_start`, a kill) or a battle button. Elsewhere, a keybind or a `game_loaded` handler included, check `player.gameState == 0` first.
 
 ---
 
@@ -4965,6 +5558,8 @@ The events, by what they are about. Each needs `events` in `qm_features`, and so
 
 The civilian events need `civilians` in `qm_features`.
 
+**Modes.** An event comes in every [game mode](#game-modes) where what it reports happens. `wave_start` comes in Classic, its start modes, rush and the special events; the Campaign and advanced trench mode have no waves. `map_built`, `condition_start`, `promoted`, `skill_level` and a promotion's `perk_gained` come in the Campaign only, and `map_type_built` in Classic and the Campaign. `battle_won` says `"advanced"` in the Campaign and `"held"` in advanced trench mode, and `battle_lost` says `"overrun"` only there.
+
 | Function | Does |
 |---|---|
 | `QM.Events.on(name, handler, owner)` | Calls `handler` each time the event happens, with the values above. `owner`, usually your mod id, names the handler in the log. Returns an id. |
@@ -4985,6 +5580,24 @@ end, "example_mod")
 Every handler runs protected: an error is written to the log with its owner, and the game and the other handlers go on. A handler that fails three times in a row is removed. QuarterMaster finds battles and waves by watching the game once a frame, so a handler runs on the frame after the change, before the game's own update. Needs `events` in `qm_features`.
 
 Template: [`events`](#starting-from-a-template).
+
+### Ordnance, civilians and the map
+
+The ordnance events report QuarterMaster's own [ordnance](#ordnance-qmordnance), not the game's. `ordnance_fired` comes for all of it; `ordnance_blast` only where a mod's thrown or rifle grenade (or a round fired as one) goes off, not for mortars, artillery, air strikes or drops. The civilian events need [civilians](#civilians) on the map. Here a line goes to the log where each one goes off, and the screen says so when the squad kills a civilian:
+
+```lua
+-- Ordnance and civilians: where a mod's thrown and rifle grenades go off (mortars and call-ins
+-- send ordnance_fired only), and a line on the screen when the squad kills a civilian.
+QM.Events.on("ordnance_blast", function(id, x, y)
+  print("[Example Mod] " .. id .. " went off at " .. math.floor(x) .. ", " .. math.floor(y))
+end, "example_mod")
+
+QM.Events.on("civilian_killed", function(civilian, killer, how)
+  if killer and killer.faction == "allied" then
+    anounceStuff("A CIVILIAN WAS KILLED (" .. how .. ")")
+  end
+end, "example_mod")
+```
 
 ### Kills, promotions and battle results
 
@@ -5303,6 +5916,18 @@ if QM and QM.settings.example_mod and QM.settings.example_mod.double_xp then
 end
 ```
 
+Where the option acts is your code's choice. Double XP acts where the game gives experience, `giveXp`, wrapped so the original still runs:
+
+```lua
+-- Double XP at work: the game gives a soldier experience through giveXp(soldier, xp).
+local give_xp = giveXp
+function giveXp(dude, xp, ...)
+  return give_xp(dude, ExampleMod.xpFor(xp), ...)
+end
+```
+
+`ExampleMod.xpFor` is the check above in a function: it doubles the number while the option is on, and returns it as it was otherwise. The option is read on each call, so a change in the menu works from the next soldier's experience on.
+
 In `modSettings` and `player` a checkbox is the number 1 or 0, as the game's own options are. Lua treats 0 as true, so compare with `== 1`: `if modSettings.double_xp then` is always true. Those two tables store each option under several names: its `id`, the id in camelCase (`doubleXp`), both with `Enabled` added (`doubleXpEnabled`), and anything in `aliases`, which keeps older code that reads a particular name working.
 
 Settings are saved in `saveModSettings.lua` in the game's save folder and loaded before your module's code at `love.load` runs. Each launcher profile keeps its own copy: a change in the game's menu goes into the profile that ran it, and one in the launcher's Options tab into the active profile.
@@ -5397,6 +6022,42 @@ end
 Players rebind keys on the Keybinds screen, and bindings are saved in `saveKeybinds.lua`. A key that triggers a mod action is not passed on to the game.
 
 Template: [`keybind`](#starting-from-a-template).
+
+### A keybind that gives an order
+
+A keybind's function runs in the menus too, so one that gives an order checks for a battle first, and for what the game's own move order checks: not paused, and the squad off the boat. This one sends the selected soldiers to the spot under the cursor, setting what the game's move order sets:
+
+```toml
+[[keybinds]]
+id = "example_mod_rally"
+name = "Rally Selected Soldiers"
+category = "Orders"
+tab = "Example Mod"
+default = "g"
+modifiers = ["ctrl"]
+description = "Sends the selected soldiers to the spot under the cursor."
+on_trigger = "ExampleMod.onRally"
+```
+
+```lua
+-- An order: the selected soldiers move around the spot under the cursor, spread out, and stay
+-- selected. In a battle only, not while paused or before the squad is off the boat.
+function ExampleMod.onRally()
+  if player.gameState ~= 0 or pause ~= 0 or player.landed ~= 1 then return end
+  local x = love.mouse.getX() + player.screenx
+  local y = love.mouse.getY() + player.screeny
+  for _, s in ipairs(player.deployedTroops) do
+    if s.selected and s.playerControlled == 1 and s.onFire <= 0 then
+      s.targetx, s.targety = x + 50 - randNbr(100), y + 50 - randNbr(100)
+      sanityCheck(s)                                     -- the game's: keeps the spot on the map
+      if s.pinned == 0 then s.state = "idle" end
+      s.stateTimer, s.targetPointer, s.temporaryStop = 0.3, 0, 0
+    end
+  end
+end
+```
+
+A soldier's `selected`, `playerControlled`, `onFire`, `pinned` and `targetx`, `targety` are the game's own fields ([Game reference](#game-reference)). `player.gameState` is `0` while a battle is on.
 
 ### Other ways to use a keybind
 
@@ -5497,21 +6158,31 @@ Template: [`mod-operations`](#starting-from-a-template).
 
 ## A fully custom screen
 
-For a screen you draw yourself, ask for a page number and give two functions: one draws, one makes the buttons.
+For a screen you draw yourself, ask for a page number and give two functions: one draws, one makes the buttons. This one counts the battles fought since the game started, with a button that starts the count again and one back to the main menu:
 
 ```lua
+local battles = 0                        -- battles fought since the game started
+QM.Events.on("battle_end", function() battles = battles + 1 end, "example_mod")
+
 local function draw()
   love.graphics.printf("Example Mod statistics", 50, 200, 800, "left")
-  love.graphics.printf("Back", 35, 690, 100, "left")   -- the label of the Back button below
+  love.graphics.printf("Battles fought: " .. battles, 50, 240, 800, "left")
+  love.graphics.printf("Back", 35, 690, 100, "left")     -- the labels of the buttons below
+  love.graphics.printf("Reset", 135, 690, 100, "left")
 end
 
 local function registerButtons()
   -- Button.new(x, y, width, height, label, status, hoverable, tooltip)
   buttons[#buttons + 1] = Button.new(32, 686, 60, 30, "example_mod_back", "active", true, "Back")
+  buttons[#buttons + 1] = Button.new(132, 686, 70, 30, "example_mod_reset", "active", true, "Start the count again")
 end
 
 function example_mod_backButton()  -- clicking a button calls the global <label>Button
   menuPage = 1                     -- 1 is the main menu
+end
+
+function example_mod_resetButton()
+  battles = 0
 end
 
 local pageNumber = QM.Menu.allocatePage("example_mod", "stats", draw, registerButtons)
@@ -5529,6 +6200,8 @@ Template: [`mod-operations`](#starting-from-a-template).
 | `registerOption(modId, modName, def)` | Adds or replaces an option. |
 | `getOptionValue(modId, def)`, `setOptionValue(modId, def, value)` | Reads or sets an option by its definition table (`{ id = "double_xp" }` is enough). Setting saves at once. |
 | `getVisibleOptions(modId)` | The mod's options whose `show_if` currently passes. |
+| `isOptionShown(modId, def)` | Whether one option's `show_if` passes now. |
+| `openSubmenuPage(modId, submenuId)`, `closeSubmenuPage(modId)`, `currentSubmenu(modId)` | Opens one of the mod's submenus on its options page; goes up one level (false when already at the top); the submenu open now, or `nil` for the top page. |
 | `registerMenuButton(def)`, `registerPage(def)` | Adds a Mod Operations card or a simple page. |
 | `allocatePage(modId, pageId, drawFn, buttonsFn)`, `getPage(modId, pageId)` | Custom screens. |
 | `saveCurrentSettings()`, `loadSavedSettings()` | Writes and reads `saveModSettings.lua`. |
@@ -5993,6 +6666,8 @@ How to try a mod while you build it, watch what QuarterMaster does with it, and 
 
 `qm watch` automates steps 2 and 3.
 
+A change kept to one [game mode](#game-modes) needs a battle in that mode to show it works, and one in another mode to show it stays out. Classic's usual start reaches a battle fastest; [Game modes](#the-modes) says how each of the others starts.
+
 ### Library or Workspace
 
 With a workspace folder set, a **Library | Workspace** switch appears beside the profile picker. It chooses which set of mods the launcher shows and the game runs, and switching restarts the launcher.
@@ -6291,6 +6966,7 @@ Unsaved changes are asked about before either dialog opens.
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `sound-lines` | Two files for all 35 of the game's contact calls, one call for two of its sets, and the crate jokes silenced, with sound lines. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-images` | A game image replaced at four times its resolution, new images given a size, and a replacement lined up with the game's. No code. |
 | [Replacing art and sound](#replacing-art-and-sound-assets) | `replace-text` | A game text (the M1's description) replaced by a .txt file, text written into the game's code replaced where it is drawn, and how to replace a font. No code. |
+| [Game modes](#game-modes) | `game-modes` | Changes kept to one game mode: enemy waves for Classic or the Campaign, a weapon that changes in advanced trench mode only, and more tactical points in one of Classic's start modes. |
 | [Classes and skills](#classes-and-skills) | `class-skills` | Class skills changed, given your own code or another class's skill, removed, moved and added (a fourth for the riflemen, two past level 3 for the medics), with buffs and a new perk. |
 | [Classes and skills](#classes-and-skills) | `faction-classes` | An Allied class renamed, with its own weapons, bonus and badge, and class skills changed, taken from another class, removed, moved and added. |
 | [Resources](#resources) | `resources` | Resources: a battery the scouts' and snipers' sniperscopes drain, stamina for a sprint, rounds a gunner carries, one spent a shot, and command points the commander spends on an air recon. |
@@ -6324,6 +7000,7 @@ Unsaved changes are asked about before either dialog opens.
 | [Changing game code](#changing-game-code-qmtoml) | `pattern-patches` | Pattern patches in the three positions, a pattern of two lines, and patches in the short form sorted into groups for the Patches tab. |
 | [Changing game code](#changing-game-code-qmtoml) | `regex-patch` | Regex patches: a number in the game's code set from a variable, and a line added inside a function. |
 | [Adding your own Lua files](#adding-your-own-lua-files) | `module` | Your own Lua file, loaded with the game, called every frame and wrapping a game function, and a file of functions added to a game file. |
+| [Adding your own Lua files](#adding-your-own-lua-files) | `code-recipes` | Code for the battle: a number changed in a game line (shorter waits between Classic's waves), a message on a timer, a box drawn on the battle screen with a button on it that costs tactical points, sandbags where you click after the button, reinforcements as the waves go on, and the wounded patched up at each wave. |
 | [Events, saves and the AI](#events-saves-and-the-ai) | `events` | Lua that answers the game's events without patching its lines: a battle starting, a new wave, a save, a load, a vehicle arriving, kills, promotions and the battle's result. Also the vehicles the game sends changed and a fog condition. |
 | [Events, saves and the AI](#events-saves-and-the-ai) | `mod-save` | A mod's own values kept in the save with QM.Save: a count of the squad's kills over every battle on the slot, and a record of the battles won and how. |
 | [Events, saves and the AI](#events-saves-and-the-ai) | `ai-hook` | The Axis steered with QM.AI: snipers that pick out officers and radiomen and stay put, officers who stop to point out the enemy, a rush at the start of each wave, and tanks that hunt Allied vehicles. |
@@ -6540,7 +7217,12 @@ To run code in one of these, add a pattern patch `after` its `function` line, as
 | `player.deployedVehicles` | Every vehicle and gun on the map. |
 | `player.screenx`, `player.screeny` | The camera offset. Map position = mouse position + this. |
 | `player.tp`, `player.command` | Tactical points, and the seconds left of the commander's take-command skill (while above 0 the player orders every Allied soldier). |
-| `player.gameType` | `0` campaign, `1` classic. |
+| `player.gameType` | `0` the Campaign, `1` Classic and every mode started from it. |
+| `player.mnb2SubGame` | Which Classic mode runs, while `gameType` is `1`: `0` the usual start with four soldiers, `2` a random squad, `3` a squad you build with 20 TP, `4` six commandos, `5` last game's TP, `6` last stand, `7` the para challenge, `8` advanced trench mode, `9` rush, `99` a special event. |
+| `specialEvent` | A global, not a `player` field: the special event the date gives, such as `"Xmas"`, `"Halloween"` or `"Brest"`. The event's own battle runs when `mnb2SubGame` is `99`, and some of the game's map code reads it in other battles too (from 12 December to 12 January, gifts and lights in the Ardennes). |
+| `player.currentWave`, `player.currentKills` | Classic's wave number and kills this battle. |
+| `player.mnb2Miss` | In Classic, the enemy soldiers that got behind your start line, up to 10. |
+| `player.mnb2Rank` | Classic's commander rank, which unlocks its start modes. |
 | `player.gameState` | `0` in battle, `1` in menus. |
 | `player.diff` | Difficulty level. |
 | `player.unlock` | The weapon upgrade tiers for each class: `player.unlock.rifle[1]` and so on. |
@@ -6570,6 +7252,7 @@ Each entry of `player.deployedTroops` is a table, which game code usually calls 
 | `skill`, `speed`, `detectRange`, `mineDetectRange`, `hthDamage`, `armor` | Combat stats. |
 | `rank`, `xp`, `kills`, `patrols` | Progress. |
 | `morale`, `pinned`, `stress` | Morale state. |
+| `onFire` | Above `0` while the soldier burns; a burning soldier takes no move orders. |
 | `selected` | Whether the player has the soldier selected. |
 | `flagged` | Seconds the soldier stays revealed to the enemy. |
 | `save`, `maxSave` | Veterancy saves left and earned. |
@@ -6616,6 +7299,11 @@ Entries of `player.deployedVehicles` have `tag` (`"sherman"`, `"tiger"` ...), `f
 | `<label>Button()` | The global function a click calls. |
 | `uiFade` | The menu's current opacity (0 to 255), for fading your drawing with it. |
 | `bigFont`, `cardFont` | The menu fonts. |
+| `mousePrompt` | The click the game is waiting for after a button such as a gear buy or a radio call, as a number: the game's run from 1 to 109, QuarterMaster's from 9001 up. While it is set, the next click on a soldier or the map goes to the code for that number instead of selecting or moving. |
+
+The game's screens by `menuPage`: 1 the main menu, 2 the career panel, 3 the squad panel, 4 a Campaign battle won, 5 the squad lost or retreated, 6 the briefing before a battle, 7 the commander ability pick, 8 options, 9 the demo screen, 10 Classic's debrief, 11 the first-time warning, 12 credits, 13 Classic's start modes, 14 the war won, 15 the war lost, 16 advanced options, 17 resetting profiles, 18 the memorial, 19 training or war, 20 trench mode's result.
+
+**Buttons in a battle.** The game rebuilds the battle's buttons every 0.05 seconds (`buttonEngine` in `urb_engine.lua`), and draws their pictures elsewhere, so a button your mod adds has to be added again on each rebuild and drawn by your own code. A click calls `<label>Button()`, except that a label holding one of these anywhere goes to the game's own handler for it: `troop_`, `veh_`, `icon_`, `tipCuez`, `specking_`, `skill_`, `menu_soldier`, `menu_name`, `menu_skillSelect_`, `playerSkill_`, `headStone_`, `conditionSelect_`, `trenchAbility_`, `trenchShopAbility_`, `directiveOffer_` and `myDirectives_`. A label holding `mnb2` shows the global of the same name as its hover text above Classic's bar. Start your labels with your mod id and keep these words out of them.
 
 ## Useful functions
 
@@ -6796,6 +7484,8 @@ A mod states its version in `mod.json` or in the `[manifest]` of its `qm.toml`. 
 
 The Diagnostics screen has the crash list (see [Crashes](#crashes)), the live log, and a health report. Two switches under **Settings > Launch** matter to mod authors, in every profile: **Debug mode** starts the game in [debug mode](#debug-mode), and **Developer commands** unlocks the game's own [developer commands](#developer-commands).
 
+**Language.** The launcher shows its text in the language Windows uses when it has a translation for it; **Settings > Appearance > Language** picks another once a second language is in. The results of mod checks, the logs and crash reports stay in English. A translation is one text file; `TRANSLATING.md` in QuarterMaster's repository explains how to add one.
+
 ### Game window settings
 
 **Settings > Game window** sets the game's window size, fullscreen and its type, borderless, resizable, VSync and monitor, each starting on "Game default". The launcher writes your values into a small mod of its own, **Game window settings** (id `qm_game_window`), turned on in the active profile. The mod appends to `conf.lua`, runs the game's own `love.conf` and then sets your values, so they apply over a mod that edits the same lines. It shows on the Patches tab like any other patch. Turn it on in other profiles from the mod list, and don't use `qm_game_window` as your own mod's id.
@@ -6870,7 +7560,7 @@ A patch starts with `[[patches]]` and `[patches.<type>]`, or with `[[<type>]]` a
 
 ## qm.toml data tables
 
-In the order of the wiki's pages:
+In the order of the wiki's pages. Which game modes each one reaches: [Game modes](#what-reaches-which-mode).
 
 | Table | In `qm_features` | Section |
 |---|---|---|
