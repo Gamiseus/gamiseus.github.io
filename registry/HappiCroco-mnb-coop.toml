@@ -1,3 +1,3 @@
 repositories = ["HappiCroco/mnb-coop", "HappiCroco/happi-fixes", "HappiCroco/nono-lens", "HappiCroco/german-side", "HappiCroco/modular-soldiers"]
 # coop requires native code (happi-fixes, nono-lens, german-side and modular-soldiers need none)
-allow = ["native_ffi"]
+allow = ["native_ffi", "packed_source"]
