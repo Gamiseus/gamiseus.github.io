@@ -194,7 +194,6 @@
                   "para",
                   "french",
                   "grunt",
-                  "tank_crew",
                   "officer",
                   "volks",
                   "ss",
@@ -335,20 +334,8 @@
     },
     "campaign": {
       "additionalProperties": false,
-      "description": "The Campaign's maps: which of the game's map builders makes the battle at a step, whether it snows, and images shown while a map holds. Needs \"campaign_maps\" in qm_features. Its length and days: \"campaign_length\" as well.",
+      "description": "The Campaign's maps: which of the game's map builders makes the battle at a step, whether it snows, and images shown while a map holds. Needs \"campaign_maps\" in qm_features.",
       "properties": {
-        "days": {
-          "description": "The day the war is lost on (the game's: 333; one day per battle, more after a missed link-up). Unset: the same as length. Needs \"campaign_length\" in qm_features.",
-          "maximum": 3330,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "length": {
-          "description": "The step that wins the war (the game's: 333). The game's checks by step (weapons, vehicles, events, ribbons, snow, sectors) then read the matching step of the game's Campaign, so a shorter Campaign passes through every sector. Needs \"campaign_length\" in qm_features.",
-          "maximum": 3330,
-          "minimum": 2,
-          "type": "integer"
-        },
         "maps": {
           "items": {
             "additionalProperties": false,
@@ -470,33 +457,6 @@
                 "additionalProperties": false,
                 "description": "Where in the Campaign the entry holds: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Without it, everywhere.",
                 "properties": {
-                  "modes": {
-                    "description": "The game modes it holds in, by QM.Mode.name(); event is any special event, event:<name> one. Checked in every mode.",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "enum": [
-                            "campaign",
-                            "classic",
-                            "rush",
-                            "trench",
-                            "hasty",
-                            "close_protection",
-                            "special_operation",
-                            "proper_planning",
-                            "last_stand",
-                            "airborne_challenge",
-                            "event"
-                          ]
-                        },
-                        {
-                          "pattern": "^event:.+$",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  },
                   "not_in": {
                     "items": {
                       "oneOf": [
@@ -527,33 +487,6 @@
                             "elbe_river",
                             "berlin"
                           ]
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  },
-                  "not_modes": {
-                    "description": "Game modes it never holds in.",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "enum": [
-                            "campaign",
-                            "classic",
-                            "rush",
-                            "trench",
-                            "hasty",
-                            "close_protection",
-                            "special_operation",
-                            "proper_planning",
-                            "last_stand",
-                            "airborne_challenge",
-                            "event"
-                          ]
-                        },
-                        {
-                          "pattern": "^event:.+$",
-                          "type": "string"
                         }
                       ]
                     },
@@ -822,35 +755,8 @@
         },
         "where": {
           "additionalProperties": false,
-          "description": "The Campaign battles the civilians are in: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. An entry with steps, sectors or not_in is the Campaign's only; one with only modes and not_modes holds by them in any mode; without where, in every battle.",
+          "description": "The Campaign battles the civilians are in: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. An entry with where is the Campaign's only; without it, in every battle.",
           "properties": {
-            "modes": {
-              "description": "The game modes it holds in, by QM.Mode.name(); event is any special event, event:<name> one. Checked in every mode.",
-              "items": {
-                "anyOf": [
-                  {
-                    "enum": [
-                      "campaign",
-                      "classic",
-                      "rush",
-                      "trench",
-                      "hasty",
-                      "close_protection",
-                      "special_operation",
-                      "proper_planning",
-                      "last_stand",
-                      "airborne_challenge",
-                      "event"
-                    ]
-                  },
-                  {
-                    "pattern": "^event:.+$",
-                    "type": "string"
-                  }
-                ]
-              },
-              "type": "array"
-            },
             "not_in": {
               "items": {
                 "oneOf": [
@@ -881,33 +787,6 @@
                       "elbe_river",
                       "berlin"
                     ]
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "not_modes": {
-              "description": "Game modes it never holds in.",
-              "items": {
-                "anyOf": [
-                  {
-                    "enum": [
-                      "campaign",
-                      "classic",
-                      "rush",
-                      "trench",
-                      "hasty",
-                      "close_protection",
-                      "special_operation",
-                      "proper_planning",
-                      "last_stand",
-                      "airborne_challenge",
-                      "event"
-                    ]
-                  },
-                  {
-                    "pattern": "^event:.+$",
-                    "type": "string"
                   }
                 ]
               },
@@ -1177,10 +1056,6 @@
           "$ref": "#/definitions/local_id",
           "description": "Its name in this faction."
         },
-        "impact": {
-          "description": "No blast, smoke, fire or crater: only the soldier within frag_radius (8 unless set) of where it lands takes frag_damage, with morale_hit if set (an arrow, a musket ball). Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
-        },
         "morale_hit": {
           "description": "Morale lost nearby.",
           "minimum": 0,
@@ -1190,10 +1065,6 @@
           "description": "How big it is drawn.",
           "minimum": 0,
           "type": "number"
-        },
-        "solid_shot": {
-          "description": "With impact: every soldier within frag_radius of the line from the one who fired it to where it lands is hit (a cannon's round shot). Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
         },
         "stun_range": {
           "description": "Reach of the stun.",
@@ -1311,7 +1182,7 @@
       "type": "object"
     },
     "frame": {
-      "pattern": "^(idle|aim|fire|parry|pinned|pinCover|call|observe|dead|deadBBQ|proneAim|proneFire|unjam[12]|attack[1-4]|fragThrow[1-3]|faustToss|faustFired|reload([1-9]|10)|buringMan[1-4]|analyze|brief|bazooka[1-3]?|bazookaFired|flare[1-7]|mortar[1-4]|smoking[12]|jagerMove|bailout|[A-Za-z0-9]+_bazooka(Fired)?|(bazooka[12]?|bazookaFired|faustFired|[A-Za-z0-9]+_bazooka(Fired)?)_over)$",
+      "pattern": "^(idle|aim|fire|parry|pinned|pinCover|call|observe|dead|deadBBQ|proneAim|proneFire|unjam[12]|attack[1-4]|fragThrow[1-3]|faustToss|faustFired|reload([1-9]|10)|buringMan[1-4]|analyze|brief|bazooka[1-3]?|bazookaFired|flare[1-7]|mortar[1-4]|smoking[12]|jagerMove|[A-Za-z0-9]+_bazooka(Fired)?|(bazooka[12]?|bazookaFired|faustFired|[A-Za-z0-9]+_bazooka(Fired)?)_over)$",
       "type": "string"
     },
     "game_grenade": {
@@ -2538,35 +2409,8 @@
               },
               "where": {
                 "additionalProperties": false,
-                "description": "Where in the Campaign the variant comes: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Outside a Campaign only modes and not_modes count.",
+                "description": "Where in the Campaign the variant comes: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Outside a Campaign it comes anywhere.",
                 "properties": {
-                  "modes": {
-                    "description": "The game modes it holds in, by QM.Mode.name(); event is any special event, event:<name> one. Checked in every mode.",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "enum": [
-                            "campaign",
-                            "classic",
-                            "rush",
-                            "trench",
-                            "hasty",
-                            "close_protection",
-                            "special_operation",
-                            "proper_planning",
-                            "last_stand",
-                            "airborne_challenge",
-                            "event"
-                          ]
-                        },
-                        {
-                          "pattern": "^event:.+$",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  },
                   "not_in": {
                     "items": {
                       "oneOf": [
@@ -2597,33 +2441,6 @@
                             "elbe_river",
                             "berlin"
                           ]
-                        }
-                      ]
-                    },
-                    "type": "array"
-                  },
-                  "not_modes": {
-                    "description": "Game modes it never holds in.",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "enum": [
-                            "campaign",
-                            "classic",
-                            "rush",
-                            "trench",
-                            "hasty",
-                            "close_protection",
-                            "special_operation",
-                            "proper_planning",
-                            "last_stand",
-                            "airborne_challenge",
-                            "event"
-                          ]
-                        },
-                        {
-                          "pattern": "^event:.+$",
-                          "type": "string"
                         }
                       ]
                     },
@@ -2825,7 +2642,6 @@
         "para",
         "french",
         "grunt",
-        "tank_crew",
         "officer",
         "volks",
         "ss",
@@ -3581,35 +3397,8 @@
         },
         "where": {
           "additionalProperties": false,
-          "description": "The Campaign battles it comes in: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Outside a Campaign only modes and not_modes count, and an entry with steps, sectors or not_in and no wave is the Campaign's only.",
+          "description": "The Campaign battles it comes in: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. An entry with where and no wave is the Campaign's only.",
           "properties": {
-            "modes": {
-              "description": "The game modes it holds in, by QM.Mode.name(); event is any special event, event:<name> one. Checked in every mode.",
-              "items": {
-                "anyOf": [
-                  {
-                    "enum": [
-                      "campaign",
-                      "classic",
-                      "rush",
-                      "trench",
-                      "hasty",
-                      "close_protection",
-                      "special_operation",
-                      "proper_planning",
-                      "last_stand",
-                      "airborne_challenge",
-                      "event"
-                    ]
-                  },
-                  {
-                    "pattern": "^event:.+$",
-                    "type": "string"
-                  }
-                ]
-              },
-              "type": "array"
-            },
             "not_in": {
               "items": {
                 "oneOf": [
@@ -3640,33 +3429,6 @@
                       "elbe_river",
                       "berlin"
                     ]
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "not_modes": {
-              "description": "Game modes it never holds in.",
-              "items": {
-                "anyOf": [
-                  {
-                    "enum": [
-                      "campaign",
-                      "classic",
-                      "rush",
-                      "trench",
-                      "hasty",
-                      "close_protection",
-                      "special_operation",
-                      "proper_planning",
-                      "last_stand",
-                      "airborne_challenge",
-                      "event"
-                    ]
-                  },
-                  {
-                    "pattern": "^event:.+$",
-                    "type": "string"
                   }
                 ]
               },
@@ -3813,10 +3575,6 @@
         "casing": {
           "$ref": "#/definitions/casing"
         },
-        "charge": {
-          "description": "With ranged = false: the soldier runs at the enemy he would have fired at, as the game's zombies do. Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
-        },
         "close_range": {
           "description": "A shotgun's range: much more accurate and twice the damage up close, weaker far off. The game's: the shotgun. Needs \"weapon_kinds\" in qm_features.",
           "type": "boolean"
@@ -3888,12 +3646,6 @@
           "description": "Three misses in four shake the target's morale once more. The game's: AT rifles. Needs \"weapon_kinds\" in qm_features.",
           "type": "boolean"
         },
-        "muzzle_smoke": {
-          "description": "Seconds each shot's smoke hangs in front of the muzzle, blocking sight as a smoke grenade's does (a shot by smoke already there thickens it). Needs \"era_weapons\" in qm_features.",
-          "maximum": 30,
-          "minimum": 0,
-          "type": "number"
-        },
         "name": {
           "description": "Used as the squad UI text when there is no description.",
           "type": "string"
@@ -3916,16 +3668,6 @@
         "prone": {
           "description": "true: the soldier lies down to fire it, as with a bipod set up or an AT rifle he readies. false keeps him standing when he readies an AT rifle. Needs \"weapon_prone\" in qm_features.",
           "type": "boolean"
-        },
-        "ranged": {
-          "description": "false: a hand-to-hand weapon (a sword, a spear). Its soldier never aims or fires it; he fights in the game's hand-to-hand within 30 pixels, and still throws grenades and uses launchers. Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
-        },
-        "reload_time": {
-          "description": "Seconds a reload takes (the game's: 5.7 for every gun); its steps are scaled together. Needs \"era_weapons\" in qm_features.",
-          "maximum": 120,
-          "minimum": 0.1,
-          "type": "number"
         },
         "replaces_pickup": {
           "description": "A new weapon: the faction's soldiers get it when they pick up that game AT rifle as loot, in its place. Give it a kind like the AT rifle it replaces, so it keeps the game's AT rifle behaviour. Needs \"weapon_kinds\" in qm_features.",
@@ -3994,12 +3736,6 @@
           },
           "type": "object"
         },
-        "volley_stagger": {
-          "description": "Makes it a volley weapon: an ability with volley fires every one at once, the shots spread over this many seconds. Needs \"era_weapons\" in qm_features.",
-          "maximum": 10,
-          "minimum": 0,
-          "type": "number"
-        },
         "when_empty": {
           "$ref": "#/definitions/when_empty"
         }
@@ -4026,10 +3762,6 @@
         },
         "casing": {
           "$ref": "#/definitions/casing"
-        },
-        "charge": {
-          "description": "With ranged = false: the soldier runs at the enemy he would have fired at, as the game's zombies do. Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
         },
         "close_range": {
           "description": "A shotgun's range: much more accurate and twice the damage up close, weaker far off. The game's: the shotgun. Needs \"weapon_kinds\" in qm_features.",
@@ -4084,12 +3816,6 @@
           "description": "Three misses in four shake the target's morale once more. The game's: AT rifles. Needs \"weapon_kinds\" in qm_features.",
           "type": "boolean"
         },
-        "muzzle_smoke": {
-          "description": "Seconds each shot's smoke hangs in front of the muzzle, blocking sight as a smoke grenade's does (a shot by smoke already there thickens it). Needs \"era_weapons\" in qm_features.",
-          "maximum": 30,
-          "minimum": 0,
-          "type": "number"
-        },
         "night_sight": {
           "description": "The IR StG 44's sight: sees through smoke, spots at night and spots hidden enemies and vehicles. The game's: the IR StG 44. Needs \"weapon_kinds\" in qm_features.",
           "type": "boolean"
@@ -4101,16 +3827,6 @@
         "prone": {
           "description": "true: the soldier lies down to fire it, as with a bipod set up or an AT rifle he readies. false keeps him standing when he readies an AT rifle. Needs \"weapon_prone\" in qm_features.",
           "type": "boolean"
-        },
-        "ranged": {
-          "description": "false: a hand-to-hand weapon (a sword, a spear). Its soldier never aims or fires it; he fights in the game's hand-to-hand within 30 pixels, and still throws grenades and uses launchers. Needs \"era_weapons\" in qm_features.",
-          "type": "boolean"
-        },
-        "reload_time": {
-          "description": "Seconds a reload takes (the game's: 5.7 for every gun); its steps are scaled together. Needs \"era_weapons\" in qm_features.",
-          "maximum": 120,
-          "minimum": 0.1,
-          "type": "number"
         },
         "reveal_chance": {
           "$ref": "#/definitions/reveal_chance"
@@ -4141,12 +3857,6 @@
             ]
           },
           "type": "object"
-        },
-        "volley_stagger": {
-          "description": "Makes it a volley weapon: an ability with volley fires every one at once, the shots spread over this many seconds. Needs \"era_weapons\" in qm_features.",
-          "maximum": 10,
-          "minimum": 0,
-          "type": "number"
         },
         "when_empty": {
           "$ref": "#/definitions/when_empty"
@@ -4623,31 +4333,6 @@
           "vehicle": {
             "type": "string"
           },
-          "volley": {
-            "description": "Every soldier of the player's with a volley weapon (a faction's weapon or kind with volley_stagger, or one QM.Weapons.set gives it) and an enemy in sight fires at the nearest one at once, the shots spread over the weapons' volley_stagger. true, or { weapons = [<weapon tags>], stagger = seconds } for those weapons. Needs \"era_weapons\" in qm_features.",
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "stagger": {
-                    "maximum": 10,
-                    "minimum": 0,
-                    "type": "number"
-                  },
-                  "weapons": {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  }
-                },
-                "type": "object"
-              }
-            ]
-          },
           "weight": {
             "minimum": 0,
             "type": "number"
@@ -4743,7 +4428,7 @@
     },
     "campaign": {
       "$ref": "#/definitions/campaign",
-      "description": "The Campaign's maps, for any mod: snow (true, \"patchy\" or false), and maps, a list of entries with where (Campaign steps and sectors), builder (one of the game's map builders: beach, swamp, hedgerow, town, ruined, mortain, rural_brest, new_brest, aachen, forest, rhine, ardenne, roer, cologne, heart_of_germany), weight, snow and sprites (game image -> an image file in the mod, shown while the map holds). Step 1 on another builder than beach starts as any other battle. Needs \"campaign_maps\" in qm_features. length (the step that wins the war) and days (the day it is lost on) make a Campaign of another length, with the game's checks by step read on its scale; they need \"campaign_length\" as well. See the modding wiki's Campaign maps and waves page: https://gamiseus.github.io/wiki/campaign-maps-and-waves/"
+      "description": "The Campaign's maps, for any mod: snow (true, \"patchy\" or false), and maps, a list of entries with where (Campaign steps and sectors), builder (one of the game's map builders: beach, swamp, hedgerow, town, ruined, mortain, rural_brest, new_brest, aachen, forest, rhine, ardenne, roer, cologne, heart_of_germany), weight, snow and sprites (game image -> an image file in the mod, shown while the map holds). Step 1 on another builder than beach starts as any other battle. Needs \"campaign_maps\" in qm_features. See the modding wiki's Campaign maps and waves page: https://gamiseus.github.io/wiki/campaign-maps-and-waves/"
     },
     "civilians": {
       "description": "People of neither side on the battle map, for any mod: groups by count and Campaign battle (where), starting in and around the map's buildings, each drawn with one of its looks (a folder of frames). They wander, run from gunfire and blasts, and can be hit by stray shots and explosions; killing one can cost the shooter experience (penalty), and some can be enemy fighters in hiding (hidden). Files are relative to the mod folder. Needs \"civilians\" in qm_features. See the modding wiki's Civilians page: https://gamiseus.github.io/wiki/civilians/",
@@ -5929,35 +5614,8 @@
           },
           "where": {
             "additionalProperties": false,
-            "description": "Where it is drawn: modes and not_modes (game modes, by QM.Mode.name()), and in the Campaign steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Outside a Campaign only modes and not_modes count. Needs \"campaign_where\" in qm_features.",
+            "description": "Where in the Campaign: steps (player.gainz, one per battle won), sectors (by number 1 to 19 or name; a list, or sector -> \"always\" or a weight there) and not_in. Outside a Campaign it has no effect. Needs \"campaign_where\" in qm_features.",
             "properties": {
-              "modes": {
-                "description": "The game modes it holds in; event is any special event, event:<name> one.",
-                "items": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "campaign",
-                        "classic",
-                        "rush",
-                        "trench",
-                        "hasty",
-                        "close_protection",
-                        "special_operation",
-                        "proper_planning",
-                        "last_stand",
-                        "airborne_challenge",
-                        "event"
-                      ]
-                    },
-                    {
-                      "pattern": "^event:.+$",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "type": "array"
-              },
               "not_in": {
                 "items": {
                   "oneOf": [
@@ -5988,33 +5646,6 @@
                         "elbe_river",
                         "berlin"
                       ]
-                    }
-                  ]
-                },
-                "type": "array"
-              },
-              "not_modes": {
-                "description": "Game modes it never holds in.",
-                "items": {
-                  "anyOf": [
-                    {
-                      "enum": [
-                        "campaign",
-                        "classic",
-                        "rush",
-                        "trench",
-                        "hasty",
-                        "close_protection",
-                        "special_operation",
-                        "proper_planning",
-                        "last_stand",
-                        "airborne_challenge",
-                        "event"
-                      ]
-                    },
-                    {
-                      "pattern": "^event:.+$",
-                      "type": "string"
                     }
                   ]
                 },
@@ -6419,7 +6050,7 @@
                 "type": "number"
               },
               "where": {
-                "description": "Where it is put down: modes and not_modes (game modes, any mode), and in the Campaign steps, sectors, not_in.",
+                "description": "Where in the Campaign it is put down: steps, sectors, not_in.",
                 "type": "object"
               }
             },
@@ -8049,7 +7680,7 @@
                   "type": "number"
                 },
                 "where": {
-                  "description": "Where it can be picked: modes and not_modes (game modes, any mode), and in the Campaign steps, sectors, not_in.",
+                  "description": "Where in the Campaign it can be picked: steps, sectors, not_in.",
                   "type": "object"
                 }
               },
