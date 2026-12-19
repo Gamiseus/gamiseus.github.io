@@ -2,6 +2,11 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.7
+
+- a Contributors page in the top bar thanks everyone who has helped build QuarterMaster, with each one's changes in a list that opens with a click
+- the wiki can fold a long list away the same way
+
 ## 1.2.6
 
 - the mod list names the QuarterMaster each listed release needs (its `min_qm` and `qm_features`, from the release's own files), so the launcher can tell before an import that a mod would be skipped
