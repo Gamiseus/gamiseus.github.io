@@ -23,9 +23,9 @@ env:
   # release, then change the tag and the SHA-256 here and in check-registration.yml in one
   # commit.
   BUILDER_REPO: Gamiseus/QuarterMaster
-  BUILDER_TAG: qm-site-builder-v1.2.5
+  BUILDER_TAG: qm-site-builder-v1.2.8
   BUILDER_ASSET: qm-site-builder.exe
-  BUILDER_SHA256: 6bb2d5ef1c6e67fa4f2229413efbff63164d8721cf8cdfd7af46fa99a2f1e07e
+  BUILDER_SHA256: 0c1b7c17528a407b309ae89462866e28342ecaf135b6228819cdec7368da35f2
 
 jobs:
   build:
@@ -92,6 +92,8 @@ jobs:
           )
           if (Test-Path state/owners.json) { $options += "--owners", "state/owners.json" }
           if (Test-Path state/index.json) { $options += "--previous-index", "state/index.json" }
+          # The live site is built from main: the Contributors page once main has its file.
+          if (Test-Path content/contributors.md) { $options += "--contributors", "content/contributors.md" }
           # Files in static/ replace the builder's own stylesheet, script, font or logo.
           if (Test-Path static) { $options += "--static", "static" }
           & "./builder/$env:BUILDER_ASSET" build @options

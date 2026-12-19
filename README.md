@@ -10,6 +10,7 @@ QuarterMaster is a mod manager for *Mud and Blood*. The site is where players fi
 | [Modding wiki](https://gamiseus.github.io/wiki/) | How to make a mod, from replacing a sound to patching game code. |
 | [Changelog](https://gamiseus.github.io/changelog/) | What changed in each version of QuarterMaster. |
 | [Download](https://github.com/Gamiseus/QuarterMaster/releases) | QuarterMaster itself. |
+| [Contributors](https://gamiseus.github.io/contributors/) | Who has helped build QuarterMaster. |
 
 ## Listing your mod
 
