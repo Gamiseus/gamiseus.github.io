@@ -2,6 +2,10 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.6
+
+- the mod list names the QuarterMaster each listed release needs (its `min_qm` and `qm_features`, from the release's own files), so the launcher can tell before an import that a mod would be skipped
+
 ## 1.2.5
 
 - a mod's summary in the list and on its page may be up to 200 characters; one taken from the mod's description ends at a whole word with "…" instead of stopping mid-word
