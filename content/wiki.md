@@ -7260,7 +7260,9 @@ The site finds `qm.toml` files up to three folders deep: at the repository's roo
 
 Create a GitHub release and attach the archive: a `.zip` holding the mod folder with its `mod.json` (as `qm pack` builds), or a launcher `.qmpack`, which can hold several mods, exported with **Put every mod's files in the modpack** on (without it, a modpack only names mods Browse already lists).
 
-Only the **latest** release is listed. The site checks that the archive holds a `mod.json` with the id of the folder that published it, and records the archive's SHA-256. The launcher refuses a download whose hash differs, so never replace a release's files; publish a new release instead.
+The **latest** release is the mod's listing. The site checks that the archive holds a `mod.json` with the id of the folder that published it, and records the archive's SHA-256. The launcher refuses a download whose hash differs, so never replace a release's files; publish a new release instead.
+
+**Older releases and betas.** Of your last ten releases, the others that hold the mod are offered too, checked and hashed the same way: players pick one from the card's **Versions**. A picked version installs beside the one they have, for their active profile only. A beta is a release marked **Set as a pre-release** on GitHub, or one whose version says so (`1.2.0-beta.1`, `1.2.0-rc.1`); GitHub never makes a pre-release the latest, so the listing stays on your finished release. A player on a beta is offered the next beta or the finished release as updates; everyone else gets finished releases only. Each version's `min_qm` and `qm_features` show on it, so players see what it needs.
 
 ### What the site checks
 
@@ -7292,7 +7294,7 @@ These are held for the site's owner to decide on:
 | Packed code (a line over 4,000 characters, long encoded blocks), scripts the game doesn't run (`.bat`, `.py`), nested archives | |
 | A pull request from an account under a week old, or not from the repositories' owner | A public member of the owning organization counts as the owner. |
 
-Network access, raw file access and run-time code loading alone aren't held; the mod's page lists them under "Can do". A refused or held release isn't listed: the previous one stays until it is cleared, and its page says a newer release is being checked. `qm lint` shows these capability findings before you publish.
+Network access, raw file access and run-time code loading alone aren't held; the mod's page lists them under "Can do". A refused or held release isn't listed: the previous one stays until it is cleared, and its page says a newer release is being checked. A held older release or beta is left out of **Versions**. `qm lint` shows these capability findings before you publish.
 
 ### Several mods in one repository
 
