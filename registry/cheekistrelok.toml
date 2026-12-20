@@ -1,1 +1,1 @@
-repository = "cheekistrelok/MudandBloodRecon"
+repositories = ["cheekistrelok/MudandBloodRecon", "cheekistrelok/MudandBloodDebugMenu"]
