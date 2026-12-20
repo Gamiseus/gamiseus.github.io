@@ -1,1 +1,2 @@
-repository = "cheekistrelok/MudandBloodRecon"
+repositories = ["cheekistrelok/MudandBloodRecon", "cheekistrelok/MudandBloodDebugMenu"]
+allow = ["hidden_access"]
