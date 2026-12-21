@@ -270,6 +270,8 @@ Each page names the feature its keys need. All of them, oldest first:
 | `campaign_length` | [`[campaign]` `length` and `days`](#the-wars-length-length-and-days), `QM.Campaign.setLength` | 2.6.0 |
 | `crews` | [Crews who leave their vehicles](#crews-who-leave-their-vehicles-qmcrews): `[units.tank_crew]`, a `bailout` frame, `QM.Crews`, `crew_bailed_out` | 2.6.0 |
 | `era_weapons` | [Weapons of another era](#weapons-of-another-era): `ranged`, `charge`, `reload_time`, `muzzle_smoke`, `volley_stagger`, an ability's `volley`, `[[explosions]]` `impact` and `solid_shot`, `soldier_fired` | 2.6.0 |
+| `object_buffs` | [Buffs held by map objects](#buffs-held-by-map-objects): `held_by` `objects` and `trees`, an aura's `scale`, `max` and `targets = "objects"`, and the numbers `cover`, `sight`, `blast_resist`, `burns` and `damage_per_second` | 2.6.0 |
+| `map_groups` | [Groups](#groups-objects-trees-and-rocks-by-rules) in a map type: `[map_types.<key>.groups]` | 2.6.0 |
 | `resources` | [Resources](#resources-resources): `[resources]` in `qm.toml` and a faction, `cost` on skills, weapons and abilities, a buff's `drain`; `QM.Resources` | 2.4.0 |
 
 ---
@@ -928,6 +930,68 @@ In a faction, `held_by` means the faction's own side unless it sets `side`. Need
 
 Game files: `includes/urb_engine.lua` (`buffUpdate`, `soldierRankTell`, `massTactical`).
 
+### Buffs held by map objects
+
+Objects on the map hold buffs too: a car, the sandbags, every tree. Their aura reaches the soldiers near them, and a buff can give numbers to the objects themselves.
+
+```toml
+[buffs.woods]
+name = "Woods"
+time = "lasting"
+move_bonus = -10
+stealth = 20
+held_by = { trees = true }
+aura = { radius = 60, targets = "all", scale = 0.5, max = 4 }   # thicker woods, slower going
+
+[buffs.sandbag_wall]
+time = "lasting"
+cover = 15
+blast_resist = 50                       # one blast in two leaves it standing
+held_by = { objects = ["sandBags"] }
+
+[buffs.field_engineer]
+time = "lasting"
+cover = 10
+held_by = { classes = ["engy"] }
+aura = { radius = 120, targets = "objects" }   # the cover round an engineer holds better
+
+[buffs.razor_wire]
+time = "lasting"
+damage_per_second = 2                   # cuts whoever pushes through
+held_by = { objects = ["barbWire"] }
+aura = { radius = 40, targets = "all" }
+```
+
+| `held_by` key | Held by |
+|---|---|
+| `objects` | Map objects of these names while they stand: a [map object's](#objects-on-the-map-map-and-place) name (`"car"`, `"sandBags"`, `"hayStack"`) or the name of the game image it is drawn with. |
+| `trees` | `true` for every tree, or a list of the game's tree types (1 to 10). |
+
+An object has no side of its own: it holds a buff for the buff's side (in a faction, the faction's), and an object [placed](#objects-on-the-map-map-and-place) with a `side` holds only that side's buffs. `"allies"` then means that side's soldiers.
+
+| `aura` key | Meaning |
+|---|---|
+| `scale` | Each further holder in reach adds this share of the buff's numbers: with `scale = 0.5`, a soldier among three trees gets the numbers twice over. Unset, several holders give the buff once. |
+| `max` | The most holders counted with `scale`, 5 unless set. |
+| `targets = "objects"` | The buff's object numbers go on every object within `radius` of a holder, soldier or vehicle; no soldier gets it from the aura. |
+
+The object numbers, added up over every buff an object holds or that reaches it:
+
+| Number | Effect on the object |
+|---|---|
+| `cover` | -100 to 100: added to the cover the game lays with the object (sandbags, a wall, a building's floors), kept from 0 to 100. A tree or a decoration has no cover to add to. |
+| `sight` | 0 to 1000: the object blocks sight within this radius, as a smoke cloud does. |
+| `blast_resist` | 0 to 100: the chance in 100 that an explosion that would take the object (a tree, a standing object, a decoration or a building) leaves it standing. |
+| `burns` | 0 to 100: each second, the chance in 100 that a fire near the object catches it and starts a fire of the game's on it, as big as the object (its width / 25, 3 to 20). When that fire is out, the object has burnt down: destroyed as a blast leaves it, and it never catches again. At most 20 objects burn at once. |
+
+`damage_per_second` (0 to 1000) is for soldiers: the health taken each second from whoever has the buff, through an aura or any other way. He dies at 10 health or less, as with the game's other damage.
+
+The holders are found again when the map's objects change (an object put down, destroyed or removed), not every second; object numbers come off when the buff stops reaching the object. Needs `object_buffs` in `qm_features`.
+
+Template: [`object-auras`](#starting-from-a-template).
+
+Game files: `includes/urb_engine.lua` (`los`, `removeSmokeLos`, `buffUpdate`), `includes/particlesSystem.lua` (`destruction`, `createFire`), `includes/mapBuild.lua` (`createTree`).
+
 ### Drain: a buff that costs a resource
 
 `drain = { battery = 1 }` takes that much a second from the soldier's [resources](#resources-resources) while he has the buff (a scope's battery, a sprint's stamina). When he can't pay, the buff comes off; a buff he holds (through `held_by`, class, weapon, perk or aura) stays off until he has 5 seconds' worth again. A soldier without that resource holds it for free. Needs `resources` in `qm_features`.
@@ -957,7 +1021,7 @@ QM.Skills.add({ class = "medic", name = "Second wind", description = "allies nea
 | `QM.Buffs.near(soldier, name, radius, who)` | Gives it once to every soldier within `radius`: `"allies"` (his side, him too), `"squad"`, `"enemies"` or `"all"`. Returns how many. For a lasting one, use an [`aura`](#auras-unit-and-rank-buffs). |
 | `QM.Buffs.in_front(soldier, other)` | Whether `other` is in the soldier's front 120 degrees, for a one-way buff. |
 | `QM.Buffs.class(class, name, side)` | A buff every soldier of a class holds (only on `side`, if given); `nil` takes it away. |
-| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the game's numbers and `QM.Buffs.NUMBERS` [QuarterMaster's](#quartermasters-buff-numbers). |
+| `QM.Buffs.get(name)` | A buff's definition. `QM.Buffs.GAME` holds the game's buffs, `QM.Buffs.STATS` the game's numbers, `QM.Buffs.NUMBERS` [QuarterMaster's](#quartermasters-buff-numbers) and `QM.Buffs.OBJECT_NUMBERS` [the object numbers](#buffs-held-by-map-objects). |
 | `QM.Buffs.total(soldier, number)` | One number summed over his buffs, such as `"damage_resist"` or `"plates"`. |
 | `QM.Buffs.plates(soldier)`, `QM.Buffs.refill(soldier)` | His plates left and the most he can carry; fills them. Needs `buff_numbers`. |
 
@@ -3595,7 +3659,8 @@ maps = [{ where = { sectors = ["aachen"] }, builder = "old_town" }]
 | Key | Meaning |
 |---|---|
 | `name` | Shown in the Mod Engine and messages; the key unless set. |
-| `length` | 3000 to 40000 (the game's maps are 12600); the battle's own unless set. In the Campaign, battle conditions that lengthen or shorten the field still apply. |
+| `length` | 3000 to 65535 (the game's maps are 12600); the battle's own unless set. In the Campaign, battle conditions that lengthen or shorten the field still apply. |
+| `height` | 720 (the game's) to 65535. The type's roads, buildings, ground, objects and groups fill the whole height, and `QM.Maps.size()` reports it. The game's camera, interface and soldiers' moves stay in the top 720: a battle shows the rest only with a mod that moves them down the map. Counts per length (`density`, and the most trees, rocks and the rest a map holds) are for a strip 720 high, so a taller map gets more in proportion. |
 | `start` | One of the game's Campaign [builders](#campaign-maps-campaign), run first for what only it lays (the `roer` river and its bridges, the `beach` landing); the type's pieces go on top. In the Campaign it also sets the map sounds (`ruined`'s without it). Unless set, the map starts empty. |
 | `background` | `bg`, `mudBg`, `bgSnow`, `bgCologne`, `bgBrest` or `bgBrestActual`; the battle's own unless set. |
 | `snow` | `true`, `"patchy"` or `false`, as in [`[campaign]`](#campaign-maps-campaign); the battle's own unless set. A Campaign entry's `snow` wins. |
@@ -3706,6 +3771,267 @@ The rooftop is drawn over its roof and fades with it when soldiers go inside. On
 
 Game files: `includes/urb_engine.lua` (`buffer`), `includes/drawFiles.lua` (`drawState0`).
 
+### Groups: objects, trees and rocks by rules
+
+A group puts down a set of members by rules: how many, how far apart, how large, and where they gather or keep away. Groups come after the map type's own keys (roads, buildings, trees, objects), so a map type that has none builds as before.
+
+```toml
+[map_types.example_woods]
+length = 9000
+roads = [{ kind = "dirt", count = 2 }]
+
+[map_types.example_woods.groups.trees]
+members = [{ id = "oak", tree = 2, weight = 3 }, { id = "pine", tree = 9 }]
+count = 120
+spacing = { min = 70, max = 160 }                 # no two closer than 70
+scale = { average = 1, min = 0.8, max = 1.3 }
+near = [{ group = "roads", weight = -10, range = 120 }]   # never within 120 of a road
+noise = { size = 900, threshold = 0.35 }          # in patches, with clearings between
+buffs = ["example_mod:woods"]                     # held by every tree it puts down
+
+[map_types.example_woods.groups.trees.children.undergrowth]
+members = [{ rock = 2, parents = ["oak"] }, { image = "map/bush.png", as = "decal" }]
+per_parent = { min = 1, max = 3 }
+parent_distance = { min = 20, max = 90 }
+
+[map_types.example_woods.groups.verges]
+members = [{ object = "hayBale" }, { object = "fence1" }]
+density = 4                                       # 4 for each 1000 of length
+edge_weight = 8                                   # hugging the top and bottom
+centre_weight = -8
+edge_distance = { min = 40 }
+```
+
+**Members.** Each place takes one member, picked by `weight` (1 unless set): one of the game's map `object`s, a `tree` (1 to 10) or `rock` (1 to 5) of the game's, or an `image`, a file in the mod drawn `as` a standing object (the default), a `tree` (over the soldiers, blocking sight within its radius) or a `decal` (flat on the ground). A member also takes `cover`, `destroyed`, `rotation`, `size`, `side`, a tree's `radius`, `where` and `buffs` (held by its pieces only). Its `id` names it for `parents` and for buffs (`held_by.objects = ["<mod id>:<id>"]`).
+
+| Key | What it does |
+|---|---|
+| `count`, `density` | How many, or how many for each 1000 pixels of length of a strip 720 high (`count` wins when both are set). With neither, as many as the spacing allows. `count = 0` puts none down by the group's rules: a group only [hand placements](#map-types-map_types) fill. |
+| `chance` | The chance in 100 that the group is on a map at all, rolled for each seed (100). |
+| `vacant` | The chance in 100 that each of its places is left empty: a gap among its pieces, an empty lot along a street (0). Each place rolls once; an empty one counts toward `count` and is no shortfall. |
+| `rooftops` | A rooftop on the group's buildings that have a roof, as the map type's [`rooftops`](#map-types-map_types): what stands there, its chance (50) and the buildings it goes on. |
+| `area` | `{ from, to, top, bottom }`, a box given by where its four sides are, in game pixels. `from` and `to` are its left and right sides, counted along the map from the squad's start (0) to the far end; `top` and `bottom` are its top and bottom sides, counted down from the top edge (0) to the bottom edge (720). A side left out is the map's own edge: `{ top = 0, bottom = 100 }` is the strip along the top edge, `{ top = 620 }` the strip along the bottom. |
+| `spacing` | A number or `{ average, min, max }`: no two members of the group closer than `min`; a number n means a `min` of 0.8 n. With neither `count` nor `density`, members fill the area about this far apart (40 to 120 unless set). |
+| `scale` | A number or `{ average, min, max }`, most near the average: 1 is the piece's usual size: a game tree's or rock's as the game draws them, an object's as the game's; an image drawn as an object takes the size of the game object it stands on (as a [place entry's](#objects-on-the-map-map-and-place) does), an image drawn as a tree or decal its own. |
+| `rotation`, `rotation_jitter` | `"random"` (the default), degrees, or `{ face = "<group>" }`, toward that group's nearest member; jitter adds up to that many degrees either way. |
+| `edge_distance`, `end_distance` | `{ min, max }` from the nearer of the top and bottom edges, or of the map's start and far end: hard limits. `edge_distance = { min = 100 }` keeps a strip 100 pixels deep clear along both edges. |
+| `edge_weight`, `centre_weight` | -10 to 10: toward (above 0) or away from (below 0) the top and bottom edges, or the middle of the height. Together they make bands. |
+| `start_weight`, `end_weight`, `middle_weight` | The same along the length: the player's start, the far end, the middle. |
+| `falloff` | How the weights fade: `"smooth"` (the default) or `"linear"`. |
+| `keep_start_clear` | Nothing nearer the start than this (600), where the squad deploys. |
+| `near` | `{ group, weight, range }`: toward or away from another group of the map type, or the map's `roads`, `buildings`, `objects`, `trees` or `rocks`; full within `range`, fading to none at twice it. 10 is a hard rule (always within range), -10 too (never within it). |
+| `noise` | `{ size, threshold, weight }`: patches about `size` across (400) from smooth noise, none where it is below `threshold` (0 to 1; 0 unless set), members likelier where it is high by `weight` (10). |
+| `clumps` | `{ count, radius }`: `count` centres (3) put at random in the area, members only within `radius` (200) of one, thicker toward its middle. Clumps hold only so many: a larger `count` or `density` leaves the rest finding no room. `clumps = {}` turns them on with those defaults. |
+| `overlap` | What members may stand on: `true` for anything, or a list of `road`, `building`, `object`, `tree`, `rock`. Otherwise they keep clear of all five (a decal of buildings only), `pad` apart (6). |
+| `priority` | Groups with more go first (50). A group a near-rule names goes before the group naming it. |
+| `where` | Only where this holds, as a [`where`](#where-in-the-campaign-where) block. |
+| `buffs` | [Buffs held](#buffs-held-by-map-objects) by everything the group puts down. |
+
+A weight multiplies how likely a spot is: 10 makes it ten times as likely where its rule holds fully, -10 never. Edge, centre and end weights are curves, so even at -10 a few members can fall where the curve has not yet reached zero; `edge_distance` and `end_distance` are hard.
+
+**Children.** `children` are groups put down round each member of their group: `per_parent` of them (a number or `{ min, max }`), `parent_distance` from it (`{ min, max }`, 0 to 80 unless set), or `on_parent = true` on its spot. A child's member with `parents` goes only round parents of those member ids. A child keeps its own spacing and rules, and may stand on its own parent.
+
+**Lines across and along the map.** A group with `span = "across"` lays a line of its members from the top edge to the bottom one, `"along"` from the start to the far end: `count` of them (1), at places its rules pick (`area`, weights, `near`), at least `spacing` apart (a number, or its `min`; 300 unless set). Spans go before other groups unless `priority` says otherwise (a span's is 90). Pieces go end to end (`span_by = "repeat"`) or one is stretched to the whole line (`"scale"`); `span_from` sets which end the pieces start from (`"top"`, `"bottom"`, `"start"`, `"end"` or `"centre"`, from both ends), `span_bounds = "overflow"` lets whole pieces run past the edges, and inside the map `span_fit = "scale"` scales every piece to fit where `"edges"` (the default) lays the end piece whole, moved back over its neighbour to end at the edge (the game scales an image both ways at once, so a piece is never cut or squeezed). `pieces = { start, middle, ending }` names the members for the first piece, those between and the last.
+
+`road = true` (dirt), `"dirt"` or `"cobble"` makes a span one of the game's roads: its pieces of the game's road images drawn in the roads' layer (pieces of the mod's own images as decals over it, since the game draws roads by name), with its floor, cleared of trees as the game clears its roads, kept off by buildings and other groups, and, along the map, driven along by vehicles coming in. With no members its pieces are the game's road image. `junction` names a member put where it crosses a road span the other way, and [`QM.Maps.crossings()`](#map-types-qmmaps) lists the crossings.
+
+```toml
+[map_types.example_village.groups.lane]
+span = "across"
+road = "dirt"
+count = 2
+spacing = 1500
+area = { from = 1500, to = 7000 }
+
+[map_types.example_village.groups.high_street]
+span = "along"
+road = "cobble"
+area = { top = 330, bottom = 390 }
+
+[map_types.example_village.groups.houses]
+members = [{ object = "smallHouse", weight = 2 }, { object = "tinyHouse" }, { object = "workshop" }]
+along = { group = "high_street", side = "both", setback = { min = 20, max = 60 }, gap = 50 }
+area = { from = 1200 }
+count = 14
+```
+
+**Along a line.** A group with `along = { group, side, setback, gap }` sets its members beside a span group's lines, one after another `gap` apart (40), each `setback` from the line's edge (`{ min, max }`, 20 to 40), on `side` `"both"` (the default), `"left"` (above a line along the map, left of one across it) or `"right"`. Buildings are turned so a door faces the line, as a map type's streets turn theirs. Never on the line, nor on anything else. `fill` sets more behind each one, away from the line, `gap` apart: `"one"` (the default), `"fill"` (as many as fit, up to 10) or a number. Where another line runs beside it on that side, `align` sets each member against this line (`"near"`, the default), centred between the two (`"centre"`), or against the other (`"far"`). `no_room` says what to do where a member doesn't fit: `"smaller"` (the group's smallest member) and `"widen"` (set right at the line's edge) are tried there first, in the order given; then `"shift"` (along a little, the default, at most `shift_max`) or `"skip"` (leave an empty lot).
+
+`river = true` makes a span a river: its pieces are the game's river image unless the group gives members, water lies along it (soldiers in it are slowed, as in the game's rivers), and trees and rocks the map type's own keys left beside it are cleared. Where a road span crosses it, the river group's `bridge` member goes down on the crossing, its deck along the road (unturned, it runs down the map, as a road piece does), and the water under the road becomes a wooden floor that slows no one. `ford_chance` (0 to 100) is the chance that a crossing is a ford instead: no bridge, and the water stays. `QM.Maps.crossings()` gives a crossing's `shape` as `"bridge"` or `"ford"`. A river and a road can't be the same span.
+
+```toml
+[map_types.example_valley.groups.stream]
+span = "across"
+river = true
+ford_chance = 25
+bridge = "planks"
+members = [{ id = "planks", image = "map/bridge.png", as = "decal" }]
+```
+
+**Shapes, patterns and masks.** `shape = { kind, ... }` holds a group to a shape, as `area` holds it to a box: `"rect"` (`x0`, `y0`, `x1`, `y1`), `"ellipse"` (`x`, `y`, `rx`, `ry`), `"polygon"` (`points = [[x, y], ...]`), `"blob"` (`x`, `y`, `radius`, and `roughness` from 0 to 1: a circle with a ragged edge) or `"band"` (`group`, `width`: within half the width of that span group's lines). `pattern = { kind, spacing, jitter, angle }` takes the group's spots from a pattern instead of scattering them, then checks each as usual: `"grid"`, `"rows"` or `"staggered"` (every other row moved half a step), `spacing` a number or `[across, down]`, each spot moved by up to `jitter`, the whole turned by `angle` degrees. On a span, a pattern lays its lines at regular places, one every `spacing` across its area, as a grid of blocks has a street every block; `count` caps them, else there is one at each place. `mask = "<picture>"` stretches a greyscale picture in the mod over the group's area, and its brightness is the density: black, none; white, the most.
+
+```toml
+[map_types.example_farmland.groups.orchard]
+members = [{ tree = 3 }]
+area = { from = 3000, to = 4200, top = 80, bottom = 300 }
+pattern = { kind = "staggered", spacing = [90, 70], jitter = 8 }
+
+[map_types.example_farmland.groups.pond_reeds]
+members = [{ image = "map/reeds.png", as = "decal" }]
+count = 40
+shape = { kind = "ellipse", x = 6000, y = 500, rx = 260, ry = 120 }
+
+[map_types.example_farmland.groups.woods]
+members = [{ tree = 9 }]
+density = 30
+mask = "map/woods_mask.png"   # painted: white where the woods are
+```
+
+**Bending lines, and where they end.** `curve` (0 to 10) makes a line wander; 0, the default, keeps it straight. A bending line stays on the map, drifts back toward where its rules put it, and lays its pieces turned along each bend; `pieces.bend` names a member laid over each bend. `span_start` and `span_end` cut a line short: a distance along its run (down from the top for a line across, from the start for one along), or the name of a span group, so the line starts or ends where it first meets one of that group's lines. That group goes down first. A line that meets none of its lines is not laid and counts as no room. A line shorter than one piece gets one piece, ending at the junction and running past the map's edge.
+
+`junction` names the member put where a road span meets another road, or `junction = { cross, t, l }` names one for each shape: `cross` where two roads cross, `t` where one ends at the other, `l` where both end. Unturned, a T piece's stem points down and an L piece's arms point right and down; each is turned to the roads it joins. A shape with no piece of its own takes the other road's. Crossings closer than `junction_spacing` (200) are one junction, and `junction_clear` keeps a square that wide clear round each one. Buildings set `along` a bending line follow it without turning with it, and vehicles drive along a bending road along the map.
+
+```toml
+[map_types.example_farmland.groups.track]
+span = "along"
+road = "dirt"
+curve = 6
+area = { top = 300, bottom = 420 }
+
+[map_types.example_farmland.groups.farm_lanes]
+span = "across"
+road = "dirt"
+count = 2
+spacing = 2000
+span_end = "track"   # each lane ends at the track, in a T
+```
+
+**Lines round a group.** A group with `line = { around = "<group>" }` lays a line of its members round each member of that group (a fence round a farmyard), `pad` outside its box (30); with `line = { shape = { ... } }` it follows the edge of a `"rect"`, `"ellipse"` or `"polygon"` shape instead (a hedge round a field). Straight pieces go end to end; a piece's length is its image's height (or `piece_length`), and unturned it runs down, as a span's does. `pieces` names members by id: `straight` (the first member unless set), `corner` at each corner (unturned, its arms go right and down), `tower` in place of every `tower_every`-th straight piece, `gate` where a road crosses the line (turned along it; a gap without one, `gap` wider), and `ending` where the line meets a group it `joins` (walls of two compounds side by side). A piece that meets anything else is left out, and nothing goes off the map. The group goes down after the one it goes round.
+
+```toml
+[map_types.example_farmland.groups.farmyard_fence]
+line = { around = "farmyards", pad = 40, tower_every = 8, pieces = { straight = "rail", gate = "gate" } }
+members = [{ id = "rail", object = "fence1" }, { id = "gate", image = "map/gate.png", as = "decal" }]
+```
+
+**Marked areas.** `mark = { kind, radius, effects }` leaves an area round each member the group puts down: its box, or a circle of `radius`. `kind` is `"impassable"` unless set, or a name of your own (`"water"`). QuarterMaster still moves soldiers as the game does; it lists the areas for Lua ([`QM.Maps.areas(kind)`](#map-types-qmmaps)), for a mod that routes round them. `effects` are buffs held by every soldier while he is inside one, for when nothing routes round it:
+
+```toml
+[map_types.example_marsh.groups.deep_water]
+members = [{ image = "map/pool.png", as = "decal" }]
+count = 6
+spacing = 400
+overlap = true
+mark = { kind = "water", radius = 60, effects = ["example_mod:wading"] }   # slowed while in it
+```
+
+**Where it draws, and other looks.** A member's `layer` says where its pieces draw: `"ground"` (among the game's ground patches, under the roads, drawn at the group's `scale`), `"flat"` (a decal), `"standing"` (an object) or `"over"` (over the soldiers, as a tree's crown is, but hiding no one and casting no shadow, for awnings and canopies; a blast leaves its `destroyed` image, or nothing). Its kind's layer unless given. `looks = [{ image, destroyed, where, snow, factions, weight }]` gives a member other looks: as each piece goes down, one is picked by `weight` (1) among those that hold: `where` (a [where block](#where-in-the-campaign-where)), `snow` (`true` only on a battle with snow, `false` only without) and `factions` (only when either side is one of these faction replacements). When none holds, the piece has the member's own look.
+
+A ground member (`layer = "ground"`, or `as = "ground"`) of the mod's own picture can be made as the mod loads: `tile = { width, height }` repeats it over that size, and `blend` fades its edges, over that many pixels or `"round"` (from 70% of the way out to an oval's edge). Full snow takes away the game's ground patches; a mod's own stay, and their `looks` can give them snow.
+
+```toml
+[map_types.example_woods.groups.pines]
+members = [{ tree = 9, looks = [
+  { image = "map/pine_snow.png", snow = true },
+  { image = "map/pine_dry.png", factions = ["example_army"], weight = 2 },
+] }]
+density = 4
+
+[map_types.example_woods.groups.awnings]
+members = [{ image = "map/awning.png", layer = "over" }]
+count = 3
+```
+
+**Hills.** A group with `hill = { radius, crest, buff }` makes a hill round each of its pieces (a patch of the game's ground unless it gives members): a [marked area](#groups-objects-trees-and-rocks-by-rules) of kind `"hill"`, `radius` across (200), whose soldiers hold high ground, a buff like the game's own (10 more damage resistance, detection and damage; `buff` names another), and two slopes either side of a flat `crest` (a third of the radius) that slow soldiers walking up them, as the game's slopes do: from the west going east, from the east going west. With `ridge = true` its crest also blocks sight across it, unless whoever looks or is looked at stands on the hill.
+
+**Ruins and old shelling.** `state = { destroyed, burnt }` on a group or a member (a member's over its group's) puts each piece down as a blast left it, by chances in 100: the game's own destruction on that piece alone, so it leaves the wreck a blast leaves (or a mod's destroyed image), with no flying debris, sound or later blasts. The game's blasts destroy objects, trees and concrete bunkers; houses stay standing. A piece that isn't destroyed is burnt by the `burnt` chance: a burnt patch under it. `rubble = { group, radius }` names a group put round each destroyed piece as children go round a parent (`per_parent`, `parent_distance`; `radius` the farthest, 80).
+
+A group with `shelling = { radius, destroyed, scorch }` is old shelling: its members are the holes (the game's crater unless it gives its own), placed by its rules after the other groups (its `priority` is 10 unless set). Round each hole, within `radius` (80), every object and tree is destroyed by the `destroyed` chance (50), and the ground is scorched by the `scorch` chance (30).
+
+```toml
+[map_types.example_front.groups.farms]
+members = [{ object = "farmHouse" }, { object = "hayStack", state = { destroyed = 60 } }]
+count = 6
+state = { burnt = 40, rubble = { group = "debris" } }
+
+[map_types.example_front.groups.debris]
+members = [{ object = "rubble" }, { object = "plankPile" }]
+per_parent = { min = 1, max = 3 }
+
+[map_types.example_front.groups.old_barrage]
+count = 25
+area = { from = 4000, to = 9000 }
+shelling = { radius = 100, destroyed = 70, scorch = 40 }
+```
+
+**In battle.** A member's `on_destroyed = { explosion, fire, spawn, buff }` happens when one of its pieces is destroyed, after the game's own destruction: an explosion of that tag at its spot (one of the game's, or one a mod registers under `[[explosions]]`), a fire of the game's of that size, pieces of the map type's `spawn` group round the spot (`per_parent` of them, within `parent_distance`; that group isn't put down when the map is built), and a buff held by what the piece left (its wreck). A blast setting off a blast that sets off another stops five deep. `light = { size }` makes a piece light the night as a fire of that size near the screen does, with no flames, harm or spreading. Sizes are the game's fire sizes: a fire of 4 is a small one.
+
+`spawns`, `garrison`, `zone`, `objective` and `spawn_zone` on a member are kept on each piece, as given, and [`QM.Maps.with(key)`](#map-types-qmmaps) lists the pieces carrying one: QuarterMaster does nothing with them itself yet, so a mod's Lua can.
+
+```toml
+[map_types.example_depot.groups.fuel]
+members = [{ object = "tanker", on_destroyed = { fire = 8, spawn = "wreckage", buff = "example_mod:smoke" } }]
+count = 2
+
+[map_types.example_depot.groups.wreckage]
+members = [{ object = "rubble" }, { object = "crate" }]
+per_parent = { min = 2, max = 4 }
+parent_distance = { min = 40, max = 150 }
+
+[map_types.example_depot.groups.lamps]
+members = [{ object = "barrel", light = { size = 6 } }]
+count = 4
+```
+
+**Rules per parent.** A child group's `by_parent = { "<member id>" = { ... } }` gives its own rules round parents of that member: `on_parent`, `parent_distance` and `per_parent` over the group's, `members` (the child's member ids that go there), and `pattern` with `pattern_radius` and `pattern_count`: `"ring"` (evenly round the radius), `"cluster"` (close in, within a third of it), `"scatter"` (anywhere within it) or `"line"` (across it, through the parent).
+
+```toml
+[map_types.example_woods.groups.trees.children.undergrowth]
+members = [{ id = "bush", image = "map/bush.png", as = "decal" }, { id = "stone", rock = 2 }]
+by_parent = { oak = { on_parent = true, members = ["bush"] }, pine = { pattern = "ring", pattern_count = 5, pattern_radius = 70, members = ["stone"] } }
+```
+
+**Prefabs.** A member with `prefab` puts down several pieces together: each piece is what a member is (`object`, `tree`, `rock`, or `image` with `as`), at `dx` across and `dy` down from the spot, with its own `rotation`, `size`, `cover`, `destroyed` and `side`. The whole prefab turns with the group's `rotation` and grows with its `scale`, offsets and all. Every piece must fit, or none of it goes down. Children, `mark` and spacing go by the prefab's spot.
+
+```toml
+[map_types.example_farmland.groups.farmyards]
+members = [{ id = "yard", prefab = [
+  { object = "barn" },
+  { object = "hayBale", dx = 220, dy = -60 },
+  { object = "hayBale", dx = 220, dy = 20 },
+  { object = "cart", dx = -200, dy = 40, rotation = 90 },
+] }]
+count = 3
+spacing = 1500
+```
+
+**Random numbers.** Each group draws from random numbers of its own, from the battle's seed and the group's name, never from the game's. The same seed gives the same map, and a change to one group leaves the others' spots as they were unless they meet it.
+
+**Fixed placements.** `fixed = [...]` on a map type puts pieces exactly where given, before any group, and the groups keep off them: each entry is what a group member is (`object`, `tree`, `rock`, `image` with `as` or `layer`, a `prefab`, `cover`, `buffs`, `on_destroyed` and the rest) with `x`, `y`, `rotation` and `scale`. A prefab turns and grows as one. The Mod Engine's Maps view writes them when a piece is dropped, moved or pinned there; it calls them pieces placed by hand.
+
+An entry can vary by seed and follow another. `group = "<group>"` makes it a slot one of that group's members fills, picked by their weights for each seed (give the group `count = 0` to have it put down only here). `chance` is the chance in 100 that it goes down at all, `spread` moves it up to that many pixels, `rotation_jitter` turns it up to that many degrees either way. `set` files it under a name in the Maps view; nothing in the game reads it. `name` names it for another's `link = { to, side, gap, offset, rotation, pick }`: that one goes beside the named one's piece as it went down, whatever its size, on its `side` (`"right"`, the default, `"left"`, `"above"` or `"below"`), `gap` pixels between the two boxes, moved `offset` pixels along that side, turned `rotation` degrees from it (its own rotation unless set), and filled by `pick`: `"any"` member of its group (the default), the `"same"` one as the other, or a `"different"` one. With the other not put down, it goes at its own `x`, `y`. Each entry draws random numbers of its own, so one with none of these keys goes down exactly where it is written.
+
+```toml
+[map_types.example_village]
+fixed = [
+  { object = "church", x = 4200, y = 360 },
+  { id = "well", image = "map/well.png", x = 4500, y = 420, layer = "flat" },
+  # Two houses side by side: whichever goes first, the second 40 pixels on, never the same one.
+  { group = "houses", x = 5200, y = 200, name = "first_house", chance = 80 },
+  { group = "houses", x = 5600, y = 200, link = { to = "first_house", side = "right", gap = 40, pick = "different" } },
+]
+
+[map_types.example_village.groups.houses]
+count = 0
+members = [{ object = "smallHouse", weight = 3 }, { object = "tinyHouse" }]
+```
+
+**When they don't fit.** A group that can't put down its count puts down what fits and logs how many found no room, and mostly why: its edges and area left too few spots, its rules did (weights, near-rules, noise), most spots were too near its others, there was no room for the piece, or the map's time ran out. [`QM.Maps.Groups.report()`](#map-types-qmmaps) says the same for each group, and the Mod Engine's Maps view lists it. The check notes rules nothing can meet (an area of no room, spacing wider than the area for a count, edge distances that meet in the middle, children of a group that puts down none, `on_parent` children on a tree's trunk) and a map type that lays more than about 4000 pieces, since every piece is kept in the save.
+
+Needs `map_groups` in `qm_features`, besides `map_types`.
+
+Templates: [`map-groups`](#starting-from-a-template) and [`map-prefabs`](#starting-from-a-template).
+
 ### Where map types are used
 
 **Classic.** `[map] types` lists `{ type, weight }`: a map type's key (another mod's as `<mod id>:<key>`), or `"game"` for the game's own field. Each new field draws one by weight (1 unless set) from all mods' lists together; with none, the game's field.
@@ -3747,9 +4073,13 @@ end, "example_mod")
 | `QM.Maps.plan(t, seed, length)` | Where a seed puts the roads, buildings and rooftops, without building: `{ roads, buildings, rooftops, crossings, lots, dropped }`. A road is `{ kind, x, y, length, along }` (its middle), a building `{ object, x, y, w, l }`, a rooftop its building's index; `dropped` counts the buildings left out. |
 | `QM.Maps.type()` | The id of the battle's map type, or `nil`. |
 | `QM.Maps.rooftops()` | The battle's rooftops: `{ x, y, object }` each. |
-| `QM.Maps.crossings()` | Where the battle's streets cross: `{ x, y }` each. |
+| `QM.Maps.crossings()` | Where the battle's streets cross: `{ x, y }` each, with `shape` (`"cross"`, `"T"` or `"L"`) where a map type's road spans meet, `"bridge"` or `"ford"` where one crosses a river span. |
 | `QM.Maps.lots()` | The battle's empty lots: `{ x, y, w, l }` each, its middle and size. |
 | `QM.Maps.snow(player, value)` | The map's [snow](#campaign-maps-campaign): `true`, `"patchy"` or `false`. Call it once the map is built. |
+| `QM.Maps.with(key)` | The battle's pieces whose group member gave `key` (`"spawns"`, `"garrison"`, `"zone"`, `"objective"` or `"spawn_zone"`): `{ entry, list, value }` each, `value` as the member gave it. |
+| `QM.Maps.areas(kind)` | The battle's [marked areas](#groups-objects-trees-and-rocks-by-rules) of a kind (all with none): `{ kind, x, y, r, box, group, effects }` each, a circle `r` round `x, y` or a `box` `{ x0, y0, x1, y1 }`. |
+| `QM.Maps.size()` | The map's size: `{ height, length, start }` (720 high, the battle's length, the start kept clear to 600). |
+| `QM.Maps.Groups.report()` | The last map's [groups](#groups-objects-trees-and-rocks-by-rules): `{ group, wanted, placed, short, ms, why }` each, `short` how many found no room, `why` mostly why (`"edge"`, `"rules"`, `"spacing"`, `"room"` or `"time"`). |
 
 Needs `map_types` in `qm_features`.
 
@@ -3876,6 +4206,12 @@ Standing objects cast a shadow and blasts destroy them; flat ones lie under the 
 | `ruins` | ruin | `ruins1`, `ruins2` | its walls |  |
 | `ruinedTower` | ruin | `fortRuined` | its walls |  |
 | `rock` | rock | `rock1` to `rock5` | none |  |
+| `river` | flat | `river` | none; its water slows those in it |  |
+| `bridge` | flat | `bridge` | none; the game's river crossing, its water slows and its deck doesn't |  |
+| `crater` | flat | `crater` | none |  |
+| `bigWater` | flat | `bigWater` | none; its water (250 round) slows those in it |  |
+| `tomb` | standing | `tomb1` to `tomb3` | 30, either side | `tombDestroyed` |
+| `minefield` | mines | none | none |  |
 | `car` | standing | `car` | 50, either side | `car_destroyed` |
 | `cart`, `bigCart` | standing | the same name | 50, either side | `crate2_destroyed` |
 | `hayStack` | standing | `hayStack` | 35, either side | `hayStack_destroyed` |
@@ -3896,7 +4232,9 @@ Standing objects cast a shadow and blasts destroy them; flat ones lie under the 
 | `prop` | standing | `crate1` | none | `crate1_destroyed` |
 | `decal` | flat | `dirt1` | none |  |
 
-Game files: `includes/mapBuild.lua` (`createCar`, `createChurch`, `createRuins1`), `includes/urb_engine.lua` (`createSandBagWall2`), `includes/particlesSystem.lua` (`destruction`).
+`river`, `bridge` and `crater` are built where the game's builder chooses and moved to the spot, with all they lay; trees, rocks and leaves within 200 across of a river are cleared, as the game clears round its own. A crater's size is the builder's (6 to 15). `bigWater` is built at the spot. `river`, `bridge` and `tomb` are never turned (their ground doesn't turn with them), and `bigWater` turns in quarters only. `tomb` and `minefield` are QuarterMaster's: one tomb with the cover the game gives its tombs, and 1 to 10 of the game's Axis mines (bouncing, anti-personnel and anti-tank, by the odds of its own minefields) within 200 across and 150 up or down of the spot. The game's Halloween zombies rise from tombs.
+
+Game files: `includes/mapBuild.lua` (`createCar`, `createChurch`, `createRuins1`, `createRiver`, `createBridge`, `createCraters`, `createBigWater`, `createTombs`, `createMineField`), `includes/urb_engine.lua` (`createSandBagWall2`), `includes/particlesSystem.lua` (`destruction`).
 
 ### Variants: other looks for map objects
 
@@ -6132,6 +6470,7 @@ end, 0.5)
 | `QM.AI.target(who, enemy)` | `who` (soldier or vehicle) fires at `enemy` (soldier or vehicle) whenever he can; `nil` clears it. False when `enemy` is dead, on his side, or, for a soldier, a vehicle not `worth` firing at. |
 | `QM.AI.worth(vehicle)` | True when the game's soldiers fire at the vehicle: someone is aboard, or it is an armed kind (`m10`, `greyHound`, `m20`, `halfTrack`, `flakPanzer`, `sdkfz222`). A horse cart counts only while its gunner is aboard. |
 | `QM.AI.move(who, x, y[, force])` | `who` goes to `x`, `y` as on the player's move order, without stopping on the way if `force`. Ends on arrival. |
+| `QM.AI.on_route(fn, owner)` | Routes for moves: `fn(who, x, y)` returns the spots a `QM.AI.move` goes through first, `{ { x, y }, ... }`, or `nil` to go straight there (as without a hook). The first hook giving a route wins; a mod that finds paths, round [marked areas](#groups-objects-trees-and-rocks-by-rules) say, drops in here. `QM.AI.order(who).move.route` holds the spots. |
 | `QM.AI.hold(who[, seconds])` | `who` stays where he is, still fighting; for good without `seconds`. |
 | `QM.AI.state(soldier, pose[, seconds])` | A soldier holds one of the game's poses: `idle`, `aim` and `proneAim`, in which he fights, or `observe`, `point`, `call`, `analyze` and `brief`, in which he doesn't. `nil` clears it. Not for vehicles. |
 | `QM.AI.clear(who)` | Clears every order on `who`. |
@@ -7344,6 +7683,7 @@ Both dialogs ask about unsaved changes first.
 | | `replace-images` | A game image at four times its resolution, new images given a size, a replacement lined up with the game's. No code. |
 | | `replace-text` | The M1's description from a .txt file, text in the game's code replaced where drawn, a font replaced. No code. |
 | [Game modes](#game-modes) | `game-modes` | Changes kept to one mode: enemy waves for Classic or the Campaign, a weapon changed in Trench mode only, more tactical points in Special operation. |
+| [Buffs and perks](#buffs-and-perks) | `object-auras` | Buffs held by map objects, without Lua: woods that slow and hide those among the trees, more where they are thicker, sandbags that hold better and shrug off blasts, an engineer who strengthens the cover round him, barbed wire that cuts. |
 | [Classes and skills](#classes-and-skills) | `class-skills` | Class skills changed, given your code or another class's skill, removed, moved and added (a fourth for riflemen, two past level 3 for medics), with buffs and a perk. |
 | | `faction-classes` | An Allied class renamed with its own weapons, bonus and badge; its skills changed, borrowed, removed, moved and added; plated body armour as a gunner's skill; buffs on a unit, rank and vehicle, two as auras. |
 | [Resources](#resources) | `resources` | A sniperscope battery for scouts and snipers, sprint stamina, a gunner's rounds spent one a shot, command points for an air recon. |
@@ -7362,6 +7702,8 @@ Both dialogs ask about unsaved changes first.
 | | `waves` | Enemies by Classic wave and Campaign sector, without Lua: SS and Fallschirmjäger mid-game, a late Tiger, a forest of Jäger and snipers, Volkssturm everywhere. |
 | [Objectives](#objectives) | `objectives` | Battle conditions that set tasks, like the game's LINK UP and SECONDARY DUTIES, without Lua: demolition, a wounded soldier to bring back alive, a crossing to hold, a time limit, a crate to carry; most for double experience or none. |
 | [Map types](#map-types) | `map-types` | Map types without Lua: an old town, cobbled city blocks with high-ground rooftops, then ruins; in one Classic battle in two and the Campaign's Aachen battles. |
+| | `map-groups` | Groups without Lua: woods of oaks and pines in patches, kept off the roads, with rocks and bushes round the oaks, and hay bales and fences along the edges; a village of lanes and a cobbled high street with houses along it. |
+| | `map-prefabs` | Prefabs and lines without Lua: farmyards of a barn, bales and a cart put down together, fenced round with gates where the farm lanes cross; a bending farm track the lanes end at; walled compounds with barrel towers. |
 | [Map objects](#map-objects) | `placed-objects` | Map objects placed without Lua: log walls in the mod's image, tank traps, a farm truck with its own wreck, a battle condition that wires the front and leaves a steadying ammo crate, a commander ability that builds a wall where clicked, new looks for cars, churches and trees. |
 | [Structures](#structures) | `structures` | Window, door and broken walls in the game's church and ruins, without Lua: sight only through openings, cover under the window, beside altar and pew, either side of the ruined wall. |
 | [Civilians](#civilians) | `civilians` | Civilians without Lua: townspeople who flee gunfire and can be hit by strays, a penalty for killing one, hidden fighters among them at Aachen. |
@@ -7525,13 +7867,31 @@ Leaving the mod with an unsaved profile asks first. When `structures.toml` chang
   - a special event (Brest, Heart of Germany, Aachen, Christmas around Bastogne, Cologne, Hill 103 in the outskirts of Brest, Moongrave, the Remembrance Day Offensive), each with its own map and ground.
 
   When your `[campaign]` or `[map]` puts one of your map types there instead, it is used, and the line above the map says so.
-- **Seed** or **New seed** builds another map. Your map type's roads, buildings and rooftops match a battle with that seed; the scatter around them, and the game's own maps, differ, since battles draw from the game's own random generator.
-- **Build again** rereads your mod's files.
-- **Zoom** fits the map's height, or shows 10% up to game size; the wheel or a drag scrolls. **Screens** marks each 1280-pixel screen and the battle's end.
-- **Show hidden** draws what a battle hides until spotted (enemy soldiers, guns and vehicles, mines, unfound crates); off, the map is as a battle starts.
-- **Night**, on a night battle (Moongrave), lays the game's night over each screen; off, the map is lit.
+- **Seed** or **New seed** builds another map. Your map type's roads, buildings and rooftops match a battle with that seed, and so do its groups; the scatter around them, and the game's own maps, differ, since battles draw from the game's own random generator. The lock beside the seed keeps it while you edit.
+- **Rebuild** rereads your mod's files.
+- **View** turns the map's marks on and off. **Screens** marks each 1280-pixel screen and the battle's end. **Starts** shows where your squad starts (kept clear of groups) and the side the enemy comes in from. **Footprints** outlines each piece your map type's groups put down in its group's colour (fixed placements dashed), and marks where roads meet with their shape. **Areas** outlines the areas the groups marked, **Aura reach** how far each aura held by an object reaches, and **Faded roofs** draws the roofs as when soldiers are inside. **Night**, on a night battle (Moongrave), lays the game's night over each screen, with the fires and lamps glowing; off, the map is lit. **Show hidden** draws what a battle hides until spotted (enemy soldiers, guns and vehicles, mines, unfound crates); off, the map is as a battle starts. **Two seeds** builds a second map under the first.
+- **Zoom** fits the map's height, or shows 10% up to game size; Ctrl and the wheel zoom about the pointer. The wheel or a drag in any direction moves the view, and the strip above the map shows all of it, with where the view is; a click on the strip goes there.
+- **New map type** adds one to your mod's `qm.toml` by its key, with the name players read if you give one. Tick the box to list it in `[map] types` as well, so Classic battles are fought on it. Classic draws from every mod's list together, so once one exists, the game's own field comes up only if a list has a `"game"` entry.
 
-The line above the map counts what it holds (buildings, roads, trees, rocks, objects, clutter), the hidden enemies, mines and crates, and your mod's images. Below it: messages from the game's code or QuarterMaster while building and, for your map types, the length and the check's results. Battle conditions (rolled as a Campaign battle starts), the interface and weather aren't drawn.
+The line under the map counts what it holds (buildings, roads, trees, rocks, objects, clutter), the hidden enemies, mines and crates, and your mod's images. Battle conditions (rolled as a Campaign battle starts), the interface and weather aren't drawn.
+
+The panel beside the map has two tabs. The button at the end of the toolbar hides it, and its edge drags to make it wider.
+
+**Edit**, on one of your map types, is the map editor. The map builds what the editor holds a moment after each change, before anything is saved.
+
+- At the top: **Save** (Ctrl+S) writes the map type into `qm.toml` after the check, keeping the comments and layout of what didn't change, and adds `map_types` and `map_groups` to `mod.json`. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back through the edits; a slider dragged or a number typed is one step. Under **More**, **Revert** goes back to the file, and **Delete the map type** takes it out of `qm.toml` and `[map] types` (a `[campaign]` entry or Lua that names it is left as it is).
+- The outline lists the map type's own roads, buildings and objects entries (under **Roads**, **Buildings** and **Objects**), its groups in the order they go down with their children and members (each member's share of the picks beside it), and the pieces placed by hand, filed under their sets. **Add a group**, **Add a child**, **Add more** (roads, buildings or objects) and **Remove** work on what is picked. The up and down arrows, Home and End move through it, and the bar under it drags to give it more or less of the panel.
+- Drag a piece from **Pieces**, or a group from the outline, onto the map to place it there by hand; it goes into the set named under **Pieces** (none unless given). A placement's **What goes here** makes it a piece of its own or a slot one of a group's pieces fills for each seed; under **By hand** are its chance, spread, rotation jitter, name and link. With a buildings or objects entry picked, a click on a piece puts it in that entry.
+- On the map type itself, **Height** sits under **Length**, locked until its lock is opened, since a taller map needs a mod that shows it.
+- **Properties** shows the map type's own keys, or those of the group, member or fixed placement picked, under headings (placing, where, weights, paths and the rest). Nothing is written as code: lists of tables are cards to open, add, move, copy and remove, tables of names have a row each, lists of numbers or points a box each, and a value left open (kept for Lua) is picked as text, a number, yes or no, a list or a table. Each key has its help (**More** shows the rest of a long one), its default greyed in the empty box or named in its list ("(default: smooth)"), a slider where it has a range, and × to take it out again; a key's table goes too once its last key is out, so `clumps = {}` is never left behind. Keys measured on the map (`area`, `edge_distance`, `keep_start_clear`, a fixed piece's `x` and `y`) are in pixels and slide over the map's length or height. Two keys that are the ends of one span share a row with a slider for each end: an area's `from` and `to` (along the map) and `top` and `bottom` (down it), a rect's sides, a range's `min` and `max`. An area also shows where its box lies on the whole map, and a span whose ends are the wrong way round says that nothing fits. Setting an area's bottom or right side alone writes its top or left side too, so `qm.toml` reads `{ top = 0, bottom = 100 }`. A key written more than one way, such as `scale` (a number or a range) or `road` (yes, dirt or cobble), has a list of its ways; a key that names a group picks from the map type's groups; a key marked * is needed by its table. **Find a setting** narrows the list. In a narrow panel each label sits over its key's box.
+- A group's properties start with its name and priority (**Earlier** and **Later** change it) and what it put down in the last build, with why the rest found no room. Then come curves of how likely a spot is across the map's height and along its length, as the generator weighs it, and its near-rules with the groups put down before it. On the map, the group's pieces are outlined and everything outside where it may go (its area, the start kept clear, its edge and end distances) is dimmed.
+- **Pieces** are the game's map objects, trees and rocks with their pictures, and your mod's images: search them or pick a kind, then click one to add it to the group picked, or drag it onto a group in the outline.
+- **My groups** keeps groups you save in the launcher's data, with copies of their images, to add to any mod (the images are copied into its `map/` folder). Nothing in a mod refers to them.
+- Click a piece on the map to pick its group and member. Drag a fixed placement to move it; **Pin it here** makes a group's piece a fixed placement where it fell, and its group puts down one fewer.
+
+Edits not saved yet stay while you look at another view. Picking another map, another mod or another screen asks first whether to save them. An edit the check can't read (a `pattern` with no `kind`, say) leaves your mod's map types out of the build, and the map says so above it until the edit is put right.
+
+**Report** lists each group of your map type with how many it wanted and put down, how many found no room and mostly why, and its time; messages from the game's code or QuarterMaster while building; and, for your map types, the length and the check's results.
 
 Game files: `includes/urb_engine.lua` (`mapReset`), `includes/mapBuild.lua` (`generateBiome`), `includes/mapGeneration.lua` (`generateMap`), `includes/drawFiles.lua` (`drawState0`).
 
