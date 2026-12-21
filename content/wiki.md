@@ -1,6 +1,6 @@
 # QuarterMaster Modding Wiki
 
-Everything a mod author can use in QuarterMaster (QM) for *Mud and Blood* v0.5.3b, from swapping a sound to patching the game's code and publishing the mod.
+Everything a mod author can use in QuarterMaster (QM) for *Mud and Blood* 1.0, from swapping a sound to patching the game's code and publishing the mod.
 
 After **Getting started**, five groups cover one part of the game each, from soldiers to the battle map. Their pages take a few lines of TOML and no code, and each ends with the `QM` Lua module that does the same; tables only a faction takes say so. Faction mods, code and Lua, working with other mods, testing and publishing, and reference pages follow.
 
@@ -160,11 +160,11 @@ The game saves the whole `player` table, so anything your mod puts there stays a
 }
 ```
 
-Keys are your weapon tags, values game weapon tags (anything else becomes the K98). While your mod is off, these weapons are rebuilt as their base weapon when a save loads, in squads, class unlocks and swapped weapons; while it is on, or in a test launch without mods, they are left alone. Factions need no entry ([Players, profiles and saves](#players-profiles-and-saves)).
+Keys are your weapon tags, values game weapon tags (anything else becomes the K98, and so does a game weapon the game has no picture for). While your mod is off, these weapons are rebuilt as their base weapon when a save loads, in squads, class unlocks and swapped weapons; while it is on, or in a test launch without mods, they are left alone. Factions need no entry ([Players, profiles and saves](#players-profiles-and-saves)).
 
-An undeclared weapon is replaced only when the game could not draw it: a soldier's weapon the game neither knows nor has a `top_<tag>` image for becomes the K98 on load, and the log names it. Before a launch, the launcher also warns when the profile's save slot was last played with mods the profile does not load.
+An undeclared weapon is replaced only when the game could not draw it: a soldier's weapon the game neither knows nor has a `top_<tag>` image for becomes the K98 on load, and the log names it. So does a game weapon the game has no `top_<tag>` picture for. Before a launch, the launcher also warns when the profile's save slot was last played with mods the profile does not load.
 
-Game files: `includes/urb_engine.lua` (`updateProfile`, `postMissionAdmin`, `weaponCreator`), `includes/ser.lua`, `includes/drawFiles.lua` (`drawState0`).
+Game files: `includes/urb_engine.lua` (`updateProfile`, `postMissionAdmin`, `weaponCreator`), `includes/profileMigrations.lua`, `includes/ser.lua`, `includes/drawFiles.lua` (`drawState0`).
 
 ## Feature gates: `min_qm` and `qm_features`
 
@@ -668,6 +668,7 @@ Game files: `main.lua` (`specialEventForDate`), `includes/urb_engine.lua` (`mnb2
 | `QM.Mode.name()` | Mode |
 |---|---|
 | `"campaign"` | The Campaign |
+| `"mazocore"` | Mazocore |
 | `"classic"` | Classic |
 | `"rush"` | Rush |
 | `"trench"` | Trench mode |
@@ -700,6 +701,8 @@ Game files: `main.lua` (`specialEventForDate`), `includes/mnb2.lua` (`preMNB2Adm
 ## What reaches which mode
 
 Each table and module works through the game's own functions, so it reaches the modes where the game calls them. Here "Classic" means every Classic mode except Trench mode and the special events.
+
+Mazocore, the game's one squad on one long map, is a mode of its own (`"mazocore"`), apart from the Campaign though it shares the Campaign's game type. What the table gives the Campaign alone (battle conditions drawn before each battle, Campaign maps, the war's length, a `where` block's steps and sectors) doesn't apply there.
 
 | Page | Campaign | Classic | Trench mode | Special events |
 |---|---|---|---|---|
@@ -2071,7 +2074,7 @@ replaces = "rifle_grenade"              # soldiers fire it for rifle grenades
 
 In Lua an entry is `<mod id>:<id>`; the mod's own abilities, conditions and ordnance use the plain id. The launcher's checks and `qm lint` report an entry with an error, and the game then loads neither table. Needs `ordnance_tables` in `qm_features`. Lua makes the same ordnance with [`QM.Ordnance`](#ordnance-qmordnance).
 
-Game files: `includes/urb_engine.lua` (`createExplosion`, `throwFrag`, `rifling`), `includes/particlesSystem.lua` (`particleUpdate`).
+Game files: `includes/urb_engine.lua` (`createExplosion`, `throwFrag`, `rifling`), `includes/particlesSystem.lua` (`particleUpdate`, `updateParticle`).
 
 ### Rifle grenades
 
@@ -2193,7 +2196,7 @@ replaces = "at_grenade"                 # soldiers throw it for AT grenades
 | `wall_pass_range` | `[near, far]` from the thrower: full `wall_pass` up to `near`, falling to none at `far`. |
 | `scatter` | How far off every throw lands, the AI's too, as a share of the distance on each axis: `0.125` is the game's skill throw, `0` on the mark. `[a, b]` runs from `a` at no experience to `b` at 100. On a rifle grenade it replaces the game's aim by experience. Needs `ordnance_scatter`. |
 
-Game files: `includes/particlesSystem.lua` (`particleUpdate`), `includes/urb_engine.lua` (`throwFrag`, `performFragToss`, `rifling`).
+Game files: `includes/particlesSystem.lua` (`particleUpdate`, `updateParticle`), `includes/urb_engine.lua` (`throwFrag`, `performFragToss`, `rifling`).
 
 ### Against vehicles
 
@@ -2721,7 +2724,7 @@ The game's vehicles and guns, by tag:
 
 | Side | Vehicles and guns |
 |---|---|
-| Allied | `sherman`, `stuart`, `churchill`, `m10`, `m20`, `m5`, `greyHound`, `jeep`, `deuce`, `weasel`, `weaselBoxed`, `halfTrack`, `ambulance`, `howitzer`, `landMattress`, `bofor`, `m2hb`, `clownCar` |
+| Allied | `sherman`, `stuart`, `churchill`, `m10`, `m20`, `m5`, `greyHound`, `jeep`, `deuce`, `weasel`, `weaselBoxed`, `halfTrack`, `ambulance`, `howitzer`, `landMattress`, `bofor`, `m2hb`, `clownCar`, `priest` |
 | Axis | `panzer4`, `panther`, `tiger`, `stug`, `flakPanzer`, `wespe`, `puma`, `sdkfz`, `sdkfz2`, `sdkfz2Boxed`, `sdkfz222`, `opel`, `kubel`, `benz`, `bike`, `horseCart`, `goliath`, `r35`, `nebel`, `flak30`, `flak38`, `germHowitzer`, `pak36`, `pak38`, `pak88`, `zb60`, `armoredCannon`, `brestCannon` |
 
 For anything else, the `vehicle_spawned` [event](#game-events-qmevents) gets every vehicle after these apply. Needs `vehicles` in `qm_features`.
@@ -4773,26 +4776,26 @@ Game files: `includes/localisation.lua`.
 
 ## The opening: `[intro]`
 
-The opening's date and unit (over the landing, or on black when the first battle is on [another map](#campaign-maps-campaign)), your own lines on the first screen, and the war's years.
+The opening's date and unit (on the landing's opening card, or on black when the first battle is on [another map](#campaign-maps-campaign)), your own lines under the game's opening logo, and the war's years.
 
 ```toml
 [intro]
-date = "March 3, 1945"                    # over the landing
+date = "March 3, 1945"                    # on the landing's card
 unit = "1st Platoon, Example Army"        # under the date
-lines = ["Example Army loaded!"]          # on the first screen
+lines = ["Example Army loaded!"]          # under the opening logo
 years = [1945]                            # on the fallen and the memorial, for the game's 1944 and 1945
 ```
 
 | Key | Meaning |
 |---|---|
-| `date` | Over the landing; the game's is "June 6, 1944". Allies only. |
-| `unit` | Under the date; the game's is "Company C, 116th Regiment, 29th div". Allies only. |
-| `lines` | Under "URB and the MNB community presents" on the first screen, fading in with it; about four fit. Either side; the Allied faction's come first. |
-| `years` | Replaces the game's 1944 and 1945 in a fallen soldier's years ("A. Smith, 1922 - 1944", over him and in the memorial); his age is kept. One year, or two such as `[1944, 1945]`: the second stands for the game's 1945, which shows over the fallen from Campaign step 208 (in the Ardennes) on; the memorial always shows 1944. Allies only. |
+| `date` | On the landing's opening card, under its title; the game's is "June 6, 1944". Allies only. |
+| `unit` | Under the date; the game's is "Company C, 116th Regiment, 29th Division". Allies only. |
+| `lines` | Under the game's logo as it starts, centred, fading with the logo; about four fit. Either side; the Allied faction's come first. |
+| `years` | Replaces the game's 1944 and 1945 in a fallen soldier's years ("A. Smith, 1922 - 1944", over him and in the memorial); his age is kept. One year, or two such as `[1944, 1945]`: the second stands for the game's 1945, which a soldier who falls from Campaign step 208 (in the Ardennes) on has, over him and in the memorial. Allies only. |
 
 Needs `faction_intro` in `qm_features`.
 
-Game files: `includes/drawFiles.lua` (`drawState0`, `drawState1`), `includes/urb_engine.lua` (`death`, `epitaph`).
+Game files: `includes/landingSequence.lua` (`Landing.briefing`), `includes/menuIntro.lua` (`Intro.draw`), `includes/campaignMemorial.lua` (`yearOfDeath`), `includes/memorialView.lua`, `includes/urb_engine.lua` (`epitaph`).
 
 ## Ranks: `[ranks]`
 
@@ -5276,7 +5279,7 @@ call_signs = ["Old Faithful", "Lucky Seven"]
 
 `driver`, `gunner` and `icon` take images too. Each vehicle has a set number of debris pieces (13 for the Sherman, 17 for the StuG, 2 for the bike); fewer images are spread over them, and also replace other vehicles' pieces this wreck throws; images past that number only stand in for those. Being the game's piece images, they also show wherever the game throws that vehicle's pieces ([Debris](#debris)). The Mod Engine's [Make debris](#making-debris) cuts a first set from your body or wreck image. `parts` sets any other sprite by the game's `<tag><part>` name: `parts = { SecondTurret1 = "vehicles/halftrack/second.png" }` on the `halfTrack` replaces `halfTrackSecondTurret1`. A name with no game image is never drawn, and lint suggests the nearest. Keep the game's proportions (twice the size is fine), or the image stretches and the log says so.
 
-**Vehicles with no turret.** The game never draws a turret on the `opel`, `deuce`, `clownCar`, `m5`, `howitzer`, `germHowitzer`, `pak36`, `pak38`, `nebel`, `landMattress`, `flak30`, `goliath`, `sdkfz2`, `weasel`, `bike`, `horseCart`, `ambulance`, `stug` and `wespe`; their guns are part of the body. A `turret` image or `[sprites]` rule for their `<tag>Turret` never shows, and `qm lint` warns. Draw the gun into `body`, or add it as one of the vehicle's [`turrets`](#turrets-on-a-vehicle) (here a turret with `parent = "turret"` turns with the body).
+**Vehicles with no turret.** The game never draws a turret on the `opel`, `deuce`, `clownCar`, `m5`, `howitzer`, `germHowitzer`, `pak36`, `pak38`, `nebel`, `landMattress`, `flak30`, `goliath`, `sdkfz2`, `weasel`, `bike`, `horseCart`, `ambulance`, `stug`, `wespe` and `priest`; their guns are part of the body. A `turret` image or `[sprites]` rule for their `<tag>Turret` never shows, and `qm lint` warns. Draw the gun into `body`, or add it as one of the vehicle's [`turrets`](#turrets-on-a-vehicle) (here a turret with `parent = "turret"` turns with the body).
 
 `overlays` draws the faction's images over the vehicle, such as hatches or a machine gun that turns to its target, with the keys of [Overlays](#overlays-images-on-a-vehicle). Needs `vehicle_overlays` in `qm_features`.
 
@@ -6145,7 +6148,7 @@ Every event needs `events` in `qm_features`, and some a second feature, named wi
 | `battle_lost` | A battle ends in a loss, before `battle_end`. | how: `"retreated"` (the Campaign), `"overrun"` (Classic: 10 enemies crossed your line) or `"squad_lost"` (any other loss) |
 | `battle_end` | The game is back in its menus after a battle. | nothing |
 | `game_saved` | The game wrote a save file. | its name, such as `saveMNB3.lua` |
-| `game_loaded` | The game read a save into play, at start or on a save switch. | its name |
+| `game_loaded` | The game read a save into play, at start or on a save switch. A save it only reads to show (the records, the Trench menu's look at the Campaign) is not loaded. | its name |
 
 `battle_won` and `battle_lost` need `combat_events` in `qm_features`.
 
@@ -6251,7 +6254,7 @@ QM.Events.on("civilian_killed", function(civilian, killer, how)
 end, "example_mod")
 ```
 
-Game files: `includes/particlesSystem.lua` (`particleUpdate`), `includes/urb_engine.lua` (`createExplosion`), `includes/mnb2.lua` (`anounceStuff`).
+Game files: `includes/particlesSystem.lua` (`particleUpdate`, `updateParticle`), `includes/urb_engine.lua` (`createExplosion`), `includes/mnb2.lua` (`anounceStuff`).
 
 ### Kills, promotions and battle results
 
@@ -6363,7 +6366,7 @@ Template: [`mod-save`](#starting-from-a-template).
 
 ## Lines after a battle: `QM.Debrief`
 
-A mod's lines on the screens after a battle: in the Campaign under MISSION SUCCESSFUL on a win and under the tip when the squad is lost or retreats; under the stats of Classic's end screen; and on Trench mode's screen once a battle has ended. This shows the slot's kill count from [`QM.Save`](#mod-data-in-the-save-qmsave):
+A mod's lines on the screens after a battle: in the Campaign under MISSION SUCCESSFUL on a win and under the tip when the squad is lost or retreats; under the stats of Classic's end screen; and on Trench mode's after-action screen, under its summary. This shows the slot's kill count from [`QM.Save`](#mod-data-in-the-save-qmsave):
 
 ```lua
 QM.Debrief.add("example_mod", function(result)
@@ -6384,14 +6387,14 @@ end)
 - `result.won` is true or false; `result.how` is the [`battle_won` or `battle_lost`](#kills-promotions-and-battle-results) reason, such as `"advanced"`, or `nil`. A Classic game always ends lost (`"squad_lost"` or `"overrun"`); in Trench mode, holding the line (`"held"`) is a win.
 - `result.screen` is `"won"` or `"lost"` (the Campaign's), `"classic"` or `"trench"`; `result.mode` is [`QM.Mode.name()`](#telling-the-modes-apart) as the battle began.
 - `fn` is asked once per screen, as it opens and after the battle's events, so it can read the save or the mod's own counts.
-- Room: three lines on the Campaign's won screen, four on its lost screen, two in a smaller font between the stats and the rule of Classic's, three on Trench mode's, shared by all mods in the order added; the rest are left off. Lines are centred in 900 pixels, white with a black outline, and fade with the screen. A longer line wraps over the next, so keep lines short.
+- Room: three lines on the Campaign's won screen, four on its lost screen, two in a smaller font between the stats and the rule of Classic's, three on Trench mode's, shared by all mods in the order added; the rest are left off. Lines are white with a black outline, centred in 900 pixels and fading with the screen, except on Trench mode's, where they are centred in the summary's 500-pixel column under its Return to Trench button and don't fade. A longer line wraps over the next, so keep lines short.
 - An error in `fn` is logged as a warning and drops that handler's lines.
 
 Needs `debrief_lines` in `qm_features`.
 
-Trench mode's screen is also where its menu goes, so lines show there only after a battle has ended in this session.
+On Trench mode's after-action screen the lines show once the battle's reward is settled (the summary), not while a card is being chosen or compared.
 
-Game files: `includes/drawFiles.lua` (`drawState1`), `includes/urb_engine.lua` (`buttonUpdate`, `postMissionAdmin`).
+Game files: `includes/drawFiles.lua` (`drawState1`), `includes/trenchDebrief.lua` (`summary`), `includes/urb_engine.lua` (`buttonUpdate`, `postMissionAdmin`).
 
 ## Ribbons: `QM.Ribbons`
 
@@ -6493,13 +6496,15 @@ Template: [`ai-hook`](#starting-from-a-template).
 
 # Settings, keybinds and menus (`config.toml`)
 
-QuarterMaster adds three buttons to the game's main menu, filled from every mod's `config.toml`:
+The game's **Mods** button opens QuarterMaster's page while QuarterMaster runs (without QuarterMaster, the game's page shows how to get it). Its tabs are filled from every mod's `config.toml`:
 
-- **Mod Settings** (when a mod has options): a tab per mod, 14 options to a page, turned with page buttons or the mouse wheel.
-- **Keybinds**: every mod's keybinds and the game's controls, all rebindable.
-- **Mod Operations** (when a mod has cards): cards that open a mod's page or start its mode.
+- **Settings** (when a mod has options): the mods down the left, the one picked's options in two columns, 14 to a page, turned with the page buttons or the mouse wheel.
+- **Operations** (when a mod has cards): cards that open a mod's page or start its mode, four to a page.
+- **Controls**: every mod's keybinds and the game's controls, all rebindable.
+- **Mod pages** (when a mod has pages or screens of its own): each one, to open.
+- **About**: QuarterMaster's version, the mods running, and the game's own guide to mods.
 
-They exist only while an enabled mod has a config, as do `QM.Menu` and `QM.Input` in Lua, so test first (`if QM and QM.Menu then`). A mod that registers everything from Lua still needs a `config.toml` with its `name`.
+Settings, Operations, Controls and Mod pages exist only while an enabled mod has a config, as do `QM.Menu` and `QM.Input` in Lua, so test first (`if QM and QM.Menu then`). A mod that registers everything from Lua still needs a `config.toml` with its `name`. Escape goes back a step (up from a submenu, back from a page) and then to the main menu; the arrow keys and Tab move between the page's buttons and Enter presses one.
 
 `config.toml` starts with the tab's name: `name = "Example Mod"`. Settings are stored under the mod's `id` from `mod.json`.
 
@@ -6623,7 +6628,7 @@ default = 200
 submenu = "advanced"
 ```
 
-- In the game the Advanced row opens a page with Medics Earn XP and XP Cap; **Back** goes up a level. In the launcher it is a group that opens in place.
+- In the game the Advanced row opens a page with Medics Earn XP and XP Cap, its name over them; **Up** (or Escape) goes up a level. In the launcher it is a group that opens in place.
 - A submenu holds no value and takes no `default`. Options in it are read as usual: `QM.settings.example_mod.xp_cap`.
 - Submenus can nest; they and their options take `show_if`. An option whose `submenu` names no submenu of the mod goes on the first page.
 - Needs `config_submenus` in `qm_features`: without it, a QuarterMaster before 2.0.2 loads the mod with no options.
@@ -6740,7 +6745,7 @@ end
 | Key | Meaning |
 |---|---|
 | `id` | The action's name, shared across mods: start it with your mod id. |
-| `name` | Text in the Keybinds list. |
+| `name` | Text in the Controls list. |
 | `category` | Heading inside the tab; default "General". |
 | `tab` | The tab; default "Uncategorized". |
 | `default` | A LÖVE key name (`"t"`, `"f6"`, `"space"`, `"kp1"`) or `"mouse2"` to `"mouse8"`; a left click (`"mouse1"`) never triggers. |
@@ -6824,7 +6829,7 @@ QM.Input.registerAction({
 })
 ```
 
-The game's controls are on the Vanilla Controls tab, also rebindable. Their ids for `QM.Input.isDown`: `camera_left`, `camera_right`, `squad_halt`, `grouping`, `alt_move`, `selection_mod`, `deselect`, `pause`, `toggle_faces`, `fade_roofs`, `tactical_view`, `windowed`, `fullscreen`, and `group_0` to `group_9` (the game uses 1 to 6 for control groups, 7 to select every soldier; 8, 9 and 0 do nothing).
+The game's controls are on the Vanilla Controls tab, also rebindable. Their ids for `QM.Input.isDown`: `camera_left`, `camera_right`, `squad_halt`, `grouping`, `alt_move`, `selection_mod`, `deselect`, `pause`, `toggle_faces`, `fade_roofs`, `tactical_view`, `windowed`, `fullscreen`, `inspect_soldier`, `field_drills`, and `group_0` to `group_9` (the game uses 1 to 6 for control groups, 7 to select every soldier; 8, 9 and 0 do nothing).
 
 Game files: `main.lua` (`love.keypressed`).
 
@@ -6846,7 +6851,7 @@ Game files: `main.lua` (`love.keypressed`).
 
 ## Mod Operations: cards and pages
 
-A **mode** is a card on the Mod Operations screen; a **page** is a screen with a title, text, Back and one action button.
+A **mode** is a card on the Operations tab; a **page** is shown under Mod pages, with a title, text and one action button.
 
 ```toml
 [[modes]]
@@ -6892,7 +6897,7 @@ Template: [`mod-operations`](#starting-from-a-template).
 
 ## A fully custom screen
 
-For a screen you draw yourself, get a page number for a draw function and a buttons function. This one counts battles, with a reset button and one back to the main menu:
+For a screen you draw yourself, get a page number for a draw function and a buttons function. It is listed under Mod pages and drawn over the game's menu backdrop, under its MODS header, in white and the game's font unless you set others. This one counts battles, with a reset button and one back to QuarterMaster's page:
 
 ```lua
 local battles = 0                        -- battles fought since the game started
@@ -6912,7 +6917,7 @@ local function registerButtons()
 end
 
 function example_mod_backButton()  -- clicking a button calls the global <label>Button
-  menuPage = 1                     -- 1 is the main menu
+  QM.Page.open("pages")            -- back to Mod pages; menuPage = 1 is the main menu
 end
 
 function example_mod_resetButton()
@@ -6925,7 +6930,7 @@ local pageNumber = QM.Menu.allocatePage("example_mod", "stats", draw, registerBu
 
 The game shows the screen `menuPage` holds. `allocatePage` hands out numbers from 100 up, the same number for the same mod id and page id; `QM.Menu.getPage("example_mod", "stats")` looks one up. A button's click calls the global `<label>Button`, a name every mod shares, so start labels with your mod id.
 
-Game files: `includes/urb_engine.lua` (`Button`, `buttonUpdateMenu`), `includes/drawFiles.lua` (`drawState1`).
+Game files: `includes/urb_engine.lua` (`Button`, `buttonUpdateMenu`), `includes/drawFiles.lua` (`drawState1`), `includes/mainMenu.lua`, `includes/modsMenu.lua`.
 
 Template: [`mod-operations`](#starting-from-a-template).
 
@@ -6938,10 +6943,17 @@ Template: [`mod-operations`](#starting-from-a-template).
 | `getVisibleOptions(modId[, submenuId])` | Options on one page (default: the open one) whose `show_if` passes. |
 | `isOptionShown(modId, def)` | Whether one option's `show_if` passes now. |
 | `openSubmenuPage(modId, submenuId)`, `closeSubmenuPage(modId)`, `currentSubmenu(modId)` | Open a submenu; go up a level (false at the top); the open submenu, or `nil` for the top page. |
-| `registerMenuButton(def)`, `registerPage(def)` | Add a card, or a page (returns its screen number). |
+| `registerMenuButton(def)`, `registerPage(def)` | Add a card, or a page (returns its number: setting `menuPage` to it opens the page). |
 | `allocatePage(modId, pageId, drawFn, buttonsFn)`, `getPage(modId, pageId)` | Custom screens. |
 | `saveCurrentSettings()`, `loadSavedSettings()` | Write and read `saveModSettings.lua`. |
-| `PAGE_MOD_MODES`, `PAGE_MOD_OPTIONS` | Screens 85 and 86; `QM.Input.PAGE_CONTROLS` is 87. |
+| `PAGE_MOD_MODES`, `PAGE_MOD_OPTIONS` | 85 and 86, and `QM.Input.PAGE_CONTROLS` 87: setting `menuPage` to one opens Operations, Settings or Controls. |
+
+QuarterMaster's page is `QM.Page`, there with or without a config:
+
+| Function | Does |
+|---|---|
+| `QM.Page.open(tab[, page])` | Opens it on a tab (`"settings"`, `"operations"`, `"controls"`, `"pages"`, `"about"`), or with a page definition, on that page. A tab with nothing in it opens About. |
+| `QM.Page.shown(tab)` | Whether that tab is on screen now. |
 
 ---
 
@@ -7507,8 +7519,8 @@ QuarterMaster does these for every modded game:
 - **Steam stats.** Leaderboard uploads, new leaderboards, achievements, stats and stat resets are off while mods are loaded, keeping the player's Steam record clean. Don't turn them back on.
 - **Steam must be running.** Without it, QuarterMaster shows "Steam is not running, or this Steam account does not own the game", closes the game when the box is dismissed, and logs `[QM] Steam did not start`.
 - **Save slots.** Each profile has its own slot, so vanilla saves are never touched. A slot used with mods is marked modded for good; one locked as vanilla can't launch with mods.
-- **Damaged saves.** A save that fails to load is kept as `<name>.damaged`, and the game gets the newest copy that loads: `backUp.lua` (for `saveMNB3.lua`), then `<name>.prev`, then a fresh profile. `[QM] Save guard:` log lines say which.
-- **Previous copies.** Before the game overwrites `saveMNB3.lua` or `saveMNB2.lua`, the old file becomes `<name>.prev`, so a lost write costs one save point, and if a write never reached the disk the game loads the `.prev`. These files move with their slot, restoring a backup makes the slot's files exactly the backup's, and when the game deletes one of these saves (resetting the Classic career does), its `.prev` goes too.
+- **Damaged saves.** The game reads its saves itself and takes the newest copy that reads: the save, `<name>.pending` (written first), `<name>.bak`, `<name>.bak2`, and `backUp.lua` for the Campaign; an unreadable set is kept as `<name>.unreadable-<date>` before the next save. A save file a mod loads with `love.filesystem.load` (one named `save...lua`) that fails is kept as `<name>.damaged`, and the mod gets `<name>.prev` or an empty table. `[QM] Save guard:` log lines say which.
+- **Previous copies.** Before the game overwrites `saveMNB3.lua`, `saveMNB2.lua` or `saveMazocore.lua`, the old file becomes `<name>.prev`, so a lost write costs one save point, and if a write never reached the disk the game loads the `.prev`. These files move with their slot, restoring a backup makes the slot's files exactly the backup's, and when the game deletes one of these saves (resetting the Classic career does), its `.prev` goes too.
 - **Faction saves.** A save made with a faction loads without it ([Players, profiles and saves](#players-profiles-and-saves)).
 
 Fields you add to `player` are saved with the game: name them after your mod (`player.example_mod_kills`) and expect them missing from saves made before it was installed.
@@ -7724,12 +7736,12 @@ Both dialogs ask about unsaved changes first.
 | [Events, saves and the AI](#events-saves-and-the-ai) | `events` | Lua answering the game's events: battle start, waves, save, load, vehicle arrival, kills, promotions, battle result; also the vehicles the game sends, changed (one with its own wreck), and a fog condition. |
 | | `mod-save` | Values kept in the save with QM.Save: the squad's kills across the slot, shown after each battle with QM.Debrief, and a record of battles won and how. |
 | | `ai-hook` | The Axis steered with QM.AI: snipers that pick out officers and radiomen and stay put, officers pointing out the enemy, a rush each wave, tanks hunting Allied vehicles. |
-| [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml) | `options` | Options in the game's Mod Settings and the launcher, read from Lua: a checkbox, a choice, a button, a submenu, an option shown only when it applies. |
+| [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml) | `options` | Options under Settings on QuarterMaster's page and in the launcher, read from Lua: a checkbox, a choice, a button, a submenu, an option shown only when it applies. |
 | | `keybind` | A key of your choosing that runs your code; players can rebind it in game. |
-| | `mod-operations` | Mod Operations cards: one opens a page with a button, the other a screen the mod draws. |
+| | `mod-operations` | Operations cards: one opens a page with a button, the other a screen the mod draws. |
 | [Working with other mods](#working-with-other-mods) | `other-mods` | Patches sharing lines with other mods: above or below their code, needing another patch, anchored on another mod's code, keeping lines others need. |
 | [Compatibility patches and adjusted copies](#compatibility-patches-and-adjusted-copies) | `compat-patch` | A small mod making two others work together: it turns one patch off, orders another and anchors a third. |
-| [Testing and debugging](#testing-and-debugging) | `debug-page` | A Mod Operations card and page for the mod's author, shown only in debug mode. |
+| [Testing and debugging](#testing-and-debugging) | `debug-page` | An Operations card and page for the mod's author, shown only in debug mode. |
 | [Packaging and publishing](#packaging-and-publishing) | `publish-ready` | A mod with a README, changelog, update source and [publish] table, ready for the Release view. |
 
 ## Editing
@@ -7837,7 +7849,7 @@ Game files: `main.lua` (`love.load`), `includes/urb_engine.lua` (`createCrater`,
 7. **Show** the arcs (from each turret's rest; a gun that points with its parent shows its cone when picked), the ranges, and the pivots with lines to their parents.
 8. **Targets** sets the turrets working. **One per turret** gives each turret that turns to a target its own marker, as `QM.Vehicles.aim` would, plus one for the game's turret; **One for all** places one marker that each turret takes or ignores as in a battle. They run on a clock until **Pause**. Drag a marker, or nudge it with the arrow keys (Shift: farther), and the turrets turn at their own speeds and fire: dashed lines join each to its marker, shots show as lines from the muzzle, and the list counts each gun's rounds (and what is left, with `ammo`) through bursts and reloads. **Targets are vehicles**, offered when a turret takes only one kind or the vehicle has the game's turret, makes the markers vehicles.
 
-The view runs on the game's Lua (set the game in Settings). Your turrets run QuarterMaster's turret code (range, kinds, arc, a parent-pointing gun's cone). The game's turret runs the game's code: it turns at the vehicle's speed, only while manned, and never through straight down, so a target crossing below sends it the long way round. It stops about 4 degrees counterclockwise of its target (the code adds 1.5 radians where a quarter turn is 1.571), so its barrel passes beside the marker. A line shows where it points, solid once the main gun has locked on, which is where the game fires when loaded. The list says when the target is in its machine gun's sights (15 degrees either side for a soldier, 5 for a vehicle), why a turret ignores its marker (range, arc, wrong kind) or holds fire (gunner out), and QuarterMaster's warnings about your turrets. A turret that can't take its own marker turns to one it can.
+The view runs on the game's Lua (set the game in Settings). Your turrets run QuarterMaster's turret code (range, kinds, arc, a parent-pointing gun's cone). The game's turret runs the game's code: it turns at the vehicle's speed, only while manned, the short way round, and settles on its aim within a degree. It stops about 4 degrees counterclockwise of its target (the code adds 1.5 radians where a quarter turn is 1.571), so its barrel passes beside the marker. A line shows where it points, solid once the main gun has locked on, which is where the game fires when loaded. The list says when the target is in its machine gun's sights (15 degrees either side for a soldier, 5 for a vehicle), why a turret ignores its marker (range, arc, wrong kind) or holds fire (gunner out), and QuarterMaster's warnings about your turrets. A turret that can't take its own marker turns to one it can.
 
 The list also says where turrets come from: the most specific entry setting `turrets` (a variant's, the faction's vehicle, then in `qm.toml` `[vehicles.<tag>]`, the side's, `all`) gives the vehicle all of them. Turrets from `[vehicles.all]` or a side's entry are shared, so a change there reaches every vehicle that takes them. **Images** names each game image's file and its place in the game's box. A turret the game would drop (missing parent, an error) is flagged, as is an image the mod lacks.
 
@@ -7918,7 +7930,7 @@ The panel follows the log live: errors and warnings, or every line with **Show e
 
 # Game reference
 
-The game (v0.5.3b) is about 130,000 lines of Lua. These are the parts mods use most. For the rest, extract the files with Ctrl+Shift+D in [debug mode](#debug-mode) and search them.
+The game (1.0) is about 126,000 lines of Lua. These are the parts mods use most. For the rest, extract the files with Ctrl+Shift+D in [debug mode](#debug-mode) and search them.
 
 ## Files
 
@@ -7926,9 +7938,9 @@ The game (v0.5.3b) is about 130,000 lines of Lua. These are the parts mods use m
 |---|---|
 | `conf.lua` | Window and engine settings. |
 | `main.lua` | Start-up, asset loading (`love.load`), input. |
-| `includes/urb_engine.lua` | Most of the game: soldiers, weapons, classes, vehicles, menus, saving. |
+| `includes/urb_engine.lua` | Most of the game: soldiers, classes, vehicles, the battle's buttons. |
 | `includes/ai.lua` | AI of both sides, enemy spawning. |
-| `includes/drawFiles.lua` | Drawing: map, units, HUD, menus. |
+| `includes/drawFiles.lua` | Drawing: map, units, HUD, the battle screens. |
 | `includes/mnb2.lua` | Classic and its waves. |
 | `includes/trench.lua` | Trench mode. |
 | `includes/bcChecks.lua` | Battle conditions. |
@@ -7939,8 +7951,16 @@ The game (v0.5.3b) is about 130,000 lines of Lua. These are the parts mods use m
 | `includes/localisation.lua` | Most of the game's text, as global variables. |
 | `includes/external.lua` | Steam status text and achievements. |
 | `includes/ser.lua` | The save serializer. |
+| `includes/weapons.lua` | Every gun's numbers (`Weapons.definitions`), which `weaponCreator` copies onto a soldier's weapon. |
+| `includes/profileStore.lua`, `includes/profileMigrations.lua` | Saving and loading profiles, with their backups; bringing an older profile up to date. |
+| `includes/mainMenu.lua`, `includes/menuChrome.lua`, `includes/trenchUI.lua` | The menus and the pieces they are drawn with; each menu page is a module of its own (`careerMenu`, `squadMenu`, `optionsMenu`, `modsMenu`, `classicMenu`, `campaignBriefing`, `recordsUI`). |
+| `includes/mazocore.lua` and `includes/mazocore*.lua` | Mazocore: one squad on one long map. |
+| `includes/landing*.lua` | The Omaha landing's sea, boat and briefing cards. |
+| `includes/trench*.lua`, `includes/classic*.lua` | Trench mode's and Classic's rules, menus and screens. |
+| `includes/campaignMemorial.lua`, `includes/memorialView.lua`, `includes/battleRecords.lua` | The memorial, its letters and the records. |
+| `includes/sessionServices.lua` | Installs the game's own wrappers of its functions as `love.load` ends. |
 
-`main.lua` loads them with `require` lines at its top, `includes/directives` last; only libraries load after it.
+`main.lua` loads them with `require` lines at its top: the newer modules into globals first (`ProfileStore`, `Weapons`, `Mazocore`, `MainMenu` and others), then the older files, `includes/directives` last; libraries, menus and `includes/sessionServices` after that.
 
 Game files: `main.lua`, `conf.lua`.
 
@@ -7948,7 +7968,7 @@ Game files: `main.lua`, `conf.lua`.
 
 | Function in `main.lua` | Runs |
 |---|---|
-| `love.load()` | Once at start: images and sounds, the save, then `setOptionVolume()`. Asset mods load just before that call; factions and mod configs just after. |
+| `love.load()` | Once at start: images and sounds, the save, `setOptionVolume()`, then the game's own wrappers (`SessionServices.install()`) and the opening logo. Asset mods load just before that call; factions and mod configs just after. |
 | `love.update(dt)` | Every frame, before drawing. |
 | `love.draw()` | Every frame. |
 | `love.keypressed(key)`, `love.keyreleased(key)`, `love.textinput(t)` | On keys and typed text. |
@@ -7969,7 +7989,7 @@ Game files: `main.lua` (`love.load`, `love.update`, `love.draw`, `love.mouserele
 | `player.deployedVehicles` | Every vehicle and gun on the map. |
 | `player.screenx`, `player.screeny` | The camera offset: map position = mouse position + this. |
 | `player.tp`, `player.command` | Tactical points; seconds left of the commander's take-command skill (the player orders every Allied soldier meanwhile). |
-| `player.gameType` | `0` the Campaign, `1` Classic and every mode started from it. |
+| `player.gameType` | `0` the Campaign and Mazocore (with `player.mazocore` set), `1` Classic and every mode started from it. |
 | `player.mnb2SubGame` | The Classic mode, while `gameType` is `1`: `0` the standard start, `2` Hasty, `3` Close protection, `4` Special operation, `5` Proper planning, `6` Last stand, `7` Airborne challenge, `8` Trench mode, `9` Rush (also sets `player.mnb2Hardcore` to 1), `99` a special event. |
 | `specialEvent` | A global, not a `player` field: the date's special event, such as `"Xmas"`, `"Halloween"` or `"Brest"`. Its battle is `mnb2SubGame` `99`; some map code reads it elsewhere too (12 December to 12 January: gifts on Ardennes maps, lights on trenches). |
 | `player.currentWave`, `player.currentKills` | Classic's wave number; kills this battle. |
@@ -7983,7 +8003,7 @@ Game files: `main.lua` (`love.load`, `love.update`, `love.draw`, `love.mouserele
 | `player.lootables` | Items on the ground. |
 | `player.particles` | Active particles. |
 
-Game files: `includes/urb_engine.lua` (`newProfile`, `updateProfile`), `main.lua` (`specialEventForDate`), `includes/mnb2.lua`.
+Game files: `includes/urb_engine.lua` (`newProfile`), `includes/profileMigrations.lua` (an older profile brought up to date), `main.lua` (`specialEventForDate`), `includes/mnb2.lua`.
 
 ## A soldier
 
@@ -8025,7 +8045,7 @@ Game files: `includes/urb_engine.lua` (`createAlliedSoldier`, `convertedId`), `i
 
 ## A weapon
 
-`weaponCreator(weapon, tag)` fills in `dude.weapon`.
+`weaponCreator(weapon, tag)` fills in `dude.weapon` with the numbers in `Weapons.definitions[tag]` (`includes/weapons.lua`).
 
 | Field | Holds |
 |---|---|
@@ -8041,7 +8061,7 @@ Game files: `includes/urb_engine.lua` (`createAlliedSoldier`, `convertedId`), `i
 
 To add a weapon without a faction, [wrap](#wrapping-a-game-function) `weaponCreator`: build yours for your tag, call the original for the rest. An unknown tag gets a `k98`.
 
-Game files: `includes/urb_engine.lua` (`weaponCreator`), `includes/ai.lua`, `includes/drawFiles.lua`, `includes/localisation.lua`.
+Game files: `includes/urb_engine.lua` (`weaponCreator`), `includes/weapons.lua` (`Weapons.create`), `includes/ai.lua`, `includes/drawFiles.lua`, `includes/localisation.lua`.
 
 ## A vehicle
 
@@ -8053,7 +8073,7 @@ Game files: `includes/ai.lua` (`vehicleUpdate`), `includes/vehicleEngine.lua`, `
 
 | | |
 |---|---|
-| `menuPage` | The screen shown. The game uses 0 to 20, QuarterMaster 85 to 87, mods 100 and up. |
+| `menuPage` | The screen shown. The game uses 0 to 28 (1 its main menu, 21 its records, 22 Mazocore's briefing, 28 its Mods page, which QuarterMaster's page takes); QuarterMaster's 85 to 87 open its page's tabs; mods' own screens are 100 and up. |
 | `buttons` | The current screen's buttons, rebuilt when the screen changes. |
 | `Button.new(x, y, width, height, label, status, hoverable, tooltip)` | Creates a button. `status` `"active"` accepts clicks. |
 | `<label>Button()` | The global function a click calls. |
@@ -8077,20 +8097,20 @@ Game files: `includes/urb_engine.lua` (`Button.new`, `buttonUpdateMenu`, `button
 | `los(x1, x2, y1, y2)`, `los2(shooter, target)` | Line of sight between points or units. `los` takes both x values, then both y values. |
 | `underCover(dude)` | Whether a soldier is in cover. |
 | `floatyText(dude, text)` | Text floating above a soldier, if the floating text option is on. |
-| `anounceStuff(text)` | An announcement. |
+| `anounceStuff(text, key)` | An announcement. With a `key`, it takes the place of any announcement still showing with the same key. |
 | `createGrunt(x, y, spec)` | Spawns an AI-controlled Allied soldier (tag `"grunt"`). |
 | `spawnAxisTroops(x, y, spec)` | Spawns a German soldier. |
 | `createAlliedSoldier(dude)` | Fills an empty table with a new Allied soldier's fields. |
 | `weaponCreator(weapon, tag)` | Fills a weapon table for a tag. |
-| `death(dude)` | Carries out a death; does nothing unless `health` is 0 or less. |
+| `death(dude, killerId, outcome)` | Carries out a death; does nothing unless `health` is 0 or less. The game passes the killer's id (for Classic's rescues) and how he fell (`"bleed"`, for the memorial); both may be left out. |
 | `moraleHit(dude, amount)` | A morale hit. |
 | `buffer(dude, buffType)`, `hasBuffByTag(tag, dude)` | Gives a timed buff; tests for one. |
 | `giveAward(dude, award, icon)`, `hasAward(dude, name)` | Medals. |
 | `revealAllEnemies()` | Reveals every German soldier for 30 seconds, except those with a stealth or camo buff. |
 | `spawnMNB2Wave()` | Spawns a Classic wave. |
 | `offerDirective(amount)` | Offers `amount` random directives to pick from. |
-| `createFire(x, y, size)` | Starts a fire. |
-| `createExplosion(tag, x, y, dad)` | An explosion. `tag` is the kind (`"mortarExplosion"`, `"mineExplosion"`, others in the function); `dad` the soldier responsible, or nil. |
+| `createFire(x, y, size)` | Starts a fire. (The game passes a fourth, where a molotov's fire came from, for its own records.) |
+| `createExplosion(tag, x, y, dad)` | An explosion. `tag` is the kind (`"mortarExplosion"`, `"mineExplosion"`, others in the function); `dad` the soldier responsible, or nil. (The game passes three more for its ribbons, memorial and smoke-only shells; leave them out.) |
 | `p38Strike(x, y, shots)` | An air strike on a point. |
 | `destruction(x, y, radius, foo)` | Destroys cover and decals in an area. |
 | `createLootByName(name, x, y)` | Drops an item. |
@@ -8366,7 +8386,7 @@ An `icon` from a file also needs `icon_files`. Structures have their own file, `
 |---|---|
 | Mod settings | `saveModSettings.lua` in the game's save folder; in Lua, `QM.settings.<mod_id>.<option_id>` |
 | Keybinds | `saveKeybinds.lua` in the game's save folder |
-| The game save | `saveMNB3.lua` for the Campaign (with `backUp.lua`), `saveMNB2.lua` for Classic; the one in use is loaded into `player` |
+| The game save | `saveMNB3.lua` for the Campaign (with `backUp.lua`), `saveMNB2.lua` for Classic, `saveMazocore.lua` for Mazocore, each with the game's `.pending`, `.bak` and `.bak2` copies; the one in use is loaded into `player` |
 | Logs, dumps, crash reports | `Mods/qm/` |
 
 Game files: `main.lua` (`love.load`), `includes/urb_engine.lua` (`menu_classicButton`, `newProfile`).

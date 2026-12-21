@@ -2,6 +2,25 @@
 
 Versions are `Major.Minor.Patch`.
 
+## 3.0.0
+
+Needs Mud and Blood 1.0.
+
+- QuarterMaster follows Mud and Blood 1.0's code: unit art and held launchers, night, vehicle overlays and variants, map objects, debrief lines, the Campaign's opening card, maps and length, snow, weapon kinds' prone aim, impact explosions, guided rounds, menu icons and faction intros each hook where 1.0 does that work
+- faction `[intro]`: `lines` show under the game's opening logo, fading with it; `date` and `unit` go on the landing's opening card
+- debrief lines: on Trench mode's after-action screen they show under its summary, once the battle's card is settled
+- combat events: a kill by a launcher or a vehicle's gun counts for the soldier or vehicle that fired, also when the game's Campaign memorial follows the shot
+- `game_loaded` comes when a save the game reads is put in play; reading one only to show it (the records, the Trench menu) is no load. Mazocore's save gets a previous copy and `game_saved` like the others
+- Mazocore is a mode of its own: `QM.Mode.name()` says `"mazocore"` and `where` takes it in `modes`; the Campaign's maps, length, battle conditions and steps and sectors stay the Campaign's, also while Mazocore builds its terrain
+- the game's Mods button opens QuarterMaster's page while it runs, drawn with the game's own menu parts: Settings, Operations, Controls and Mod pages (each while a mod has something there) and About (QuarterMaster's version, the mods running, the game's guide to mods). It takes the place of QuarterMaster's main-menu buttons and its Mod Settings, Mod Operations and Keybinds screens; setting `menuPage` to their old numbers (85, 86, 87) or to a mod page's number opens the matching tab or page. Escape goes back a step, the arrow keys, Tab and Enter work its buttons
+- Lua: `QM.Page.open(tab[, page])` and `QM.Page.shown(tab)`; a mod's own screen (`QM.Menu.allocatePage`) is listed under Mod pages and drawn over the game's menu backdrop
+- Controls: the game's Inspect Soldier (I) and Field Drills (F2) keys, rebindable
+- saves: a weapon whose base is a game weapon the game has no picture for (or such a weapon itself) becomes the K98 as a save loads; before, a save from a faction that based a rifle on one stopped the game at the battle's first frame
+- the M7 Priest is one of the game's vehicles (Allied) for faction vehicles and checks
+- QuarterMaster's part of a game function the game wraps itself as it starts (Mazocore, Trench mode's cards) runs once, around the game's, and is not reported as a mod replacing it
+- launcher: the game's version is read from its files (1.0 keeps it apart from `main.lua`), so a mod's `game_version` range is checked against the game you have
+- launcher: the Vehicles view turns the game's turret as 1.0 does, the short way round, and its main gun locks on where the game checks it
+
 ## 2.6.0
 
 - launcher: a Browse card has Versions when the mod list names more than one release of the mod: older releases and betas install from there, each checked against its own SHA-256 like the latest. A picked version goes beside the one installed, and only the active profile uses it; other profiles keep theirs. A beta is a release marked as a prerelease on GitHub, or one whose version says so (`1.2.0-beta.1`). A player on a beta is offered the next beta or the finished release as updates, never one this QuarterMaster can't run; everyone else is offered finished releases only, as before
