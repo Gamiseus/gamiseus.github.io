@@ -2038,7 +2038,7 @@
         },
         "mark": {
           "additionalProperties": false,
-          "description": "Each member leaves an area of this kind (its box, or a circle of radius), listed for Lua (QM.Maps.areas); effects are buffs held by the soldiers inside one. QuarterMaster moves no one round them.",
+          "description": "Each member leaves an area of this kind (its box, or a circle of radius), listed for Lua (QM.Maps.areas); effects are buffs held by the soldiers inside one. With obstacle, the game's steering takes soldiers round it (QM.Obstacles); otherwise QuarterMaster moves no one round them.",
           "properties": {
             "effects": {
               "description": "Buffs held while inside.",
@@ -2050,6 +2050,15 @@
             "kind": {
               "description": "impassable (the default), water, or a name of your own.",
               "type": "string"
+            },
+            "margin": {
+              "description": "With obstacle: how far round the area soldiers keep clear, in pixels (0).",
+              "minimum": 0,
+              "type": "number"
+            },
+            "obstacle": {
+              "description": "true: each area also goes on QM.Obstacles, so the game's steering takes soldiers round it as it does round a fire. Needs obstacles in qm_features.",
+              "type": "boolean"
             },
             "radius": {
               "description": "A circle of this radius round each piece, in place of its box.",

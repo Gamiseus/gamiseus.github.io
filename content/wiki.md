@@ -272,6 +272,9 @@ Each page names the feature its keys need. All of them, oldest first:
 | `era_weapons` | [Weapons of another era](#weapons-of-another-era): `ranged`, `charge`, `reload_time`, `muzzle_smoke`, `volley_stagger`, an ability's `volley`, `[[explosions]]` `impact` and `solid_shot`, `soldier_fired` | 2.6.0 |
 | `object_buffs` | [Buffs held by map objects](#buffs-held-by-map-objects): `held_by` `objects` and `trees`, an aura's `scale`, `max` and `targets = "objects"`, and the numbers `cover`, `sight`, `blast_resist`, `burns` and `damage_per_second` | 2.6.0 |
 | `map_groups` | [Groups](#groups-objects-trees-and-rocks-by-rules) in a map type: `[map_types.<key>.groups]` | 2.6.0 |
+| `obstacles` | [Obstacles](#obstacles): `QM.Obstacles`, and a mark's `obstacle` in a map type | 3.0.0 |
+| `particles` | [Particles](#particles-qmparticles): `QM.Particles`, and `QM.Draw`'s particle layers | 3.0.0 |
+| `decals` | [Decals](#decals-qmdecals): `QM.Decals`, and `QM.Draw`'s decal layers | 3.0.0 |
 | `resources` | [Resources](#resources-resources): `[resources]` in `qm.toml` and a faction, `cost` on skills, weapons and abilities, a buff's `drain`; `QM.Resources` | 2.4.0 |
 
 ---
@@ -3917,7 +3920,7 @@ line = { around = "farmyards", pad = 40, tower_every = 8, pieces = { straight = 
 members = [{ id = "rail", object = "fence1" }, { id = "gate", image = "map/gate.png", as = "decal" }]
 ```
 
-**Marked areas.** `mark = { kind, radius, effects }` leaves an area round each member the group puts down: its box, or a circle of `radius`. `kind` is `"impassable"` unless set, or a name of your own (`"water"`). QuarterMaster still moves soldiers as the game does; it lists the areas for Lua ([`QM.Maps.areas(kind)`](#map-types-qmmaps)), for a mod that routes round them. `effects` are buffs held by every soldier while he is inside one, for when nothing routes round it:
+**Marked areas.** `mark = { kind, radius, effects, obstacle, margin }` leaves an area round each member the group puts down: its box, or a circle of `radius`. `kind` is `"impassable"` unless set, or a name of your own (`"water"`). The areas are listed for Lua ([`QM.Maps.areas(kind)`](#map-types-qmmaps)). With `obstacle = true` each one also goes on [`QM.Obstacles`](#obstacles), tagged with its `kind`, so the game's steering walks soldiers round it, `margin` pixels clear (0); needs `obstacles` in `qm_features`. Without it, soldiers walk on as the game has them. `effects` are buffs held by every soldier while he is inside one, for when nothing routes round it:
 
 ```toml
 [map_types.example_marsh.groups.deep_water]
@@ -3926,6 +3929,11 @@ count = 6
 spacing = 400
 overlap = true
 mark = { kind = "water", radius = 60, effects = ["example_mod:wading"] }   # slowed while in it
+
+[map_types.example_marsh.groups.boulders]
+members = [{ rock = 3, scale = 2 }]
+count = 10
+mark = { kind = "impassable", obstacle = true, margin = 10 }   # walked round
 ```
 
 **Where it draws, and other looks.** A member's `layer` says where its pieces draw: `"ground"` (among the game's ground patches, under the roads, drawn at the group's `scale`), `"flat"` (a decal), `"standing"` (an object) or `"over"` (over the soldiers, as a tree's crown is, but hiding no one and casting no shadow, for awnings and canopies; a blast leaves its `destroyed` image, or nothing). Its kind's layer unless given. `looks = [{ image, destroyed, where, snow, factions, weight }]` gives a member other looks: as each piece goes down, one is picked by `weight` (1) among those that hold: `where` (a [where block](#where-in-the-campaign-where)), `snow` (`true` only on a battle with snow, `false` only without) and `factions` (only when either side is one of these faction replacements). When none holds, the piece has the member's own look.
@@ -4512,6 +4520,138 @@ end
 A zone on the map has `key`, `object` (the game's entry), `state`, `name`, `kind`, `sight`, `move`, `cover`, `resist`, `facing`, `shape`, its outline (`pts`, or `cx`, `cy` and `r` for a circle; a line also has `line`), and its bounding box (`minx`, `miny`, `maxx`, `maxy`).
 
 Zones are matched again when the map changes, checked up to five times a second and right after a building is fortified or destroyed; `structures_changed` fires on each match. Needs `structures` in `qm_features`.
+
+---
+
+# Obstacles
+
+Things soldiers walk round, on a list the game's own steering reads: `QM.Obstacles` from Lua, and a map type's marked areas.
+
+**What they reach:** the infantry's steering in every mode. The game steers a soldier round fires and wire on the way to his order: it looks 260 pixels along his way, finds the nearest fire or wire across it, and walks him along the side of it, 12 pixels clear. An obstacle is one more thing it finds, and it is always walked round, as a fire is.
+
+**What they don't reach:** vehicles (the game drives its own round buildings and each other), and a path across the map: the game's steering only goes round what lies in its way, one thing at a time. A mod that needs real routes uses the list for its own (`QM.Obstacles.crossing`).
+
+**Modes.** Every [game mode](#game-modes). In the Campaign and Mazocore the game leaves the player's own soldiers to walk where they were sent; `player_soldiers` below changes that.
+
+The list starts empty, and QuarterMaster puts nothing on it: a mod or a map type does. It belongs to the battle: it is saved with it, emptied when a new map is made, and moves with Mazocore's map as the squad advances. Needs `obstacles` in `qm_features`.
+
+## Obstacles: `QM.Obstacles`
+
+```lua
+-- A crate the soldiers walk round, 8 pixels clear.
+QM.Obstacles.add({ x = 900, y = 360, w = 60, h = 40, margin = 8, tag = "crate" }, "example_mod")
+
+-- A round one, and one given by its corners.
+QM.Obstacles.add({ x = 1400, y = 200, r = 50 }, "example_mod")
+QM.Obstacles.add({ box = { 2000, 100, 2080, 300 } }, "example_mod")
+```
+
+| Function | Does |
+|---|---|
+| `QM.Obstacles.add(spec, owner)` | Puts one on the list and returns it. `spec`: `x`, `y` (the centre) and `r` (a circle) or `w`, `h` (a box, full width and height); or `box = { x0, y0, x1, y1 }`. `margin` keeps soldiers that many pixels further off (0). `tag` is any name of yours; other plain fields are kept on the entry. `owner` names who added it, for `clear`. A box is never turned: give the box round a turned object. |
+| `QM.Obstacles.remove(entry)` | Takes one off (the entry, or its `id`). |
+| `QM.Obstacles.move(entry, x, y)` | A new centre. |
+| `QM.Obstacles.changed()` | Call it after changing an entry's fields yourself. |
+| `QM.Obstacles.clear(owner)` | Takes off those `owner` added, or all of them with no owner. |
+| `QM.Obstacles.list(tag)` | The entries with that tag, or the whole list. |
+| `QM.Obstacles.at(x, y)` | The entries holding a point, margins included. |
+| `QM.Obstacles.crossing(x1, y1, x2, y2)` | The nearest entry across a line, and how far its centre is from the start; nothing when the way is clear. One holding the start does not count. |
+| `QM.Obstacles.configure(t)` | `lookahead`: how far along his way a soldier looks, in pixels (`false` for the game's 260). `chain`: how many touching obstacles he may walk along to find a way round (8). `player_soldiers = true`: the player's soldiers in the Campaign and Mazocore are steered too, round fires and wire as well, as the game steers everyone in Classic. |
+| `QM.Obstacles.config()` | The settings now. |
+
+A soldier standing inside an obstacle is not held by it, so one put down over soldiers never traps them. An order to a spot inside one stops him at its edge, as the game does for a spot inside a fire.
+
+The list is kept in cells of 128 pixels; a soldier's check looks only at the cells his way crosses, so a long map with thousands of obstacles costs no more than a short one. A longer `lookahead` makes each check longer.
+
+Map types put their marked areas on the same list with `obstacle = true`: see [marked areas](#groups-objects-trees-and-rocks-by-rules).
+
+---
+
+# Particles and decals
+
+A mod's own particle and decal types, run by QuarterMaster beside the game's, and a way for a mod to draw the game's own particles and decals faster without replacing the game's code: `QM.Particles`, `QM.Decals` and `QM.Draw` from Lua.
+
+**What they reach:** the three layers the game draws them in: decals on the ground, particles under the soldiers, top particles over them. A type you register lives on QuarterMaster's own list for its layer, moved and drawn by QuarterMaster right after the game's own of that layer. Every type you don't register stays on the game's lists, run by the game's code as before.
+
+**What they don't reach:** the game's own particle types (their look and movement are in the game's `addParticle` and particle update; change those with [patches](#changing-game-code-qmtoml)), and what sits on other lists (fires, explosions, buildings).
+
+**Modes.** Every [game mode](#game-modes).
+
+QuarterMaster's lists belong to the battle: they are saved with it, emptied when a new map is made, swept by Classic's broom (the game's broom sweeps only in Classic) and moved with Mazocore's map as the squad advances. Needs `particles` in `qm_features` for particles, `decals` for decals.
+
+## Particles: `QM.Particles`
+
+```lua
+-- Sparks thrown off a hit, fading as they slow.
+QM.Particles.register("example_mod_spark", {
+  setup = function(p, x, y, rotation)
+    p.sprite = "muzzleSpark"       -- any global image
+    p.velocity = 220
+    p.drag = 6
+    p.fade = 8
+    p.lifeSpan = 0.6
+  end,
+})
+
+QM.Particles.spawn("example_mod_spark", soldier.x, soldier.y, math.rad(90))
+```
+
+| Function | Does |
+|---|---|
+| `QM.Particles.register(typez, def)` | Adds a type. `def.setup(p, x, y, rotation)` fills a new one; every field starts at a neutral value (no speed, full alpha, scale 1, a second to live, `sprite` the type's name). Optional: `def.update(p, dt)` each frame, `def.draw(p, image)` to draw it yourself, `def.on_death(p)` once when it ends, `def.top = true` for the top layer, `def.live = true` so a mod that bakes settled particles leaves it alone, `def.broom = false` so the broom leaves it. |
+| `QM.Particles.spawn(typez, x, y, rotation, top)` | Makes one. A registered type goes on QuarterMaster's list, any other through the game's `addParticle` onto the game's. `top` puts it on the top layer (unset: the type's `top`). Returns it. |
+| `QM.Particles.list(top)` | QuarterMaster's list (the top one with `top`). |
+| `QM.Particles.isRegistered(typez)` | Whether it is a registered type. |
+| `QM.Particles.live(typez)`, `isLive(p)` | Marks a type, the game's too, as never baked; asks it of one particle. |
+
+A registered particle moves as the game's top particles do: `velocity` along `rotationz`, slowed by `drag`; `spin` turns its image, `drift` slides it sideways, `fade` takes from `alpha`, `expand` and `shrink` change `scale`. It ends when `lifeSpan` or `alpha` runs out. Code that calls the game's `addParticle(p, typez, x, y, rotation)` with a registered type gets your `setup` too, but the particle is then on whatever list that code puts it on.
+
+A registered particle is drawn above every game particle of its layer, not mixed in among them.
+
+## Decals: `QM.Decals`
+
+```lua
+QM.Decals.register("example_mod_scorch", { image = "burnedSpot" })
+QM.Decals.add("example_mod_scorch", x, y, math.rad(30), 12)
+```
+
+| Function | Does |
+|---|---|
+| `QM.Decals.register(name, def)` | Adds a decal type. `def.image`: an image, or a global image's name (unset: the global image named `name`). Optional: `def.draw(d)` to draw it yourself, `def.live = true` (never baked), `def.broom = false`. |
+| `QM.Decals.add(name, x, y, rotation, size, fields)` | Puts one down. `size` 10 is the image's own size. Plain values in `fields` are kept on it. Returns it. |
+| `QM.Decals.remove(d)`, `list()` | Takes one off; QuarterMaster's list. |
+| `QM.Decals.live(name)`, `isLive(d)` | Marks a name, the game's too, as never baked; asks it of one decal. |
+| `QM.Decals.changed()` | A decal now looks different (you changed its fields, or what your draw code shows): a mod that baked it draws it again. |
+
+## Drawing the game's layers: `QM.Draw`
+
+The game draws each layer in a loop over its list, every item every frame. QuarterMaster wraps each loop as it stands, other mods' patches inside it kept, and hands it to `QM.Draw`. A mod may take a layer over and run that loop over any list it likes: only what is on screen, or the settled part onto a canvas of its own once. Everything another mod changed inside the loop is drawn either way.
+
+```lua
+-- Draw only the decals near the screen.
+QM.Draw.take("decals", function(list, draw)
+  local near = {}
+  local left = player.screenx - 200
+  for i = 1, #list do
+    local d = list[i]
+    if d.x > left and d.x < left + 1680 then near[#near + 1] = d end
+  end
+  draw(near)
+end, "example_mod")
+```
+
+| Function | Does |
+|---|---|
+| `QM.Draw.take(layer, fn, owner)` | `fn(list, draw, layer)` draws the layer from now on. `draw(some_list)` runs the game's loop (or QuarterMaster's, for its own layers) over `some_list`; what `fn` does not hand to `draw` it must draw itself or it is not drawn. Layers: `"decals"`, `"particles"` and `"top_particles"` (the game's), `"mod_decals"`, `"mod_particles"` and `"mod_top_particles"` (QuarterMaster's). One mod per layer: the last to take it has it, with a warning in the log. A `fn` that fails is dropped and the layer is drawn as before. |
+| `QM.Draw.release(layer, owner)` | Gives it back. |
+| `QM.Draw.taken(layer)` | Who has it. |
+| `QM.Draw.hooked(layer)` | Whether the game's loop came through QuarterMaster this battle. When another mod rewrote the loop's first line, QuarterMaster cannot wrap it: the log says so, the loop runs as that mod made it, and QuarterMaster's own layer is not drawn there. |
+| `QM.Draw.reach(layer, px)` | Something drawn in the layer reaches up to `px` pixels past its image (a patch that draws more round a decal). A mod that culls or bakes leaves that much room: `QM.Draw.pad[layer]`. |
+| `QM.Draw.version.decals` | Goes up whenever QuarterMaster's decals change and with `QM.Decals.changed()`. |
+
+While `draw` runs the loop over your list, that list stands in for the game's own (`player.deco`, `player.particles`, `player.topParticles`), and the game's is put back after, also when the loop fails. Code inside the loop that reads the whole list sees only the part being drawn.
+
+A baked decal or particle no longer changes on screen. Leave out those marked live (`isLive`), and draw again after `QM.Decals.changed()`.
 
 ---
 

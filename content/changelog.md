@@ -20,6 +20,10 @@ Needs Mud and Blood 1.0.
 - QuarterMaster's part of a game function the game wraps itself as it starts (Mazocore, Trench mode's cards) runs once, around the game's, and is not reported as a mod replacing it
 - launcher: the game's version is read from its files (1.0 keeps it apart from `main.lua`), so a mod's `game_version` range is checked against the game you have
 - launcher: the Vehicles view turns the game's turret as 1.0 does, the short way round, and its main gun locks on where the game checks it
+- `QM.Obstacles` (feature `obstacles`): a list of boxes and circles, empty until a mod or a map type adds to it, that the game's own infantry steering walks round as it walks round a fire. Each takes a `margin`; `configure` sets the lookahead, how many touching ones a soldier walks along, and whether the player's own soldiers in the Campaign and Mazocore are steered. A check looks only at the obstacles along the soldier's way, so long maps with many of them cost no more. `crossing` and `at` answer a mod's own path checks
+- map types: a group's `mark` with `obstacle = true` (and `margin`) puts each marked area on `QM.Obstacles`
+- `QM.Particles` and `QM.Decals` (features `particles`, `decals`): a mod's own particle and decal types live on QuarterMaster's lists, moved and drawn right after the game's own of their layer, saved with the battle, swept by the broom and emptied with the map; every other type stays the game's
+- `QM.Draw`: the game's decal, particle and top particle loops are wrapped as they stand, other mods' patches inside kept, so a mod can take a layer and run the same loop over only part of the list (what is on screen, or onto its own canvas) instead of replacing it
 
 ## 2.6.0
 
