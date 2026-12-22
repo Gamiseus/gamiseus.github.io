@@ -272,7 +272,9 @@ Each page names the feature its keys need. All of them, oldest first:
 | `era_weapons` | [Weapons of another era](#weapons-of-another-era): `ranged`, `charge`, `reload_time`, `muzzle_smoke`, `volley_stagger`, an ability's `volley`, `[[explosions]]` `impact` and `solid_shot`, `soldier_fired` | 2.6.0 |
 | `object_buffs` | [Buffs held by map objects](#buffs-held-by-map-objects): `held_by` `objects` and `trees`, an aura's `scale`, `max` and `targets = "objects"`, and the numbers `cover`, `sight`, `blast_resist`, `burns` and `damage_per_second` | 2.6.0 |
 | `map_groups` | [Groups](#groups-objects-trees-and-rocks-by-rules) in a map type: `[map_types.<key>.groups]` | 2.6.0 |
-| `obstacles` | [Obstacles](#obstacles): `QM.Obstacles`, and a mark's `obstacle` in a map type | 3.0.0 |
+| `obstacles` | [Obstacles](#obstacles): `QM.Obstacles`, and `obstacle` on a map type's marks and areas | 3.0.0 |
+| `zones` | [Zones](#zones-and-spawns): `QM.Zones` and the `zone_taken` event, and `zone` in a map type | 3.0.0 |
+| `spawn_zones` | [Spawn zones](#zones-and-spawns): `[[spawn_zones]]`, `QM.Spawns` and the `zone_spawned` event, and `spawns` in a map type | 3.0.0 |
 | `particles` | [Particles](#particles-qmparticles): `QM.Particles`, and `QM.Draw`'s particle layers | 3.0.0 |
 | `decals` | [Decals](#decals-qmdecals): `QM.Decals`, and `QM.Draw`'s decal layers | 3.0.0 |
 | `resources` | [Resources](#resources-resources): `[resources]` in `qm.toml` and a faction, `cost` on skills, weapons and abilities, a buff's `drain`; `QM.Resources` | 2.4.0 |
@@ -628,11 +630,12 @@ where = { modes = ["classic", "rush"] }
 | 14 | `roer` | 216 to 231 | Roer |
 | 15 | `cologne_plain` | 232 to 261 | Cologne Plain |
 | 16 | `munchen_gladbach` | 262 to 267 | München-Gladbach |
-| 17 | `heart_of_germany` | 268 to 329 | Heart of Germany |
-| 18 | `elbe_river` | 330 to 332 | Elbe River |
-| 19 | `berlin` | 333 on | Berlin |
+| 17 | `heart_of_germany` | 268 to 299 | Heart of Germany |
+| 18 | `magdeburg_corridor` | 300 to 319 | Magdeburg Corridor |
+| 19 | `elbe_river` | 320 to 332 | Elbe River |
+| 20 | `berlin` | 333 on | Berlin |
 
-Game files: `includes/mnb2.lua` (`sectorTell`), `includes/urb_engine.lua` (`postMissionAdmin`, `sectorTell2`), `includes/bcChecks.lua` (`setNewBc`).
+Game files: `includes/urb_engine.lua` (`postMissionAdmin`, `sectorTell2`, `zoneNbrTell`), `includes/mnb2.lua` (`sectorTell`, which gives Heart of Germany for the Magdeburg corridor's steps too), `includes/bcChecks.lua` (`setNewBc`).
 
 Lua: `QM.Where.check(where)` says whether a block holds now (`nil`, `true`, `"always"` or the weight there), and `QM.Where.sector()` gives the sector's number and name.
 
@@ -3076,7 +3079,7 @@ A map type's `background`, or a `sprites` entry for `bg`, is drawn over the snow
 | `beach` | Omaha Beach (1) |
 | `swamp` | Aure Valley (2) |
 | `hedgerow` | Hedgerows (3) |
-| `town` | St-Lo (4), Elbe River (18) |
+| `town` | St-Lo (4), Elbe River (19) |
 | `ruined` | Vire (5), München-Gladbach (16) |
 | `mortain` | Operation Lüttich (6), Siegfried Line (9) |
 | `rural_brest` | Outskirts of Brest (7) |
@@ -3088,6 +3091,7 @@ A map type's `background`, or a `sprites` entry for `bg`, is drawn over the snow
 | `roer` | Roer (14) |
 | `cologne` | Cologne Plain (15) |
 | `heart_of_germany` | Heart of Germany (17) |
+| `magdeburg` | Magdeburg Corridor (18) |
 
 **How the game builds it.** As a battle starts, the game runs the sector's builder, then rolls for anti-tank guns: Pak 38s, Pak 88s and ZB-60s, and Pak 36s from step 6. Builders read the step only to spot the first battle (the landing) and the Roer's steps, so every step of a sector builds the same way, and so do two sectors sharing a builder. The battle's [conditions](#battle-conditions-conditions) may first lengthen the map or make it night. Enemy soldiers, guns and vehicles, mines and unfound crates stay hidden until spotted. The Mod Engine's [Maps view](#maps-a-battle-map-as-the-game-draws-it) builds any sector this way, with your entries.
 
@@ -3221,6 +3225,7 @@ end, "example_mod")
 |---|---|
 | `QM.Waves.soldier(unit, x, y[, class[, weapon]])` | One enemy soldier of a `[[waves]]` unit at x, y, with a class (`gunner`, `sniper`) and weapon if given. Returns him, or `nil`. |
 | `QM.Waves.spawn(entry[, x, y])` | An entry's `units` and `vehicles`, counts drawn as in `[[waves]]`: within 60 pixels of x, y if given, else where the game sends the enemy (the next Classic wave's place, or across a Campaign map). Returns the soldiers and the vehicles. |
+| `QM.Waves.spawn_at(entry, spot[, top[, most]])` | The same, each soldier and vehicle at the `x, y` that `spot()` returns. With `top`, only up to the entry's counts, less those of it still alive; `most` caps the lot. |
 | `QM.Waves.matching([wave])` | Every mod's and faction's entries that hold at a Classic wave, or, with none, in the Campaign battle now. |
 | `QM.Waves.list()` | Every entry. |
 | `QM.Waves.UNITS` | Each unit and the tag the game gives its soldiers. |
@@ -3668,11 +3673,11 @@ maps = [{ where = { sectors = ["aachen"] }, builder = "old_town" }]
 | `length` | 3000 to 65535 (the game's maps are 12600); the battle's own unless set. In the Campaign, battle conditions that lengthen or shorten the field still apply. |
 | `height` | 720 (the game's) to 65535. The type's roads, buildings, ground, objects and groups fill the whole height, and `QM.Maps.size()` reports it. The game's camera, interface and soldiers' moves stay in the top 720: a battle shows the rest only with a mod that moves them down the map. Counts per length (`density`, and the most trees, rocks and the rest a map holds) are for a strip 720 high, so a taller map gets more in proportion. |
 | `start` | One of the game's Campaign [builders](#campaign-maps-campaign), run first for what only it lays (the `roer` river and its bridges, the `beach` landing); the type's pieces go on top. In the Campaign it also sets the map sounds (`ruined`'s without it). Unless set, the map starts empty. |
-| `background` | `bg`, `mudBg`, `bgSnow`, `bgCologne`, `bgBrest` or `bgBrestActual`; the battle's own unless set. |
+| `background` | `bg`, `mudBg`, `bgSnow`, `bgCologne`, `bgMagdeburg`, `bgBrest` or `bgBrestActual`; the battle's own unless set. |
 | `snow` | `true`, `"patchy"` or `false`, as in [`[campaign]`](#campaign-maps-campaign); the battle's own unless set. A Campaign entry's `snow` wins. |
 | `sprites` | Images shown while it is the map, as in a [condition's `sprites`](#battle-conditions-conditions): `cobbleRoad = "art/stone_road.png"` restyles its streets. |
 | `ground` | `{ spots, mud, leaves, flowers, plants }`: how many ground patches (50 unless set), mud pools, leaves, flowers and plants. |
-| `roads` | Roads down the map, each `{ kind, count, from, to }`: `dirt` (default) or `cobble`, how many (1), and the stretch they go in (700 to 300 short of the end unless set), at least 300 apart. `along = true` runs them along the map (below). |
+| `roads` | Roads down the map, each `{ kind, count, from, to }`: `dirt` (default), `cobble` or `rail` (a railway, which vehicles keep off), how many (1), and the stretch they go in (700 to 300 short of the end unless set), at least 300 apart. `along = true` runs them along the map (below). |
 | `buildings` | One kind of building, or a mix, per entry (below). |
 | `rooftops` | Roof spots that hold the high ground (below). |
 | `trees`, `rocks`, `hedges` | How many to scatter around the buildings. |
@@ -3714,6 +3719,7 @@ All have a roof, so a rooftop, except `ruins` and `ruinedTower`.
 | `mediumGermanBuilding` | 430 by 430, turned at random |
 | `cityBlock` | 585 by 585, turned at random |
 | `boxCar` | 90 by 300 |
+| `magdeburgHouse` | 240 by 200 |
 | `ruins` | 240 by 240 |
 | `ruinedTower` | 200 by 200 |
 
@@ -3839,7 +3845,7 @@ A weight multiplies how likely a spot is: 10 makes it ten times as likely where 
 
 **Lines across and along the map.** A group with `span = "across"` lays a line of its members from the top edge to the bottom one, `"along"` from the start to the far end: `count` of them (1), at places its rules pick (`area`, weights, `near`), at least `spacing` apart (a number, or its `min`; 300 unless set). Spans go before other groups unless `priority` says otherwise (a span's is 90). Pieces go end to end (`span_by = "repeat"`) or one is stretched to the whole line (`"scale"`); `span_from` sets which end the pieces start from (`"top"`, `"bottom"`, `"start"`, `"end"` or `"centre"`, from both ends), `span_bounds = "overflow"` lets whole pieces run past the edges, and inside the map `span_fit = "scale"` scales every piece to fit where `"edges"` (the default) lays the end piece whole, moved back over its neighbour to end at the edge (the game scales an image both ways at once, so a piece is never cut or squeezed). `pieces = { start, middle, ending }` names the members for the first piece, those between and the last.
 
-`road = true` (dirt), `"dirt"` or `"cobble"` makes a span one of the game's roads: its pieces of the game's road images drawn in the roads' layer (pieces of the mod's own images as decals over it, since the game draws roads by name), with its floor, cleared of trees as the game clears its roads, kept off by buildings and other groups, and, along the map, driven along by vehicles coming in. With no members its pieces are the game's road image. `junction` names a member put where it crosses a road span the other way, and [`QM.Maps.crossings()`](#map-types-qmmaps) lists the crossings.
+`road = true` (dirt), `"dirt"`, `"cobble"` or `"rail"` makes a span one of the game's roads: its pieces of the game's road images drawn in the roads' layer (pieces of the mod's own images as decals over it, since the game draws roads by name), with its floor, cleared of trees as the game clears its roads, kept off by buildings and other groups, and, along the map, driven along by vehicles coming in (but for a railway). With no members its pieces are the game's road image. `junction` names a member put where it crosses a road span the other way, and [`QM.Maps.crossings()`](#map-types-qmmaps) lists the crossings.
 
 ```toml
 [map_types.example_village.groups.lane]
@@ -3977,7 +3983,7 @@ shelling = { radius = 100, destroyed = 70, scorch = 40 }
 
 **In battle.** A member's `on_destroyed = { explosion, fire, spawn, buff }` happens when one of its pieces is destroyed, after the game's own destruction: an explosion of that tag at its spot (one of the game's, or one a mod registers under `[[explosions]]`), a fire of the game's of that size, pieces of the map type's `spawn` group round the spot (`per_parent` of them, within `parent_distance`; that group isn't put down when the map is built), and a buff held by what the piece left (its wreck). A blast setting off a blast that sets off another stops five deep. `light = { size }` makes a piece light the night as a fire of that size near the screen does, with no flames, harm or spreading. Sizes are the game's fire sizes: a fire of 4 is a small one.
 
-`spawns`, `garrison`, `zone`, `objective` and `spawn_zone` on a member are kept on each piece, as given, and [`QM.Maps.with(key)`](#map-types-qmmaps) lists the pieces carrying one: QuarterMaster does nothing with them itself yet, so a mod's Lua can.
+`zone`, `spawns`, `garrison` and `objective` on a member start with the battle at its pieces: ground to hold, enemy groups that come out of it, soldiers there at the start, something for the squad to do. See [Zones and spawns](#zones-and-spawns), which has areas drawn on the map as well. [`QM.Maps.with(key)`](#map-types-qmmaps) lists the pieces carrying one.
 
 ```toml
 [map_types.example_depot.groups.fuel]
@@ -4020,7 +4026,7 @@ spacing = 1500
 
 **Fixed placements.** `fixed = [...]` on a map type puts pieces exactly where given, before any group, and the groups keep off them: each entry is what a group member is (`object`, `tree`, `rock`, `image` with `as` or `layer`, a `prefab`, `cover`, `buffs`, `on_destroyed` and the rest) with `x`, `y`, `rotation` and `scale`. A prefab turns and grows as one. The Mod Engine's Maps view writes them when a piece is dropped, moved or pinned there; it calls them pieces placed by hand.
 
-An entry can vary by seed and follow another. `group = "<group>"` makes it a slot one of that group's members fills, picked by their weights for each seed (give the group `count = 0` to have it put down only here). `chance` is the chance in 100 that it goes down at all, `spread` moves it up to that many pixels, `rotation_jitter` turns it up to that many degrees either way. `set` files it under a name in the Maps view; nothing in the game reads it. `name` names it for another's `link = { to, side, gap, offset, rotation, pick }`: that one goes beside the named one's piece as it went down, whatever its size, on its `side` (`"right"`, the default, `"left"`, `"above"` or `"below"`), `gap` pixels between the two boxes, moved `offset` pixels along that side, turned `rotation` degrees from it (its own rotation unless set), and filled by `pick`: `"any"` member of its group (the default), the `"same"` one as the other, or a `"different"` one. With the other not put down, it goes at its own `x`, `y`. Each entry draws random numbers of its own, so one with none of these keys goes down exactly where it is written.
+An entry can vary by seed and follow another. `group = "<group>"` makes it a slot one of that group's members fills, picked by their weights for each seed (give the group `count = 0` to have it put down only here). `chance` is the chance in 100 that it goes down at all, `spread` moves it up to that many pixels, `rotation_jitter` turns it up to that many degrees either way. `set` files it under a name in the Maps view; nothing in the game reads it. `name` names it for another's `link = { to, side, gap, offset, rotation, pick }`: that one goes beside the named one's piece as it went down, whatever its size, on its `side` (`"right"`, the default, `"left"`, `"above"` or `"below"`), `gap` pixels between the two boxes, moved `offset` pixels along that side, turned `rotation` degrees from it (its own rotation unless set), and filled by `pick`: `"any"` member of its group (the default), the `"same"` one as the other, or a `"different"` one. A slot's piece is one of its group's in every way: the group's children go round it, and its `rooftops` and `mark` apply to it. With the other not put down, it goes at its own `x`, `y`. Each entry draws random numbers of its own, so one with none of these keys goes down exactly where it is written.
 
 ```toml
 [map_types.example_village]
@@ -4087,8 +4093,8 @@ end, "example_mod")
 | `QM.Maps.crossings()` | Where the battle's streets cross: `{ x, y }` each, with `shape` (`"cross"`, `"T"` or `"L"`) where a map type's road spans meet, `"bridge"` or `"ford"` where one crosses a river span. |
 | `QM.Maps.lots()` | The battle's empty lots: `{ x, y, w, l }` each, its middle and size. |
 | `QM.Maps.snow(player, value)` | The map's [snow](#campaign-maps-campaign): `true`, `"patchy"` or `false`. Call it once the map is built. |
-| `QM.Maps.with(key)` | The battle's pieces whose group member gave `key` (`"spawns"`, `"garrison"`, `"zone"`, `"objective"` or `"spawn_zone"`): `{ entry, list, value }` each, `value` as the member gave it. |
-| `QM.Maps.areas(kind)` | The battle's [marked areas](#groups-objects-trees-and-rocks-by-rules) of a kind (all with none): `{ kind, x, y, r, box, group, effects }` each, a circle `r` round `x, y` or a `box` `{ x0, y0, x1, y1 }`. |
+| `QM.Maps.with(key)` | The battle's pieces whose group member gave `key` (`"zone"`, `"spawns"`, `"garrison"` or `"objective"`): `{ entry, list, value }` each, `value` as the member gave it. |
+| `QM.Maps.areas(kind)` | The battle's [marked areas](#groups-objects-trees-and-rocks-by-rules) of a kind (all with none), and the [areas](#areas-on-a-map-type) drawn on it: `{ kind, name, x, y, r, box, group, effects, obstacle, margin }` each, a circle `r` round `x, y` or a `box` `{ x0, y0, x1, y1 }`. |
 | `QM.Maps.size()` | The map's size: `{ height, length, start }` (720 high, the battle's length, the start kept clear to 600). |
 | `QM.Maps.Groups.report()` | The last map's [groups](#groups-objects-trees-and-rocks-by-rules): `{ group, wanted, placed, short, ms, why }` each, `short` how many found no room, `why` mostly why (`"edge"`, `"rules"`, `"spacing"`, `"room"` or `"time"`). |
 
@@ -4210,7 +4216,7 @@ Standing objects cast a shadow and blasts destroy them; flat ones lie under the 
 | `rubble` | flat | `achRubbles` | the game's |  |
 | `reinforcedWagon` | flat | `trainReinforcedWagon` | the game's |  |
 | `flatBed` | flat | `flatBed` | none |  |
-| `germanBuilding`, `mediumGermanBuilding`, `cityBlock`, `boxCar`, `church`, `bigHouse`, `barn`, `farmHouse`, `smallHouse`, `tinyHouse`, `manor`, `workshop`, `tent` | building | the same name | its walls |  |
+| `germanBuilding`, `mediumGermanBuilding`, `cityBlock`, `boxCar`, `church`, `bigHouse`, `barn`, `farmHouse`, `smallHouse`, `tinyHouse`, `manor`, `workshop`, `tent`, `magdeburgHouse` | building | the same name | its walls |  |
 | `bunker` | building | `bunker2b` | its walls |  |
 | `woodBunker` | building | `bunker1` | its walls |  |
 | `concreteBunker` | building | `bunker2a` | its walls |  |
@@ -4564,6 +4570,167 @@ A soldier standing inside an obstacle is not held by it, so one put down over so
 The list is kept in cells of 128 pixels; a soldier's check looks only at the cells his way crosses, so a long map with thousands of obstacles costs no more than a short one. A longer `lookahead` makes each check longer.
 
 Map types put their marked areas on the same list with `obstacle = true`: see [marked areas](#groups-objects-trees-and-rocks-by-rules).
+
+---
+
+# Zones and spawns
+
+Ground a side holds and the other can take, places enemy groups come out of while a battle goes on, garrisons and objectives on the map: on a [map type](#map-types)'s areas and pieces, as `[[spawn_zones]]` in `qm.toml` for any map, and as `QM.Zones` and `QM.Spawns` from Lua.
+
+**What they reach:**
+- Zones: who holds a stretch of ground, how it changes hands, how it shows on the map, an event as it does.
+- Spawn zones: the enemy's soldiers and vehicles that come out of an area, how often, how many, and where they may come (away from the squad, out of its sight, off the screen).
+- Garrisons and objectives where the map has them.
+
+**What they don't reach:**
+- Soldiers of the player's side: spawn zones and garrisons are the enemy's.
+- What the enemy does with a zone: his soldiers don't march on one to take it back unless a mod's Lua sends them (the `zone_taken` event and [`QM.AI.move`](#the-ai-hook-qmai)).
+- Winning the battle: a zone taken changes nothing else by itself.
+
+**Modes.** Zones and `[[spawn_zones]]` in every [game mode](#game-modes); those on a map type wherever it is the map. Zones and spawn zones made in Mazocore don't move with its map as the squad advances.
+
+## Areas on a map type
+
+`[[map_types.<key>.areas]]` draws an area on the map: a box by its sides, or a circle.
+
+```toml
+[map_types.example_valley]
+length = 9000
+
+# A village the enemy holds: taken by standing in it alone for 20 seconds.
+[[map_types.example_valley.areas]]
+name = "village"
+from = 5000
+to = 5800
+top = 150
+bottom = 520
+zone = { name = "Oak Farm", owner = "axis", take = 20 }
+garrison = { units = [{ unit = "base", count = [4, 6] }, { unit = "ss", count = 1, class = "gunner" }] }
+spawns = { units = [{ unit = "base", count = 3 }], every = 40, max_alive = 6 }
+objective = { kind = "hold", seconds = 60, title = "Hold Oak Farm" }
+
+# A bog soldiers walk round.
+[[map_types.example_valley.areas]]
+kind = "bog"
+x = 3000
+y = 420
+radius = 90
+obstacle = true
+margin = 10
+```
+
+| Key | What it does |
+|---|---|
+| `from`, `to`, `top`, `bottom` | A box's sides, in game pixels: `from` and `to` along the map from the squad's start, `top` and `bottom` down from the top edge. A side left out is the map's own edge. |
+| `x`, `y`, `radius` | A circle instead: its middle and how far it reaches. |
+| `name` | Its name, and its zone's, spawns' and objective's id in Lua. |
+| `kind` | What it is, for [`QM.Maps.areas(kind)`](#map-types-qmmaps): `"impassable"`, `"water"` or a name of your own (`"area"` unless set). |
+| `effects` | [Buffs](#buffs-buffs) held by the soldiers inside. |
+| `obstacle`, `margin` | `true`: the game's steering walks soldiers round it, `margin` pixels clear (0), as for a group's [marked areas](#groups-objects-trees-and-rocks-by-rules). Needs `obstacles` in `qm_features`. |
+| `chance`, `where` | The chance in 100 that it is on a map at all, rolled for each seed (100), and [where](#where-in-the-campaign-where) it holds. |
+| `zone`, `spawns`, `garrison`, `objective` | What it starts with the battle (below). |
+
+A [group's member](#groups-objects-trees-and-rocks-by-rules) and a fixed placement take the same four keys: a bunker with its garrison, a tent soldiers come out of until it is destroyed. There they work within `radius` of the piece (150), and `zone`, `spawns` and `garrison` are each piece's own; an `objective` on a member is at one of its pieces.
+
+```toml
+[map_types.example_valley.groups.camps]
+members = [{ object = "tent", garrison = { units = [{ unit = "base", count = 2 }], radius = 80 }, spawns = { units = [{ unit = "base" }], every = 30 } }]
+count = 3
+spacing = 900
+area = { from = 4000 }
+```
+
+The Mod Engine's [Maps view](#maps-a-battle-map-as-the-game-draws-it) draws, moves and sizes areas on the map itself.
+
+Areas need `map_groups` in `qm_features`. Template: [`zones`](#starting-from-a-template).
+
+### Zones: `zone`
+
+| Key | What it does |
+|---|---|
+| `name` | What it is called on the map and on screen; the area's name unless set. |
+| `owner` | `"axis"` or `"allied"`: who holds it at the start (nobody unless set). |
+| `take` | Seconds a side has to be alone in it to take it (15). |
+| `need` | How many of its soldiers that takes (1). |
+| `radius` | On a piece: how far its ground reaches (150). |
+| `show` | Its edge and name drawn on the map in its owner's colour (blue for the player's side, red for the enemy, grey for nobody), how far it is taken under the name, and a line on screen as it changes hands: `true` unless set. |
+| `taken_text`, `lost_text` | That line, when the player's side takes it and when it loses it. |
+
+With soldiers of both sides in it, nobody gains on it. With nobody there, what the other side had taken of it goes back. A zone on a piece is gone when the piece is. Needs `zones` in `qm_features`.
+
+### Enemy groups: `spawns`
+
+| Key | What it does |
+|---|---|
+| `units`, `vehicles` | What comes each time, as in [`[[waves]]`](#the-enemys-waves-waves): `{ unit, count, class, weapon }` and `{ tag, count }`. |
+| `every`, `first` | Seconds between groups (45), and before the first (the same). |
+| `max_alive` | The most of its soldiers and vehicles alive at once (8). A group is cut to what fits. |
+| `total` | The most it sends in a battle (no limit). |
+| `chance` | The chance in 100 that a group comes when it is due (100). |
+| `clear` | No soldier of the squad within this many pixels of where they come in (600). |
+| `unseen` | `true`: nor any who can see the spot from within 1500 pixels. |
+| `off_screen` | `true`: only off the screen as the player has it. |
+| `orders` | `"hold"` (they stay, fighting) or `"attack"` (they go to the nearest soldier of the squad). Left out, the game's own AI has them. |
+| `zone` | Only while the enemy holds the zone of that name. Beside a `zone` of its own, that one. |
+| `radius` | On a piece: how far from it they come in (150). |
+
+A group due where no spot fits the rules tries again a few seconds later. A piece's groups stop when it is destroyed. Needs `spawn_zones` in `qm_features`.
+
+### Soldiers there at the start: `garrison`
+
+`{ units, vehicles, radius, hold }`: soldiers and vehicles put in the area, or within `radius` of the piece (150), as the battle starts. They stay where they are and fight from there unless `hold = false`, which leaves them to the game's AI. A battle fought again tops them up to their counts.
+
+### An objective there: `objective`
+
+A battle condition's [`objective`](#objectives-what-the-squad-has-to-do) without its `target`, which is the area (anywhere inside it counts) or the piece; `destroy` is for a piece only. `id` names it for Lua and `title` in its lines, the area's `name` unless set. Needs `objectives` in `qm_features`.
+
+## Spawn zones: `[[spawn_zones]]`
+
+In `qm.toml`, for whatever map the battle is on:
+
+```toml
+# Stragglers from the far end, where nobody is looking.
+[[spawn_zones]]
+id = "stragglers"
+area = { from = 9000 }
+units = [{ unit = "volks", count = [1, 3] }]
+every = 60
+unseen = true
+where = { modes = ["campaign"] }
+```
+
+The keys are `spawns`' (above, without `radius`), with `area` (a box's sides or a circle, as an area's; the whole map unless set), [`where`](#where-in-the-campaign-where) and `id`, by which Lua knows it as `<mod id>:<id>`. Needs `spawn_zones` in `qm_features`.
+
+## Zones and spawns: `QM.Zones` and `QM.Spawns`
+
+```lua
+QM.Zones.define("example_mod:crossroads", {
+  area = { x = 6000, y = 360, radius = 200 }, name = "The crossroads", owner = "axis", take = 10,
+})
+
+QM.Events.on("zone_taken", function(id, side, was)
+  if id == "example_mod:crossroads" and side == "allied" then
+    QM.Spawns.add("example_mod:counterattack", {
+      area = { from = 8000, to = 9000 }, units = { { unit = "ss", count = 4 } },
+      first = 20, total = 12, orders = "attack",
+    })
+  end
+end, "example_mod")
+```
+
+| Function | What it does |
+|---|---|
+| `QM.Zones.define(id, t)` | A zone, with `zone`'s keys, `area` and `where`. Defined before a battle it is in every battle after; in one, from then on. |
+| `QM.Zones.get(id)`, `QM.Zones.list()`, `QM.Zones.at(x, y)` | One, all, or those holding a spot: `{ id, name, owner, by, held, take, x, y, r, box }` each, `by` and `held` the side taking it and the seconds it has. |
+| `QM.Zones.owner(id)` | `"axis"`, `"allied"` or `nil`. |
+| `QM.Zones.set(id, side)` | Gives it to a side (`nil` for nobody), with its line and event. |
+| `QM.Zones.remove(id)` | Takes it away. |
+| `QM.Spawns.add(id, t)` | A spawn zone, with the keys of `[[spawn_zones]]`. |
+| `QM.Spawns.run(id)` | One group now, whatever its rules; returns the soldiers and the vehicles. |
+| `QM.Spawns.list()` | The battle's: `{ id, made, alive, next, zone }` each, `next` the seconds until the next is due. |
+| `QM.Spawns.remove(id)` | Stops one. |
+
+Soldiers and vehicles from a spawn zone carry its id as `qmSpawnZone`. The [events](#game-events-qmevents) are `zone_taken` and `zone_spawned`. What a battle has come to (who holds what, what has come) is kept in its save.
 
 ---
 
@@ -6227,6 +6394,7 @@ Each module is described on the page for what it changes:
 | [`QM.Maps`](#map-types-qmmaps) | [Map types](#map-types) |
 | [`QM.Map`](#map-objects-qmmap) | [Map objects](#map-objects) |
 | [`QM.Structures`](#structures-qmstructures) | [Structures](#structures): walls, windows and cover |
+| [`QM.Zones`, `QM.Spawns`](#zones-and-spawns-qmzones-and-qmspawns) | [Zones and spawns](#zones-and-spawns): ground to hold, where the enemy comes from |
 | [`QM.Civilians`](#civilians-qmcivilians) | [Civilians](#civilians) |
 | [`QM.Art`](#unit-art-qmart) | [Faction art and sound](#faction-art-and-sound): unit looks and held launchers |
 | [`QM.Crews`](#crews-who-leave-their-vehicles-qmcrews) | [Faction art and sound](#faction-art-and-sound): crews who leave their vehicles |
@@ -6283,6 +6451,8 @@ Every event needs `events` in `qm_features`, and some a second feature, named wi
 | `map_type_built` | A [map type](#map-types-map_types) is built, in Classic or the Campaign. Needs `map_types` in `qm_features`. | its id (`<mod id>:<key>`) and the seed |
 | `wave_start` | A new wave starts. | the wave number |
 | `condition_start` | A Campaign battle starts, once per battle condition. Needs `conditions` in `qm_features`. | the condition (a game condition's name or a new one's id) and its number |
+| `zone_taken` | A [zone](#zones-and-spawns) changes hands. Needs `zones` in `qm_features`. | its id, the side that has it now (`"axis"`, `"allied"` or `nil`) and the one that had it |
+| `zone_spawned` | A [spawn zone](#zones-and-spawns) sent a group. Needs `spawn_zones` in `qm_features`. | its id, the soldiers and the vehicles |
 | `objective_met`, `objective_failed` | An [objective](#objectives-qmobjectives) is met or failed; one still open fails at the battle's end. Needs `objectives` in `qm_features`. | its id (the condition's) and its kind |
 | `battle_won` | A battle ends in a win, before `battle_end`. | how: `"advanced"` (the Campaign: the squad reached the map's end) or `"held"` (Trench mode: 10 soldiers reached the victory line) |
 | `battle_lost` | A battle ends in a loss, before `battle_end`. | how: `"retreated"` (the Campaign), `"overrun"` (Classic: 10 enemies crossed your line) or `"squad_lost"` (any other loss) |
@@ -6991,7 +7161,7 @@ Game files: `main.lua` (`love.keypressed`).
 
 ## Mod Operations: cards and pages
 
-A **mode** is a card on the Operations tab; a **page** is shown under Mod pages, with a title, text and one action button.
+A **mode** is a card on the Operations tab; a **page** is shown under Mod pages, with a title, text and one action button. A page a card opens stays under Operations, and its way back leads to the cards.
 
 ```toml
 [[modes]]
@@ -7020,7 +7190,7 @@ end
 |---|---|
 | `id`, `title` | Required. |
 | `subtitle`, `description` | Text on the card; its tooltip. |
-| `icon` | Card image, stretched to 150 by 340: a path the game can open, such as `Mods/ExampleMod/card.png`. |
+| `icon` | Card image, 262 by 256: scaled to fill that box and cut at its edges. A path the game can open, such as `Mods/ExampleMod/card.png`. |
 | `priority` | Higher comes first. Default 50. |
 | `on_click` | `"page:<page id>"` opens one of your pages; other text names a function. |
 
@@ -7092,7 +7262,7 @@ QuarterMaster's page is `QM.Page`, there with or without a config:
 
 | Function | Does |
 |---|---|
-| `QM.Page.open(tab[, page])` | Opens it on a tab (`"settings"`, `"operations"`, `"controls"`, `"pages"`, `"about"`), or with a page definition, on that page. A tab with nothing in it opens About. |
+| `QM.Page.open(tab[, page])` | Opens it on a tab (`"settings"`, `"operations"`, `"controls"`, `"pages"`, `"about"`), or with a page definition, on that page: under the tab given, or with `nil`, under the tab on screen (Mod pages when the page isn't open). A tab with nothing in it opens About. |
 | `QM.Page.shown(tab)` | Whether that tab is on screen now. |
 
 ---
@@ -7858,6 +8028,7 @@ Both dialogs ask about unsaved changes first.
 | | `map-prefabs` | Prefabs and lines without Lua: farmyards of a barn, bales and a cart put down together, fenced round with gates where the farm lanes cross; a bending farm track the lanes end at; walled compounds with barrel towers. |
 | [Map objects](#map-objects) | `placed-objects` | Map objects placed without Lua: log walls in the mod's image, tank traps, a farm truck with its own wreck, a battle condition that wires the front and leaves a steadying ammo crate, a commander ability that builds a wall where clicked, new looks for cars, churches and trees. |
 | [Structures](#structures) | `structures` | Window, door and broken walls in the game's church and ruins, without Lua: sight only through openings, cover under the window, beside altar and pew, either side of the ruined wall. |
+| [Zones and spawns](#zones-and-spawns) | `zones` | Ground to hold, without Lua: a village the enemy holds, with soldiers in it and more coming until it is taken; camps that send out soldiers until their tents are destroyed; a bog walked round; stragglers from the far end on any Campaign map. |
 | [Civilians](#civilians) | `civilians` | Civilians without Lua: townspeople who flee gunfire and can be hit by strays, a penalty for killing one, hidden fighters among them at Aachen. |
 | [Faction mods](#faction-mods-factiontoml) | `faction-minimal` | A faction that takes over the Allied side with a new name. No art, no code. |
 | | `faction-names-text` | Soldier names from text files, vehicle call signs, a game text, the opening's words, rank names with each promotion's skill. |
@@ -8021,9 +8192,11 @@ Leaving the mod with an unsaved profile asks first. When `structures.toml` chang
   When your `[campaign]` or `[map]` puts one of your map types there instead, it is used, and the line above the map says so.
 - **Seed** or **New seed** builds another map. Your map type's roads, buildings and rooftops match a battle with that seed, and so do its groups; the scatter around them, and the game's own maps, differ, since battles draw from the game's own random generator. The lock beside the seed keeps it while you edit.
 - **Rebuild** rereads your mod's files.
-- **View** turns the map's marks on and off. **Screens** marks each 1280-pixel screen and the battle's end. **Starts** shows where your squad starts (kept clear of groups) and the side the enemy comes in from. **Footprints** outlines each piece your map type's groups put down in its group's colour (fixed placements dashed), and marks where roads meet with their shape. **Areas** outlines the areas the groups marked, **Aura reach** how far each aura held by an object reaches, and **Faded roofs** draws the roofs as when soldiers are inside. **Night**, on a night battle (Moongrave), lays the game's night over each screen, with the fires and lamps glowing; off, the map is lit. **Show hidden** draws what a battle hides until spotted (enemy soldiers, guns and vehicles, mines, unfound crates); off, the map is as a battle starts. **Two seeds** builds a second map under the first.
+- **View** turns the map's marks on and off. **Screens** marks each 1280-pixel screen and the battle's end. **Starts** shows where your squad starts (kept clear of groups) and the side the enemy comes in from. **Footprints** outlines each piece your map type's groups put down in its group's colour (fixed placements dashed), and marks where roads meet with their shape. **Areas** outlines the areas drawn on the map or marked by its groups, those soldiers are walked round hatched with their margin dashed, and names what a piece starts with the battle (a zone, spawns, a garrison, an objective); **Aura reach** how far each aura held by an object reaches, and **Faded roofs** draws the roofs as when soldiers are inside. **Night**, on a night battle (Moongrave), lays the game's night over each screen, with the fires and lamps glowing; off, the map is lit. **Show hidden** draws what a battle hides until spotted (enemy soldiers, guns and vehicles, mines, unfound crates); off, the map is as a battle starts. **Two seeds** builds a second map under the first.
 - **Zoom** fits the map's height, or shows 10% up to game size; Ctrl and the wheel zoom about the pointer. The wheel or a drag in any direction moves the view, and the strip above the map shows all of it, with where the view is; a click on the strip goes there.
 - **New map type** adds one to your mod's `qm.toml` by its key, with the name players read if you give one. Tick the box to list it in `[map] types` as well, so Classic battles are fought on it. Classic draws from every mod's list together, so once one exists, the game's own field comes up only if a list has a `"game"` entry.
+
+When the obstacles on a map leave soldiers no way through, the line under the map says how far along they get.
 
 The line under the map counts what it holds (buildings, roads, trees, rocks, objects, clutter), the hidden enemies, mines and crates, and your mod's images. Battle conditions (rolled as a Campaign battle starts), the interface and weather aren't drawn.
 
@@ -8031,15 +8204,16 @@ The panel beside the map has two tabs. The button at the end of the toolbar hide
 
 **Edit**, on one of your map types, is the map editor. The map builds what the editor holds a moment after each change, before anything is saved.
 
-- At the top: **Save** (Ctrl+S) writes the map type into `qm.toml` after the check, keeping the comments and layout of what didn't change, and adds `map_types` and `map_groups` to `mod.json`. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back through the edits; a slider dragged or a number typed is one step. Under **More**, **Revert** goes back to the file, and **Delete the map type** takes it out of `qm.toml` and `[map] types` (a `[campaign]` entry or Lua that names it is left as it is).
-- The outline lists the map type's own roads, buildings and objects entries (under **Roads**, **Buildings** and **Objects**), its groups in the order they go down with their children and members (each member's share of the picks beside it), and the pieces placed by hand, filed under their sets. **Add a group**, **Add a child**, **Add more** (roads, buildings or objects) and **Remove** work on what is picked. The up and down arrows, Home and End move through it, and the bar under it drags to give it more or less of the panel.
+- At the top: **Save** (Ctrl+S) writes the map type into `qm.toml` after the check, keeping the comments and layout of what didn't change, and adds the features it needs to `mod.json` (`map_types`, `map_groups`, and `obstacles`, `zones`, `spawn_zones` or `objectives` when it uses them). **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back through the edits; a slider dragged or a number typed is one step. Under **More**, **Revert** goes back to the file, and **Delete the map type** takes it out of `qm.toml` and `[map] types` (a `[campaign]` entry or Lua that names it is left as it is).
+- The outline lists the map type's own roads, buildings and objects entries (under **Roads**, **Buildings** and **Objects**), its groups in the order they go down with their children and members (each member's share of the picks beside it), its [areas](#areas-on-a-map-type) and the pieces placed by hand, filed under their sets. **Add a group**, **Add a child**, **Add more** (an area, roads, buildings or objects) and **Remove** work on what is picked. The up and down arrows, Home and End move through it, and the bar under it drags to give it more or less of the panel.
 - Drag a piece from **Pieces**, or a group from the outline, onto the map to place it there by hand; it goes into the set named under **Pieces** (none unless given). A placement's **What goes here** makes it a piece of its own or a slot one of a group's pieces fills for each seed; under **By hand** are its chance, spread, rotation jitter, name and link. With a buildings or objects entry picked, a click on a piece puts it in that entry.
+- **Area**, under **Add more**, waits for you to draw one: drag on the map, or click for one of a usual size (Enter puts one in the middle of the view, Esc leaves it). The area picked moves by a drag inside it and sizes by its handles; **Shape** makes it a circle or a box again. Under **In battle** are its zone, objective, garrison and spawns. With a group picked, the box it stays inside has handles too, and a drag of one writes that side of its `area`.
 - On the map type itself, **Height** sits under **Length**, locked until its lock is opened, since a taller map needs a mod that shows it.
 - **Properties** shows the map type's own keys, or those of the group, member or fixed placement picked, under headings (placing, where, weights, paths and the rest). Nothing is written as code: lists of tables are cards to open, add, move, copy and remove, tables of names have a row each, lists of numbers or points a box each, and a value left open (kept for Lua) is picked as text, a number, yes or no, a list or a table. Each key has its help (**More** shows the rest of a long one), its default greyed in the empty box or named in its list ("(default: smooth)"), a slider where it has a range, and × to take it out again; a key's table goes too once its last key is out, so `clumps = {}` is never left behind. Keys measured on the map (`area`, `edge_distance`, `keep_start_clear`, a fixed piece's `x` and `y`) are in pixels and slide over the map's length or height. Two keys that are the ends of one span share a row with a slider for each end: an area's `from` and `to` (along the map) and `top` and `bottom` (down it), a rect's sides, a range's `min` and `max`. An area also shows where its box lies on the whole map, and a span whose ends are the wrong way round says that nothing fits. Setting an area's bottom or right side alone writes its top or left side too, so `qm.toml` reads `{ top = 0, bottom = 100 }`. A key written more than one way, such as `scale` (a number or a range) or `road` (yes, dirt or cobble), has a list of its ways; a key that names a group picks from the map type's groups; a key marked * is needed by its table. **Find a setting** narrows the list. In a narrow panel each label sits over its key's box.
 - A group's properties start with its name and priority (**Earlier** and **Later** change it) and what it put down in the last build, with why the rest found no room. Then come curves of how likely a spot is across the map's height and along its length, as the generator weighs it, and its near-rules with the groups put down before it. On the map, the group's pieces are outlined and everything outside where it may go (its area, the start kept clear, its edge and end distances) is dimmed.
 - **Pieces** are the game's map objects, trees and rocks with their pictures, and your mod's images: search them or pick a kind, then click one to add it to the group picked, or drag it onto a group in the outline.
 - **My groups** keeps groups you save in the launcher's data, with copies of their images, to add to any mod (the images are copied into its `map/` folder). Nothing in a mod refers to them.
-- Click a piece on the map to pick its group and member. Drag a fixed placement to move it; **Pin it here** makes a group's piece a fixed placement where it fell, and its group puts down one fewer.
+- Click a piece on the map to pick its group and member, the roads, buildings or objects entry that put it down, or an area. Lines join each placement to the one it is linked to. Drag a fixed placement to move it; **Pin it here** makes a group's piece a fixed placement where it fell, and its group puts down one fewer.
 
 Edits not saved yet stay while you look at another view. Picking another map, another mod or another screen asks first whether to save them. An edit the check can't read (a `pattern` with no `kind`, say) leaves your mod's map types out of the build, and the map says so above it until the edit is put right.
 
@@ -8504,6 +8678,7 @@ In the order of the wiki's pages. Which game modes each reaches: [Game modes](#w
 | `[conditions.<name>]` | `conditions` | [Battle conditions](#battle-conditions-conditions) |
 | `[conditions.<name>] objective` | `objectives` | [Objectives](#objectives-what-the-squad-has-to-do) |
 | `[map_types.<key>]`, `[map] types` | `map_types` | [Map types](#map-types-map_types) |
+| `[[spawn_zones]]` | `spawn_zones` | [Zones and spawns](#spawn-zones-spawn_zones) |
 | `[map]` | `placed_objects` | [Objects on the map](#objects-on-the-map-map-and-place) |
 | `[sprites.<image>] variants` | `map_variants` | [Variants](#variants-other-looks-for-map-objects) |
 | `[[civilians]]` | `civilians` | [Civilians](#civilians-civilians) |
