@@ -2,6 +2,12 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.8
+
+- the mod list names each mod's other recent releases and betas (from its last 10 releases), each checked by the safety scan and given its own checksum, so the launcher can install them
+- a release listed before is checked again when the scan has changed, when the repository loses an allowance it was listed with, or when its file was uploaded again
+- a release the scan holds that is not the mod's latest stays off the list, and the site's owner hears of it as with a latest one
+
 ## 1.2.7
 
 - a Contributors page in the top bar thanks everyone who has helped build QuarterMaster, with each one's changes in a list that opens with a click
