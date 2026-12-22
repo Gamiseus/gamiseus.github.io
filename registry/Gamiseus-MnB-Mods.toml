@@ -2,4 +2,4 @@
 # [publish] table naming this repository.
 repository = "Gamiseus/MnB-Mods"
 # PerfKit reads the high-resolution clock through LuaJIT's FFI (perfkit_timing.lua).
-allow = ["native_ffi"]
+allow = ["native_ffi", "hidden_access"]
