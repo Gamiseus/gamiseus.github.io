@@ -282,6 +282,11 @@ Each page names the feature its keys need. All of them, oldest first:
 | `tall_maps` | A map type's [`height`](#taller-maps) as ground to fight on | 3.1.0 |
 | `camera` | [`QM.Camera`](#camera-and-taller-maps): zoom, positions, and an interface that keeps its place | 3.1.0 |
 | `language` | [`QM.Language`](#other-languages-languages): the language the player picked | 3.1.0 |
+| `fire` | [Fire](#fire-qmfire): `QM.Fire`, and the map object `fire` | 3.1.0 |
+| `vehicle_guns` | A vehicle's [`fixed_gun`](#a-gun-fixed-in-the-hull-fixed_gun), a turret gun's [`crew` and `flame`](#turrets-on-a-vehicle), and `gibs` on [`dismounts`](#soldiers-who-ride-in-it-dismounts) | 3.1.0 |
+| `weapon_poses` | A weapon's [`pose`](#how-a-soldier-holds-it-pose) | 3.1.0 |
+| `standard_issue` | A faction's [`[standard_issue]`](#standard-issue-standard_issue) | 3.1.0 |
+| `steady_morale` | A buff's [`morale_per_second`](#quartermasters-buff-numbers) | 3.1.0 |
 | `particles` | [Particles](#particles-qmparticles): `QM.Particles`, and `QM.Draw`'s particle layers | 3.0.0 |
 | `decals` | [Decals](#decals-qmdecals): `QM.Decals`, and `QM.Draw`'s decal layers | 3.0.0 |
 | `resources` | [Resources](#resources-resources): `[resources]` in `qm.toml` and a faction, `cost` on skills, weapons and abilities, a buff's `drain`; `QM.Resources` | 2.4.0 |
@@ -314,6 +319,7 @@ Any sound, image, font or text the game loads from a file, at startup or later:
 - **Voice lines** (about 2,000 in `sounds/vo/allied`, `vo/axis` and `vo/frenchies`): everything soldiers say.
 - **Music** (`music/`): the menu, landing, victory and defeat tracks (`MudAndBloodFull`, `beachTrack`, `victorySong`, `squadLost`).
 - **Images** (about 3,000 in `sprites/`, plus `ui/`, `cheevos/` and `splash/`), from soldiers to achievements and splash screens.
+- **The window's icon**: `assets/ui/mnb.png`, or `icone = "icons/window.png"` under a faction's `[sprites]` (3.1.0).
 - **Fonts and text**: the game's font and the strings in its `localisation.lua`.
 - **Files of your own**, as new assets for your patches and factions.
 
@@ -899,7 +905,7 @@ Lua: [`QM.Buffs`](#buffs-qmbuffs). Template: [`faction-classes`](#starting-from-
 
 ### QuarterMaster's buff numbers
 
-QuarterMaster adds eight numbers the game's code doesn't have:
+QuarterMaster adds nine numbers the game's code doesn't have:
 
 ```toml
 [buffs.body_armour]
@@ -925,8 +931,9 @@ block_front = 0.6                       # stops 6 bullets in 10 from in front of
 | `morale_damage` | -1 to 2: the morale his shots take, scaled up by this share (0.5: half as much again) or down (-1: none), for bullets that hit, land close or are fired. |
 | `ammo_bonus` | -100 to 100: added to his `penetration` in the ground cover roll (woods, ruins, a field's cover), as the game's armour-piercing ammo adds 10, without changing his tracers. |
 | `max_ammo_bonus` | -1 to 3: his gun's magazine, scaled by this share (0.5: half as many again), at least 1 round. It follows the gun he holds, checked once a second; the game's size returns when the buff ends. |
+| `morale_per_second` | -100 to 100: morale he gets each second, up to his most, or loses below 0. What he loses goes as the game takes morale, so `morale_resist` and a Ranger at the front hold against it. On a German it is his momentum. With an [aura](#auras-unit-and-rank-buffs), a soldier who steadies or unsettles those near him. |
 
-Several buffs add up, and a faction's buffs take these numbers too. Needs `buff_numbers` in `qm_features`, which also adds QuarterMaster's plate hook to the game's code.
+Several buffs add up, and a faction's buffs take these numbers too. Needs `buff_numbers` in `qm_features`, which also adds QuarterMaster's plate hook to the game's code; `morale_per_second` needs `steady_morale`.
 
 Game files: `includes/urb_engine.lua` (`soldierHit`, `moraleHit`, `savedByCover`, `applyLoot`), `includes/bcChecks.lua` (`ribNoBleed`).
 
@@ -1406,7 +1413,7 @@ remove = true                           # the game's 81mm mortars are never offe
 | `buff`, `time` | A [buff](#buffs-buffs) for every Allied soldier on the map who is not down, and its seconds (the buff's own unless set). |
 | `sound`, `announce` | A game sound played on use (`buffSound` by default), and a line announced. |
 | `place` | A [`place` list](#objects-on-the-map-map-and-place) put down at the clicked spot unless an entry's `at` says otherwise, such as a sandbag wall. |
-| `per_rarity` | Added per tier above bronze: `shots` (the ordnance's), `minutes`, `cooldown`, `time`. Below 0 shrinks it. |
+| `per_rarity` | Added per tier above bronze: `shots` (the ordnance's), `minutes`, `cooldown`, `time`, and [more below](#reveal-heal-reinforcements-and-uses). Below 0 shrinks it. |
 
 An ability's effects are its `ordnance`, `vehicle`, `buff`, `place` and the [kinds below](#reveal-heal-reinforcements-and-uses); all of them happen on use. On a game ability, any effect replaces the game's.
 
@@ -1494,7 +1501,7 @@ uses = 1                                # the game's spotter plane, once a battl
 
 A heal that lifts a downed soldier above 10 health gets him up; one left at 10 or below stops bleeding. It also clears a frangible round's bleeding. A heal that finds no one hurt is not used. Reinforcements are not the player's squad; a [faction](#faction-mods-factiontoml)'s units and classes dress and arm them. Uses reset each battle; the player is told how many are left after each, and refused after the last. A game ability's use counts when its timer starts, so one that waits for a click counts at the click.
 
-`per_rarity` also takes `reveal` (seconds) and `heal` (a numeric `amount`).
+`per_rarity` also takes `reveal` (seconds), `heal` (a numeric `amount`) and, since 3.1.0, `soldiers` (more of the first entry in `reinforce`: `per_rarity = { soldiers = 1 }` sends one more each tier).
 
 Game files: `includes/urb_engine.lua` (`spotAllEnemies`, `performPlayerSkill8`, `unstealth`).
 
@@ -1801,6 +1808,7 @@ A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), taken with 
 | `melee_damage` | a number, or `[min, max]` | Added to his hand-to-hand damage roll (a bayonet, a knife, a shovel); below 0 is a penalty. | 0 |
 | `melee_skill` | a number | Added to his hand-to-hand attack roll, out of 100 (the commando gets +10). | 0 |
 | `melee_defense` | a number | Added to his roll to fend off a hand-to-hand attack (a shield, a long weapon). | 0 |
+| `pose` | a table | How a soldier with the weapon is drawn, state by state ([below](#how-a-soldier-holds-it-pose)). | the game's |
 | `ranged` | `true`, `false` | `false`: a hand-to-hand weapon, never aimed or fired ([below](#weapons-of-another-era)). | `true` |
 | `charge` | `true`, `false` | With `ranged = false`: he runs at the enemy he would have fired at. | off |
 | `reload_time` | 0.1 to 120 | Seconds a reload takes. | 5.7 for every gun |
@@ -1809,7 +1817,7 @@ A kind is `[weapon_kinds.<name>]` (letters, digits and underscores), taken with 
 | `buff` | a buff's name, or a table | A [buff](#buffs-buffs) he has while holding it: cover penetration, accuracy, slower movement. | none |
 | `cost` | `{ rounds = 1 }` | Paid from his [resources](#resources-resources) per round fired. Short of it, he doesn't fire, as when his gun isn't ready; a soldier without the resource fires free. | none |
 
-`[min, max]` rolls a whole number in that range. The keys work on both sides. They need `weapon_kinds` in `qm_features`, except `heavy_hits`, `suppressed` and `reveal_chance` (`weapon_traits`), `prone` (`weapon_prone`), the melee keys (`weapon_melee`), `vehicle_damage` (`vehicle_damage`), `buff` (`buffs`), `cost` (`resources`) and `ranged`, `charge`, `reload_time`, `muzzle_smoke` and `volley_stagger` (`era_weapons`); `fires` also needs `ordnance`. Lua sets the same keys with [`QM.Weapons`](#weapon-behaviour-qmweapons).
+`[min, max]` rolls a whole number in that range. The keys work on both sides. They need `weapon_kinds` in `qm_features`, except `heavy_hits`, `suppressed` and `reveal_chance` (`weapon_traits`), `prone` (`weapon_prone`), the melee keys (`weapon_melee`), `vehicle_damage` (`vehicle_damage`), `buff` (`buffs`), `cost` (`resources`) and `ranged`, `charge`, `reload_time`, `muzzle_smoke` and `volley_stagger` (`era_weapons`), and `pose` (`weapon_poses`); `fires` also needs `ordnance`. Lua sets the same keys with [`QM.Weapons`](#weapon-behaviour-qmweapons).
 
 Game files: `includes/urb_engine.lua` (`weaponFiring`, `smallArmMiss`, `stenStealth`, `soldierHit`), `includes/ai.lua` (`weaponFiring2`).
 
@@ -1892,6 +1900,35 @@ kind = "bayonet"
 A heavy weapon can take a penalty (`melee_damage = -5`), and `melee_defense` makes its holder harder to hit (a shield, a pike). They stack with the game's own bonuses (the class's `hth_damage`, the commando's +10).
 
 Game files: `includes/urb_engine.lua` (`cqc`).
+
+### How a soldier holds it: `pose`
+
+The game draws every weapon the same way in a given state: in hand-to-hand combat, a rifle butt swung from the side. `pose` changes the picture for one weapon or kind, here to a stab straight ahead:
+
+```toml
+[weapon_kinds.bayonet.pose]
+name = "thrust"                                # frames of his own, when his unit has them
+attack1 = { view = "top", forward = -8 }       # drawn back as he winds up
+attack2 = { view = "top", forward = 16 }       # the stab
+attack3 = { view = "top", forward = 16 }
+attack4 = { view = "top", forward = -8 }
+```
+
+| Key | Meaning |
+|---|---|
+| `name` | One word. While he holds the weapon, frames named `<name>_<frame>` (`thrust_attack1.png`) in his [unit's](#unit-art-unitsunit), [variant's or class look's](#art-variants-and-class-looks) art are drawn in place of his usual ones. Any frame can have one, and a unit without them keeps its own. The pose's `attack2` also serves for `attack3`, and its `attack1` for `attack4`, so a stab takes two pictures. |
+| a state | How the weapon is held in that state; one left out is the game's. |
+
+| In a state | Meaning |
+|---|---|
+| `view` | `top` (the weapon's image from above), `side` (the one in menus) or `none`. The game's for that state unless set; a weapon with only one of the images shows that one. |
+| `angle` | Degrees clockwise from straight ahead (0). |
+| `forward`, `side` | Pixels ahead of him and to his right (0, below 0 the other way). |
+| `scale` | Its size, times the game's for that view (1). |
+
+The states are `idle`, `aim`, `fire`, `proneAim`, `proneFire`, `pinned`, `pinCover`, `reload1` to `reload10`, `unjam1`, `unjam2`, `attack1` to `attack4`, `parry`, `fragThrow1` to `fragThrow3`, `flare1` to `flare3`, `call`, `observe`, `smoking`, `analyze`, `brief` and `jagerMove`. A pose is only a picture: how long each state lasts and what a hit does stay the game's and the weapon's. In Lua, `pose` goes in [`QM.Weapons`](#weapon-behaviour-qmweapons) like the other keys. Needs `weapon_poses` in `qm_features`, with `weapon_kinds`.
+
+Game files: `includes/drawFiles.lua` (`drawState0`), `includes/ai.lua` (`infantryUpdate`).
 
 ### Weapons of another era
 
@@ -2741,6 +2778,7 @@ swap = "opel"                           # every horse cart becomes an Opel truck
 | `overlays` | [Images drawn on it](#overlays-images-on-a-vehicle): hatches, a machine gun that turns to its target, a rotor. |
 | `fires`, `muzzle` | An ordnance the main gun's shots [leave as](#fires-ordnance-from-a-vehicles-gun), and where it leaves the gun. |
 | `turrets` | [Turrets](#turrets-on-a-vehicle) on its body, turret or each other, that turn and fire on their own. |
+| `fixed_gun` | `true`: its main gun is [fixed in the hull](#a-gun-fixed-in-the-hull-fixed_gun). |
 | `dismounts` | [Riders](#soldiers-who-ride-in-it-dismounts) who get out. |
 
 | Number | What it is |
@@ -2794,6 +2832,7 @@ dismounts = { unit = "ss" }                      # the Opel's riflemen get out a
 |---|---|
 | `unit` | Allied vehicle: `base`, `grunt`, `para` or `french`, the soldiers the game makes for its AI. Axis vehicle: any Axis [unit](#unit-art-unitsunit), made as the enemy's [waves](#the-enemys-waves-waves) make it. In `[vehicles.all]`, `base` fits both sides; another unit fits its own side, and the other side's vehicles keep the game's riders. |
 | `count` | Riders as it arrives: a number, or `[min, max]` rolled each time. Unset, the game's count, which is none for a vehicle the game sends empty, such as a tank. The deuce and French Resistance car the player calls in are filled after arriving and keep the game's count. |
+| `gibs` | Riders still aboard when the vehicle is destroyed die with it: this many in 100 are blown apart, the rest leave a body of their unit (25, as in the game's trucks). Needs `vehicle_guns`. |
 
 Riders get out one at a time while the crew has an enemy soldier in sight; in Trench mode an Axis rider heads for the nearest trench. `count` never takes a seat from a player's soldier already riding. A vehicle that stops for infantry never drops riders: the Panzer IV, StuG and Tiger, and the Sd.Kfz. 222, Flakpanzer and Kubelwagen while their gun is manned. A faction's [vehicles](#numbers-glancing-blows-and-swaps) and [variants](#variants-vehicle_variants) take `dismounts` too. Needs `vehicles` in `qm_features`.
 
@@ -2816,12 +2855,12 @@ end, "example_mod")
 
 | Function | Does |
 |---|---|
-| `QM.Vehicles.set(tag, keys)` | Sets `stats`, `scale`, `deflect`, `deflect_behind`, `swap` and `call_signs` for a vehicle, or for `"all"`, `"allied"` or `"axis"`; keys not given again stay. For one vehicle only: `wreck`, an image or image name, its [own wreck](#a-vehicles-own-wreck) (needs `vehicle_wrecks` in `qm_features`); `debris`, a list of images or names, its [own debris](#debris). `dismounts`: `{ unit = "grunt", count = { 4, 6 } }`, its [riders](#soldiers-who-ride-in-it-dismounts). `overlays`, `fires`, `muzzle`, `turrets`: [their Lua](#turrets-overlays-and-guns-qmvehicles). |
+| `QM.Vehicles.set(tag, keys)` | Sets `stats`, `scale`, `deflect`, `deflect_behind`, `swap` and `call_signs` for a vehicle, or for `"all"`, `"allied"` or `"axis"`; keys not given again stay. For one vehicle only: `wreck`, an image or image name, its [own wreck](#a-vehicles-own-wreck) (needs `vehicle_wrecks` in `qm_features`); `debris`, a list of images or names, its [own debris](#debris). `dismounts`: `{ unit = "grunt", count = { 4, 6 } }`, its [riders](#soldiers-who-ride-in-it-dismounts). `fixed_gun`: [a gun in the hull](#a-gun-fixed-in-the-hull-fixed_gun). `overlays`, `fires`, `muzzle`, `turrets`: [their Lua](#turrets-overlays-and-guns-qmvehicles). |
 | `QM.Vehicles.swap(tag, to)` | What the game sends instead: a tag, `"none"`, `{ tag = weight }`, or `nil` to stop. |
 | `QM.Vehicles.spawn(tag, x, y)` | Spawns one now through the game's function, with every mod's settings, at `x`, `y` if given. Returns the vehicle. |
 | `QM.Vehicles.settle(vehicle)` | Moves a vehicle off buildings and other vehicles and, on a [map type](#map-types-map_types), onto a nearby road along the map, nearest spot first, back the way it came. Every vehicle the game brings in is settled, except the guns it puts on a spot of their own, which stay there: the naval gun in its bunker, the R35 turret on its Tobruk, the armoured train's cannon, and the Bofors and .50 the player puts down (`QM.Vehicles.fixed(vehicle)` is true for these). Returns whether it moved. |
 | `QM.Vehicles.get(tag)`, `QM.Vehicles.deflect(vehicle)` | What is set for a tag; a vehicle's glancing-blow percents from the front and from behind. |
-| `QM.Vehicles.variant(tag, id, keys)` | A [variant](#variants-vehicle_variants): `weight`, `name`, `images` (part to image or image name: `{ Body = "my_body", _husk = "my_husk" }`), `debris` (a list), `stats`, `scale`, `deflect`, `deflect_behind`, `call_signs`, `overlays`, `fires`, `muzzle`, `turrets`, `dismounts`. Needs `vehicle_variants` in `qm_features`. |
+| `QM.Vehicles.variant(tag, id, keys)` | A [variant](#variants-vehicle_variants): `weight`, `name`, `images` (part to image or image name: `{ Body = "my_body", _husk = "my_husk" }`), `debris` (a list), `stats`, `scale`, `deflect`, `deflect_behind`, `call_signs`, `overlays`, `fires`, `muzzle`, `turrets`, `dismounts`, `fixed_gun`. Needs `vehicle_variants` in `qm_features`. |
 | `QM.Vehicles.base(tag, weight)`, `QM.Vehicles.label(vehicle)` | How often the vehicle comes as itself among its variants (0 unless set); a vehicle's variant name. |
 | `QM.Vehicles.roll(value)` | A number, or `{ min, max }` rolled. `QM.Vehicles.STATS` maps the numbers to game fields, `QM.Vehicles.SPAWN` holds each vehicle's spawn function. |
 
@@ -2883,7 +2922,7 @@ The Puma's launcher points where the cannon points and fires at any enemy inside
 | `range` | How near an enemy must be to be a target, in game pixels. The parent turret's unless set; 600 on the body or the game's turret. |
 | `targets` | `any`, `soldiers` or `vehicles`. The parent turret's unless set; `any` on the body or the game's turret. |
 | `layer` | `above_body`, `above_turret` or `top`, as for [overlays](#overlays-images-on-a-vehicle). The parent's unless set (`above_body` on the body, `above_turret` on the game's turret). A turret draws after its parent. |
-| `when` | When its image shows: `always` (the default), `manned` (the vehicle's gunner is in) or `unmanned` (he is out), for a crewman in a hatch or a closed lid. The gun fires only while the gunner is in either way. |
+| `when` | When its image shows: `always` (the default), `manned` (the vehicle's gunner is in) or `unmanned` (he is out), for a crewman in a hatch or a closed lid. When its gun fires is up to the gun's `crew`. |
 | `gun` | A gun on it, with the keys below. |
 
 The front of a turret's image is its bottom edge, as on the game's images. A turret that aims or has a gun takes the first target it can of: one given by [`QM.Vehicles.aim`](#turrets-overlays-and-guns-qmvehicles); its parent turret's, if it points with its parent; the vehicle's [`QM.AI`](#the-ai-hook-qmai) order; the vehicle's machine-gun target; the nearest enemy. A target must be within `range`, match `targets` and be inside `arc` (for a turret that points with its parent, inside its gun's `cone`).
@@ -2899,12 +2938,48 @@ The front of a turret's image is its bottom edge, as on the game's images. A tur
 | `muzzle` | `[x, y]` game pixels from the turret's pivot, as `offset`: where rounds leave. `[0, 0]` unless set. |
 | `cone` | Degrees off its target it may point and still fire (10). |
 | `sound` | A game sound's name, such as `fifty` or `mg34Sound`, or one the mod adds in [`assets/`](#replacing-art-and-sound-assets). The game's machine-gun sounds unless set. |
+| `crew` | Whose place has to be manned for it to fire: `gunner` (the default), `driver`, `any` (either) or `none`. The game's Weasel and trucks have no gunner, so a gun on one needs another. Needs `vehicle_guns`. |
+| `flame` | A [flamethrower](#a-flamethrower-flame) in place of a machine gun. Needs `vehicle_guns`. |
 
-A gun fires while its vehicle is intact, its gunner is in, and its `no_fire_timer` has run out. Machine-gun rounds work like the game's: sound by distance, a muzzle flash and spent case, the vehicle gets spotted, and the game's hit roll against the vehicle's `skill`, likelier up close. A hit on a soldier lands after the round's flight as the game's machine-gun hit, cover included, scaled by `damage`; a hit on a vehicle is the game's small-arms hit. Each round or shot sends the [event](#game-events-qmevents) `turret_fired(vehicle, turret_id, target)`.
+A gun fires while its vehicle is intact, its `crew` is in, and its `no_fire_timer` has run out. Machine-gun rounds work like the game's: sound by distance, a muzzle flash and spent case, the vehicle gets spotted, and the game's hit roll against the vehicle's `skill`, likelier up close. A hit on a soldier lands after the round's flight as the game's machine-gun hit, cover included, scaled by `damage`; a hit on a vehicle is the game's small-arms hit. Each round or shot sends the [event](#game-events-qmevents) `turret_fired(vehicle, turret_id, target)`.
 
 `turrets` also goes on `[vehicles.all]`, `allied` and `axis`. The most specific entry that sets it gives a vehicle its whole list (a [variant's](#variants-vehicle_variants) over its vehicle's); `turrets = []` removes them. An enemy's turrets show once it is spotted, and fire either way. Aim and remaining ammo are not saved; without the mod, a save has the vehicle without them. `qm lint` reports a missing parent, turrets that sit on each other, and a repeated id. Needs `vehicle_turrets` in `qm_features`, with `vehicles` (and the ordnance's features for a gun with `fires`). The [`vehicle-turrets`](#starting-from-a-template) template has both examples.
 
 Game files: `includes/drawFiles.lua` (`drawState0`), `includes/urb_engine.lua` (`delayUpdate`, `soldierHit2`, `vehicleHitBySmallArms`).
+
+### A flamethrower: `flame`
+
+```toml
+# A flamethrower in the Churchill's hull, straight ahead, worked by the driver. ammo is its fuel.
+[vehicles.churchill]
+turrets = [
+  { id = "flamer", offset = [0, 75], targets = "soldiers", gun = { crew = "driver", ammo = 250, flame = { range = 250 } } },
+]
+```
+
+Each round is a puff of flame that sets soldiers in it alight, as the game's flamethrower does; a burst is 8 to 16 of them unless `burst` is set. It fires only when its target is within the flame. `flame = {}` takes every number as it is:
+
+| `flame` key | Meaning |
+|---|---|
+| `range` | Pixels it reaches from the muzzle (300, as the game's flamethrower). |
+| `cone` | Degrees either side of straight ahead (20). |
+| `width` | Pixels either side at the muzzle (15). |
+| `chance` | The chance in 100 that one puff sets a soldier in it alight (35). |
+| `friendly` | `false` spares the vehicle's own side. They burn too unless set, as with the game's. |
+
+Game files: `includes/ai.lua` (`infantryUpdate`), `includes/particlesSystem.lua` (`addParticle`).
+
+## A gun fixed in the hull: `fixed_gun`
+
+```toml
+# The M10's gun fixed in its hull: the whole vehicle turns to its target.
+[vehicles.m10]
+fixed_gun = true
+```
+
+The vehicle fights as the game's StuG does: it stops, turns all of itself to its target and fires, as fast as its `pivot_speed` lets it. The turret's image is drawn pointing as the hull does; when the gun is drawn on the body, give the vehicle an empty turret image. It works on vehicles with a main gun in a turret: `sherman`, `stuart`, `churchill`, `m10`, `greyHound`, `panzer4`, `panther`, `tiger` and `puma`. [Turrets](#turrets-on-a-vehicle) of the mod's own still turn. A [variant](#variants-vehicle_variants) can set it, or put the gun back in the turret with `false`. Needs `vehicle_guns` in `qm_features`, with `vehicles`.
+
+Game files: `includes/urb_engine.lua` (`vehicleVsInfantry`, `startBodyGunReload`), `includes/ai.lua` (`vehicleUpdate`), `includes/drawFiles.lua` (`drawState0`).
 
 ## Overlays: images on a vehicle
 
@@ -4213,6 +4288,7 @@ place = [{ object = "sandBags", cover = 80 }]
 | `aura` | `{ buff, radius, targets }`: a [buff](#buffs-buffs) (its name or a table of numbers) held by soldiers within `radius` (150) while the object stands. `targets`: `allies` (default, its own side), `enemies` or `all`. |
 | `side` | Whose it is, for its aura: `allied` (default) or `axis`. |
 | `size`, `rotation` | Its size (10 is the game image's own) and turn in degrees; the game's unless set. |
+| `time`, `spreads` | For [`fire`](#fire-qmfire): the seconds it burns, or `"lasting"` (the default), and whether it spreads. |
 | `where` | `[map]` only: a [`where` block](#where-in-the-campaign-where). An entry with one goes down only in the Campaign, where the block allows. |
 
 **Destroyed.** Blasts destroy standing objects, cover and all. One with `destroyed` leaves that image where the game leaves its wreck. Where the game leaves only flying debris (sandbags, piles, barrel walls), a wreck is laid for it, drawn as a crate's debris without the mod.
@@ -4269,6 +4345,7 @@ Standing objects cast a shadow and blasts destroy them; flat ones lie under the 
 | `bigWater` | flat | `bigWater` | none; its water (250 round) slows those in it |  |
 | `tomb` | standing | `tomb1` to `tomb3` | 30, either side | `tombDestroyed` |
 | `minefield` | mines | none | none |  |
+| `fire` | a fire | none | none; burns whoever stands in it |  |
 | `car` | standing | `car` | 50, either side | `car_destroyed` |
 | `cart`, `bigCart` | standing | the same name | 50, either side | `crate2_destroyed` |
 | `hayStack` | standing | `hayStack` | 35, either side | `hayStack_destroyed` |
@@ -4369,6 +4446,43 @@ end, "example_mod")
 | `QM.Map.set_variants(name, list, weight)` | [Variants](#variants-other-looks-for-map-objects) for objects drawn with the game image `name`: each `{ image, destroyed, weight, where }` (a building's `{ floor, roof, ... }`), images as for `place`, with `image_key`, `destroyed_key`, `floor_key`, `roof_key`; `weight` is the game's own image's chance (0). A later call adds to the list. Returns how many were added. |
 
 An image given to `place` is drawn while its name is loaded, so give a mod's images the same `image_key` every time it runs. Needs `placed_objects` in `qm_features`.
+
+## Fire: `QM.Fire`
+
+A fire can be put on the map as an [object](#objects-on-the-map-map-and-place), here a farm burning since before the battle:
+
+```toml
+[conditions.scorched_earth]
+title = "SCORCHED EARTH"
+text = "The farms ahead were set alight."
+place = [
+  { object = "ruins", at = "enemy" },
+  { object = "fire", count = 4, at = "enemy", spread = 200, size = 8 },             # until rain puts them out
+  { object = "fire", count = 3, at = "front", spread = 250, size = 4, time = 90 },  # a minute and a half
+]
+```
+
+`size` is as the game's fires (10 for the flame's image at its own size, 4 unless set). With `time = "lasting"`, the default here, it burns all battle; with a number, that many seconds. Either way it keeps its size and does not spread unless `spreads = true`. Whoever stands in it is hurt and may catch fire, as in the game's fires, the bigger the likelier. Rain puts out fires smaller than 30, water any, and soldiers with extinguishers can too. Fires are saved with the battle; without the mod they burn out as the game's do.
+
+From Lua:
+
+```lua
+QM.Events.on("vehicle_destroyed", function(v)
+  QM.Fire.start(v.x + 60, v.y, { size = 6, time = 45 })     -- burning fuel beside every wreck
+end, "example_mod")
+```
+
+| Function | Does |
+|---|---|
+| `QM.Fire.start(x, y, opts)` | A fire: `size`, `time` (seconds or `"lasting"`) and `spreads`. Without `time` it is one of the game's: 5 to 34 seconds, it may grow and spread. Returns it. |
+| `QM.Fire.out(x, y, radius)` | Puts out the fires there. Returns how many. |
+| `QM.Fire.light(soldier, by)` | Sets a soldier on fire, as the game's flamethrower does. `by`: who did it. `false` when he burns already or is dead. |
+| `QM.Fire.spray(from, opts)` | One puff of flame. `from`: `{ x, y, rotation, faction, by }`, facing `rotation` as a soldier does. `opts`: `range` (300), `cone` (30 degrees either side), `width` (0), `chance` (100), `friendly` (`false` spares `faction`'s own) and `flash` (`false`: no picture). Returns the soldiers it set alight. |
+| `QM.Fire.flash(x, y, rotation, seconds)` | Only the flame's picture. |
+
+A flamethrower on a vehicle needs no Lua: a turret gun's [`flame`](#a-flamethrower-flame). Needs `fire` in `qm_features`, and `placed_objects` for the object.
+
+Game files: `includes/urb_engine.lua` (`fireUpdate`), `includes/particlesSystem.lua` (`createFire`).
 
 ---
 
@@ -5905,6 +6019,21 @@ tommy = "example_smg"
 The tag really changes, so the game's checks for the old tag stop matching. `qm faction check` says how many checks each swap affects (`k98` has 18, `shotgun` 9, `m1` 3; most have none). Prefer a reskin when it does the job.
 
 Game files: `includes/urb_engine.lua` (`weaponCreator`), `includes/ai.lua` (`createFJs`, `createFelds`).
+
+### Standard issue: `[standard_issue]`
+
+The game's Standardization battle condition (`standardization`) takes foreign guns away as the battle starts: each soldier with one gets an M1, a gunner a BAR. What counts as foreign is a list in the game's code (German weapons, the SVT-40, the PPSh-41 and a few more), so a faction that hands those out loses them. With this table the faction decides:
+
+```toml
+[standard_issue]
+keep = ["ppsh41"]                          # anyone may keep these
+default = "m1"                             # handed to a class not named below
+classes = { gunner = "bar", scout = "m3" } # and to these
+```
+
+A soldier keeps the weapons in `keep` and his [class's](#classes-classesslot-allied-side) own: its `start_weapon`, its `unlocks` and what it is issued here. Any other weapon on the game's list, or the training Springfield, becomes his class's issue, or `default` (without one, the game's M1 or BAR). Intel soldiers and those with the Golden Boy perk keep theirs, as in the game. It is for the Allied side: battle conditions are the player's. In a file with `[[faction]]` blocks it goes at the top level or in the Allied block. Needs `standard_issue` in `qm_features`.
+
+Game files: `includes/bcChecks.lua` (`menu_goButton`), `includes/urb_engine.lua` (`nonStandard`).
 
 ---
 
