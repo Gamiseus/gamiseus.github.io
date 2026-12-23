@@ -2,6 +2,31 @@
 
 Versions are `Major.Minor.Patch`.
 
+## 3.2.0
+
+- `QM.UI` (feature `ui`): mods that change the game's menus work together. `replace` draws a page, `over` adds to one whoever draws it, `part` draws a piece such as the paper of a letter home, and clicks go only to what is on the screen. The mod loaded last shows; when it passes or fails, the next one does, then the game's page
+- `QM.UI`'s drawing helpers (panels, buttons, tips, questions) look like the game's menus, or like a UI mod's that sets a `theme`. Template `menu-pages`
+- **Settings > Game window > Sharp picture**, off until you turn it on: the game is drawn at the window's own resolution instead of 1280 by 720 enlarged. Text gets sharper, images drawn smaller than their file keep their detail, and the battle shows as much of the map as before. Full screen keeps the monitor's own mode. Mods still draw for 1280 by 720
+- **Settings > Game window**: VSync and the monitor picked there now hold in the game, and with Sharp picture on the window size and Resizable do too. Before, the game set its window anew as it loaded and none of them lasted. Fullscreen, its type and Borderless are gone from the card: the game's own options decide them
+- installer: **Uninstall** in setup opens the uninstaller in the language picked at its start. Before, it took the language of the setup before
+- uninstaller: in Chinese, the box for deleting mods and settings no longer sits behind the folder's name
+- a mod that wraps `love.mousepressed`, `love.keypressed` or another input callback no longer ends in a stack overflow at the first click or key. It happened beside any mod with options or keybinds
+- Esc leaves the game's menu pages again while a mod with options or keybinds is on. It reached the game as Space
+- ordnance: a rifle or launcher round with one of the game's grenade effects (`explosion = "molotov"`, `"smoke"`) no longer crashes the game while the map has no decal, such as a crater or a wreck. Nor does a grenade that hits a wall then
+- ordnance: a rifle or launcher round is gone once it goes off. In Mud and Blood 1.0 it rolled on for some seconds, and the newest particle went in its place
+- crash reports no longer suspect a mod for only wrapping `love.update` or `love.draw`, which puts it in every crash
+- `QM.Draw`: a drawing that fails halfway no longer leaves its canvas on, which stopped the game even where the error itself was caught
+- the Vehicles view shows a variant's images where a `[sprites]` rule places them, as the game does. It says when body and turret are not to one scale and gives the line that evens them out
+- structures: fortifying a building works with a profile. Its zones and `floor_cover` give at least 75 then, as the game's own cover does; before, they put their standing cover back, so fortifying did nothing. A `fortified` value or a zone with `when = "fortified"` still counts as written, also below 75
+- structures: a profile with cover but no walls or windows follows the map: a building fortified or destroyed takes its cover at once
+- structures: ruins keep their zones once fortified. The game gives them another name then, and the zones were gone
+- saves: switching slots no longer carries one slot's progress into another. Mud and Blood 1.0 keeps older copies of each save and loads the newest one, and those stayed behind at a switch, so the next slot could open with the campaign and soldiers of the last one, and a vanilla slot could become a modded one
+- saves: each slot has its own Mazocore run. Before, all slots shared one. The run you have now stays with the slot that is active when you update
+- saves: restoring a backup in Mud and Blood 1.0 works: the game's newer copies no longer win over it. Backups hold the Mazocore run too, and restoring an older backup leaves your run as it is
+- saves: Classic progress reset in the game no longer comes back at the next launch
+- saves: deleting a slot no longer ends in "Save slot was not found"
+- translators: `launcher.json` in `languages/example` holds the English texts to write over, where it had only keys. `qm language check` lists the launcher texts still in English and counts QuarterMaster's technical messages on their own
+
 ## 3.1.0
 
 - the game in other languages: **Settings > Appearance > Language** now sets the launcher and the game, in every profile. Simplified Chinese is the first, made from PigKing's translation. What a language lacks shows in English
