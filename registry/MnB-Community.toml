@@ -1,2 +1,7 @@
 # Mods made by the Mud and Blood community organization.
-repository = "MnB-Community/SNAFU"
+repositories = ["MnB-Community/SNAFU", "MnB-Community/Classic-UI"]
+
+# Each repository has its own list, so one mod's allowance does not cover the other.
+[allow]
+# Two patches look up the mod's own settings module through package.loaded (qm.toml).
+"MnB-Community/Classic-UI" = ["hidden_access"]

@@ -2,8 +2,6 @@
 
 Versions are `Major.Minor.Patch`.
 
-<<<<<<< Updated upstream
-=======
 ## 4.0.0
 
 - the launcher has a new look. Launch, your profiles and every page are in one pane on the left, which folds to icons. Mods, Browse and Patches are pages of their own, and each page uses the whole window
@@ -179,7 +177,6 @@ Versions are `Major.Minor.Patch`.
 - `QM.AI.state` refuses a pose the soldier has no picture for, which stopped the game: `analyze` and `brief` for Germans. `point`, which nobody has one for, is gone
 - map types: a group with `count = 0` no longer searches the map, which took about 0.2 seconds
 - fixed: soldiers away from the screen kept falling on the slopes of a map type's `hill` and never got up them
-
 ## 3.2.0
 
 - `QM.UI` (feature `ui`): mods that change the game's menus work together. `replace` draws a page, `over` adds to one whoever draws it, `part` draws a piece such as the paper of a letter home, and clicks go only to what is on the screen. The mod loaded last shows; when it passes or fails, the next one does, then the game's page
@@ -205,7 +202,10 @@ Versions are `Major.Minor.Patch`.
 - saves: deleting a slot no longer ends in "Save slot was not found"
 - translators: `launcher.json` in `languages/example` holds the English texts to write over, where it had only keys. `qm language check` lists the launcher texts still in English and counts QuarterMaster's technical messages on their own
 
+<<<<<<< HEAD
 >>>>>>> Stashed changes
+=======
+>>>>>>> main
 ## 3.1.0
 
 - the game in other languages: **Settings > Appearance > Language** now sets the launcher and the game, in every profile. Simplified Chinese is the first, made from PigKing's translation. What a language lacks shows in English
