@@ -2,6 +2,10 @@
 
 What changed on the QuarterMaster site.
 
+## 1.2.9
+
+- a mod's page shows the pictures of a README that stands at the top of its repository
+
 ## 1.2.8
 
 - the mod list names each mod's other recent releases and betas (from its last 10 releases), each checked by the safety scan and given its own checksum, so the launcher can install them
