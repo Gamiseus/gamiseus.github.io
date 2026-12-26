@@ -19,7 +19,18 @@ Versions are `Major.Minor.Patch`.
 - QM Engine: "Show as a table" lists all things of a kind with their values. A value typed goes into every row picked, and `+10%` works beside `x1.2` and `+25`
 - QM Engine: what isn't saved is marked and listed, and each place can be put back. Test in game and Release save by themselves first, and a mod is checked when it opens
 - QM Engine: Release suggests changelog lines from what changed since the last zip, and writes the `[publish]` part of `qm.toml`
-- QM Engine: common mistakes in a TOML file are told in plain words, with what to do
+- QM Engine: a test can start in a Classic battle, the Campaign or Trench mode, and with a career of its own, so your saves stay as they are. F5 while it runs ends it and starts it again with what you changed; Shift+F5 ends it
+- QM Engine: a console in Test run runs Lua in the running game. "Try it in the running game" in the Outline brings a weapon, vehicle, soldier, explosion, buff or other thing into the battle, and Ctrl+Enter runs lines of a Lua file
+- QM Engine: "Send changes" (Ctrl+F5) puts changed weapons, vehicles, explosions, buffs and other tables into the running test without starting it again, on each save too if you like. Lua of your choice can run when a test's battle begins, and console lines can be kept
+- QM Engine: Sounds lists all of the game's sounds to listen to, with what the mod plays in their place and what is still the game's
+- QM Engine: Battle screen shows the `[hud]` buttons where the game draws them, to be moved by dragging, with the game's pieces to hide. Rows snap to each other and the middle of the screen, and a button's picture is picked there
+- QM Engine: suggestions also for what goes in a key: its words, and the weapons, buffs, sounds and files it can name. Lua suggestions have every function of QuarterMaster's with its arguments. Resting the pointer on a key or function says what it does
+- QM Engine: when a file changed on disk while you were editing it, "Show what differs" lists the places, and each can be taken from the disk
+- QM Engine: Release finds pictures, sounds and fonts nothing in the mod names. The table can show only what the mod changes. A map piece placed by hand moves with the arrow keys
+- QM Engine: common mistakes in a TOML file are told in plain words, with what to do. A misspelt key or name has a button that puts it right
+- QM Engine: Earlier versions lists what a file held before each save, to compare and put back. Files can be duplicated and moved
+- QM Engine: Compare in the Inspector shows another weapon, vehicle or soldier beside yours. Search takes patterns and replaces line by line, and the table fills a value down (Ctrl+D)
+- QM Engine: in Maps a group can be duplicated with its members, and what names a group follows when it is renamed. Sprites copies a placement to a whole numbered set
 - fixed: jumps to a line in Patch Studio landed too far down in some of the game's files
 - QM Engine: plugins add views of their own for making things. A mod can bring one (`editor/plugin.toml`), and a folder or zip with one can be added or dropped under Mod > Plugins, where you also turn them on for one mod or all. "Make a plugin" writes a small one to start from
 - fixed: QM Engine wrote new tables above the comments at the top of a file that held nothing else
@@ -88,6 +99,16 @@ Versions are `Major.Minor.Patch`.
 - QM Engine suggests keys in `structures.toml` and `sounds.toml`, and **Don't save** drops an unsaved structure profile too
 - Settings > Backups lists every copy of an old `Mods` folder, also those made at launch
 - syncing the workspace leaves out folders whose name starts with `_`
+- after an install the new mod is picked, and the notice can turn it on. Delete on a mod asks to uninstall it. A list that is empty because of its filters names them
+- on the Vanilla profile and while the game runs, the switches that can't work are off and say why
+- fixed: emptying "Keep auto-backups" set it to 1, and the next backup deleted the others
+- fixed: resetting a mod's options didn't ask, and options not saved yet were lost on the way to another tab or mod
+- fixed: turning a patch on or off blanked the Patches page and showed an error for a moment, and the mod list vanished during each install, update and removal
+- fixed: "Update all" counted workspace mods and stopped at the first one
+- fixed: Profile A couldn't be changed in Compare profiles, a share link opened twice left Import off, and a refused name for a save slot closed the dialog
+- fixed: changing one setting dropped a window size not saved yet, and renaming a profile dropped its launch settings
+- fixed: OBS showed the launcher's first picture and never a newer one. Window Capture on Automatic follows it now, QM Engine's plugins too. Pick the window once more in a source made before
+- fixed: a mod that was updated or synced was half deleted for a moment, and a check at that time reported files as missing. A file another program had open could leave it so
 - editor schemas: the Magdeburg Corridor and its builder, a map type's key as a `[campaign]` `builder`, and many descriptions corrected against Mud and Blood 1.0
 - templates checked against Mud and Blood 1.0: several showed code that did nothing there, and all ask for game version 1.0
 - changed: the patches and assets of a mod that `requires` or loads after another now come after that mod's, whatever `load_priority` says. A patch's own `priority`, `before` and `after`, and the player's choices, still win
@@ -1021,3 +1042,14 @@ Needs Mud and Blood 1.0.
 ## 1.6.0
 
 - baseline: patch engine, launcher, asset autoloader, menus, keybinds, faction mods, anchors, compatibility patches
+- fixed in QM Engine: a map type, turret or value saved in a mod without a `qm.toml` made one the game leaves the whole mod out for. In a mod with a `quartermaster.toml` a second file was made that hid the first
+- fixed in QM Engine: a patch open in Patch Studio couldn't be saved any more once its file had changed
+- fixed in QM Engine: Structures and Vehicles wrote over changes made to the same thing in its file. They ask now, as Maps does
+- fixed in QM Engine: tools dropped comments, turned `[[...]]` lists into one line and rewrote values nobody had changed
+- fixed in QM Engine: renaming an ability, a structure or an option missed where it is named. Renaming a folder could change the mod's id
+- fixed in QM Engine: Duplicate could write over a thing with the new id, and lost keys whose value was the old one
+- fixed in QM Engine: Ctrl+S and F5 left out the value still being typed in the Inspector
+- fixed in QM Engine: Redo after a change to several files brought back a part of it, and letters typed during a save counted as saved
+- fixed in QM Engine: a delete, test, example or Save all that couldn't be done said nothing
+- fixed in QM Engine: a release that couldn't read the changelog had raised the version already, lines starting with `-` or `**` lost them, a failed zip destroyed the last one, and hidden folders were packed
+- fixed in QM Engine: search, rename and the Outline skipped files of mods with more than 5,000

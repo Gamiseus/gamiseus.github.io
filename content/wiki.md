@@ -12107,11 +12107,12 @@ Drag the lines between the parts to size them. The **View** menu hides or shows 
 
 **Inspector.** Every property of the thing has a row, with the game's value and yours side by side. For something new, the first column has the values of what it is based on.
 
-- Type a number to set it. `x1.2` multiplies the game's number, and `+25` adds to it, where the key can do that. `+10%` raises the number that stands there now. The Up and Down keys change it by one (Shift: ten). An empty field takes your change out.
+- Type a number to set it. `x1.2` multiplies the game's number, and `+25` adds to it, where the key can do that. `+10%` raises the number that stands there now. `-5` takes 5 off, except where a number below 0 makes sense: there it sets it. The Up and Down keys change it by one (Shift: ten). An empty field takes your change out.
 - Pictures, sounds, weapons and other names are picked from a list, with pictures where there are any. A picture from elsewhere on your computer is copied into the mod when you pick it or drop it on the window. An arrow beside a name goes to the thing it names.
 - Point at a property to read what it does and how its key is written.
 - When a file has a mistake, its values stay as they were before it until the mistake is put right.
 - **Changed only** leaves out the rows you haven't touched.
+- **Compare** shows another thing of the same kind in place of the game's column: your rifle beside the BAR, say. A right click on a row takes its value over.
 - Each change is written into the file it belongs to and leaves the rest of it as it is, comments included. The feature it needs goes into `mod.json`.
 - **Ctrl+Z** and **Ctrl+Y** take changes back and make them again, in the text and in the Inspector alike. A change to several files is one step.
 
@@ -12124,12 +12125,14 @@ Drag the lines between the parts to size them. The **View** menu hides or shows 
 | **From an example** | Adds a [template](#starting-from-a-template) to the mod. |
 | **With your own code** | Makes a Lua file with a first call in it, and the patches that load it. |
 
-**Files.** Buttons for **New file** and **New folder** stand over the list. A right click on a file has **Rename** (F2) and **Move to the Recycle Bin** (Del). Files dropped on the window are copied into the mod. Names starting with `.` are hidden. A new file or folder goes in the picked folder, or in the folder of a picked file. A `/` in the name makes the folders on the way. **Rename** with a `/` moves the file or folder into a folder below the one it is in; it can't move it up. Entries in the mod's TOML files that name a renamed file follow it. **Move to the Recycle Bin** can be undone from the Bin.
+**Files.** Buttons for **New file** and **New folder** stand over the list. A right click on a file has **Duplicate**, **Earlier versions**, **Rename or move** (F2) and **Move to the Recycle Bin** (Del). Files dropped on the window are copied into the mod. Names starting with `.` are hidden. A new file or folder goes in the picked folder, or in the folder of a picked file. A `/` in the name makes the folders on the way. **Rename or move** starts from the whole path, so changing its folders moves the file. Entries in the mod's TOML files that name a renamed file follow it. **Move to the Recycle Bin** can be undone from the Bin.
+
+**Earlier versions.** Each time QM Engine writes a text file, it keeps what the file held before: the last 50 versions, for up to 90 days. **Earlier versions**, also on a right click on a file's tab, lists them with what changed since. **Put this version back** puts one into the editor, to be saved or undone. They are kept in the launcher's data (`engine-history`), not in the mod, and go along when QM Engine renames the file.
 
 ## Finding things
 
 - **Go to anything** (Ctrl+P) finds a thing of the mod's or the game's, a file, a view or a menu command by its name. With nothing typed it lists where you were last.
-- **Search** (Ctrl+Shift+F) looks through all files of the mod, unsaved edits included, or through the game's code. A line of the game's code opens in the [Patch Studio](#the-patch-studio). In the mod's files, **Replace all** changes every place at once, and one Undo takes it back.
+- **Search** (Ctrl+Shift+F) looks through all files of the mod, unsaved edits included, or through the game's code. A line of the game's code opens in the [Patch Studio](#the-patch-studio). In the mod's files, **Replace all** changes every place at once, and one Undo takes it back. **Replace** beside a line changes only that line. With **Pattern** the text is a regular expression, and `$1` in **Replace with** is what its first brackets found: `hp = (\d+)`.
 - **Alt+Left** and **Alt+Right**, or the arrows beside **Go to anything**, go back to where you were and forward again.
 - In a file, **F12** or a Ctrl+click goes to the thing the name under the cursor stands for. The Inspector shows the thing whose lines the cursor is in.
 
@@ -12140,6 +12143,8 @@ A right click on a kind in the Outline, such as Weapons, has **Show as a table**
 - Type into a cell as in the Inspector: `150`, `x1.2`, `+25` or `+10%`. With several rows picked (Shift+Up and Down, or Ctrl+A for all), it goes into all of them.
 - A click on a column's head sorts by it. **Columns** picks which are shown, and **Filter** which rows.
 - Copy and paste work with a spreadsheet. **Copy the table** copies all of it.
+- **Fill down** (Ctrl+D) puts the first picked row's value into the other picked rows.
+- **Changed only** shows the things and columns your mod sets something in.
 
 ## Starting from a template
 
@@ -12242,12 +12247,14 @@ The editor colors Lua, TOML, JSON and Markdown. **Ctrl+S** saves, and **Ctrl+F**
 
 | In | Suggests |
 |---|---|
-| `qm.toml`, `qm/*.toml` | The file's top-level keys, and the keys of its tables, also of those you name (`[buffs.woods]`) and of lists (`[[ordnance]]`). |
-| `faction.toml` | The file's top-level keys, and the keys of its tables, as for `qm.toml`. |
+| `qm.toml`, `qm/*.toml` | The file's top-level keys, and the keys of its tables, also of those you name (`[buffs.woods]`) and of lists (`[[ordnance]]`). In a key's value: the words it takes, and the weapons, buffs, sounds, files and other things it can name. |
+| `faction.toml` | The file's top-level keys, the keys of its tables and what goes in them, as for `qm.toml`. |
 | `structures.toml` | A profile's and a zone's keys, with the kinds and facings beside them. |
 | `sounds.toml` | `sound_lines`, and a line's keys (`files`, `replaces`). |
 | `mod.json` | The manifest's keys, after the opening quote. |
-| Lua files | QuarterMaster's Lua API (`QM.settings`, `QM.Menu`, ...), the game's global functions and tables with their file and line, and Lua's keywords. |
+| Lua files | QuarterMaster's functions with their arguments and what they do (`QM.Sounds.play`), the game's global functions and tables with their file and line, and Lua's keywords. |
+
+Rest the pointer on a key to read what it does and the game's value there, or on a function's name for its arguments. A tab opens again at the place you left it.
 
 Keys and descriptions come from the site's [editor schemas](#editor-schemas). Files keep their line endings and UTF-8 byte order mark.
 
@@ -12275,16 +12282,18 @@ Saving also runs `qm lint`'s full check, and so does opening a mod. **Check mod*
 
 Lua is compiled only when the launcher knows the game's folder.
 
-- Click a problem to open its line. **F8** goes from one to the next. Four or more of the same kind are one row that opens. The mod's workspace row shows the result.
+- Click a problem to open its line. **F8** goes from one to the next. Four or more of the same kind are one row that opens.
+- Where the check knows what was meant, such as a misspelt key or a name close to one of the game's, a button beside the problem changes it: **Change to folder**. In the editor, rest the pointer on the underlined place for the same button.
+- The mod's workspace row shows the result.
 - A patch that finds no place is marked on its line, in `qm.toml` or a file in `qm/`. One without an `id` or `name` is named without its line. A summary counts the patches that did find their place.
 - A patch that finds a different number of places than its `times` gets a warning. The Patch Studio's **Result** shows it too.
 - [Feature names](#feature-gates-min_qm-and-qm_features) the check finds in use but not listed are added to `mod.json`'s `qm_features`, and the check says which. It misses `min_qm` and `tall_maps`: list those yourself.
 
 ## Files changed elsewhere
 
-You can also use another editor. An open file changed on disk reloads if it has no unsaved changes. Otherwise the editor offers **Reload** (take the disk's) or **Keep mine** (save yours over it), and won't save until you choose.
+You can also use another editor. An open file changed on disk reloads if it has no unsaved changes. Otherwise the editor offers **Reload** (take the disk's) or **Keep mine** (save yours over it), and won't save until you choose. **Show what differs** lists each place that isn't as on disk; **Put back** takes the disk's there. The Structures, Vehicles and Maps views ask the same when what they show changed in its file. The tab of a file that was deleted elsewhere closes, unless it has unsaved changes.
 
-Leaving QM Engine, opening another mod or closing the launcher with unsaved changes asks first: **Save all**, **Don't save** or **Cancel**.
+Leaving QM Engine, opening another mod or closing the launcher with unsaved changes asks first: **Save all**, **Don't save** or **Cancel**. Closing one view's tab asks about that view only.
 
 ## The Patch Studio
 
@@ -12326,7 +12335,7 @@ A module patch's form has these fields, and no result to preview:
    - **Keep shape** ties the width to the height.
    - **Fit to it** takes the other image's size and spot, **Centre on it** only its middle. **Reset** refills the game's box.
    - **Undo** and **Redo** are Ctrl+Z and Ctrl+Y.
-4. **See it clearly** with **See-through** (each image's opacity), **On top** (the other image over yours), **Blink** (alternates the two) and zoom (wheel, **Fit**, **Game size**). **View** has the ground behind it.
+4. **See it clearly** with **Opacity** (each image's), **On top** (the other image over yours), **Blink** (alternates the two) and zoom (wheel, **Fit**, **Game size**). **View** has the ground behind it.
 5. **Save** (Ctrl+S) writes the placement: `[sprites.<name>]` in `qm.toml`, or the image's entry in `faction.toml`'s `[sprites]`. It writes only what differs from the game's box, leaves other entries as they are, and adds the needed feature to `mod.json`. It saves your open files too. **Revert** returns to the saved placement.
 
 Your image reloads when its file changes, so what you save in your art program shows here. With an unsaved placement, the view asks before you pick another image of yours or leave the mod or QM Engine.
@@ -12483,6 +12492,7 @@ The right column has two tabs beside the map: **Edit** with one of your map type
   - the pieces placed by hand, filed under their sets.
 
   **Add a group**, **Add a child**, **Add more** (an area, roads, buildings or objects) and **Remove** work on what is picked. The up and down arrows, Home and End move through the outline. Drag the bar under it to give it more or less of the panel.
+- **Duplicate** copies the picked group with its members and children. F2 renames a group or an area, and Delete takes out what is picked. Rules and pieces that name a renamed group follow it.
 - Drag a piece from **Pieces**, or a group from the outline, onto the map to place it there by hand. It goes into the set named under **Pieces** (none unless given). A placement's **What goes here** makes it a piece of its own or a slot that one of a group's pieces fills for each seed. Under **By hand** are its chance, spread, rotation jitter, name and link.
 - **Area**, under **Add more**, waits for you to draw one: drag on the map, or click for one of a usual size (Enter puts one in the middle of the view, Esc leaves it). Drag inside the picked area to move it, or drag its handles to size it. **Shape** makes it a circle or a box again. Under **In battle** are its zone, objective, garrison and spawns.
 - With a group picked, the box it stays inside has handles too. Dragging one writes that side of its `area`.
@@ -12511,13 +12521,59 @@ Edits not saved yet stay while you look at another view. Picking another map or 
 
 Game files: `includes/urb_engine.lua` (`mapReset`), `includes/mapBuild.lua` (`generateBiome`), `includes/mapGeneration.lua` (`generateMap`), `includes/drawFiles.lua` (`drawState0`).
 
+## The battle screen
+
+**Mod > Battle screen** shows the 1280 by 720 screen of a battle with your mod's [`[hud]`](#the-battles-screen-hud) on it.
+
+- Drag a row of buttons, or move it with the arrow keys (Shift: ten pixels). It snaps to 4 pixels, to the edges of other rows and to the middle of the screen, unless Alt is held. The cross marks the row's `x` and `y`.
+- **Layout** on the right has the row's numbers, the order of its buttons, **New row**, **New button**, the picture of a button, and a box for each of the game's pieces that can be hidden.
+- The bar over the screen switches between the Campaign's screen and Classic's, and shows the buttons of a menu.
+- What a button does (its price, target or ability) is in the **Inspector**. Portraits, panels and buttons made in Lua aren't shown.
+
+The game's own pieces are drawn as boxes at about the place they take.
+
+## Sounds
+
+**Mod > Sounds** lists every sound of the game's: a button to hear it, how many files it has, the game's functions that play it, and what your mod plays in its place.
+
+- Pick a group, such as the Allied voices, and **Still the game's** to see what is left to record. **Used in most places first** puts the sounds the game plays from the most functions on top.
+- **Replace** asks for one or more sound files, copies them into the mod and makes a [sound line](#sound-lines-sound_lines) that plays them in the sound's place.
+- It counts sound lines, a faction's `[sounds]` and `[voices]`, and files in `assets/`.
+
 ## Testing your mod
 
 **Test in game** (F5) saves what isn't saved, backs up the active profile's save slot, and runs the game with only the open mod and the mods it requires (`requires` in `mod.json`, followed through theirs). The other mods are off for that run only; the profile is unchanged.
 
 The mod needs an id and must be on in the active profile, which can't be Vanilla. On the Library side the library also needs a copy with the same id (**Sync now**). On the Workspace side every workspace mod can run. When a test can't run, the **Test run** panel says why and offers the fix (turn on the mod or a required mod, or sync). A required mod that isn't installed must be installed first.
 
-The panel follows the log live: errors and warnings, or every line with **Show every log line**. A line naming one of your mod's files (`Mods/example_mod/includes/hud.lua:12`) links to that line. A module patch's line (`[string "includes/example_mod"]:12`) links too. The panel also shows whether [debug mode](#debug-mode) is on, for a console window and the patched files.
+The panel follows the log live: errors and warnings, or every line with **Show every log line**. **Find in the log** looks through all of it, and **Copy the log** copies what is shown. A line naming one of your mod's files (`Mods/example_mod/includes/hud.lua:12`) links to that line. A module patch's line (`[string "includes/example_mod"]:12`) links too. The panel also shows whether [debug mode](#debug-mode) is on, for a console window and the patched files.
+
+**Start in** begins the test in a Classic battle, the Campaign or Trench mode, past the menus. A new Campaign still opens with its landing. **With a career for tests** plays saves kept apart from yours, in `%APPDATA%\mnb_qm_test`. That career goes on with the next test, and its settings, such as the window's size, are its own.
+
+While a test runs, **Test again** (F5) saves, ends it and starts it with what you changed, and **End the test** (Shift+F5) closes the game as its player would, so it saves first.
+
+**Send changes** (Ctrl+F5) puts what changed in the mod's tables into the running game, without starting it again. With **Send changes as they are saved** this happens each time a TOML file is saved, in another editor too.
+
+- It covers the tables of `qm.toml` and `qm/*.toml` that the game reads while it runs, such as `[[weapons]]`, `[[explosions]]`, `[vehicles]`, `[buffs]`, `[hud]`, `[[waves]]` and `[map_types]`, and `structures.toml` and `sounds.toml`.
+- What is made from now on has the new values: weapons and vehicles already on the map keep theirs, and a map type shows on the next map.
+- Something taken out of the files can stay until the next test. The console names it.
+- `faction.toml`, `config.toml`, patches, pictures under `assets/` and Lua files come with the next test.
+
+**Run when a battle begins** holds Lua that runs by itself in each test of this mod once a battle has started, such as `give("example_rifle")` or `vehicle("tiger")`.
+
+**Console.** Lua typed in the **Test run** panel runs in the game between two frames, and what it returns or prints is shown. Up and Down bring back earlier lines, and Shift+Enter starts a new one. The button beside a line keeps it under **Kept lines** for later tests. In a Lua file, **Ctrl+Enter** runs the picked lines, or the one with the cursor. All of the game's names are in reach, and these beside them:
+
+| Name | Does |
+|---|---|
+| `me()` | The first soldier you have picked, else the first of the squad. |
+| `spot()` | Where the pointer is on the map: x, y. |
+| `enemy(unit, x, y)`, `ally(unit, x, y)` | A soldier of a unit (`"ss"`, `"base"`), on the enemy's side or on yours, led by the AI. |
+| `vehicle(tag, x, y)` | A vehicle. |
+| `explode(tag, x, y)`, `fire(ordnance, x, y)` | An explosion; an ordnance, called in or shot by `me()`. |
+| `give(weapon)`, `buff(name)`, `perk(name)` | To each soldier you have picked. |
+| `ability(id, x, y)`, `wave(n)`, `condition(id, ...)` | A mod's commander ability, the mod's nth of `[[waves]]`, other battle conditions (Campaign only). |
+
+Without `x` and `y` things come near the pointer. The mod's own names work without the mod's id. **Try it in the running game**, on a right click in the Outline or with Ctrl+Enter, writes such a line for a weapon, vehicle, soldier, explosion, ordnance, buff, perk, ability, wave, condition, sound or scene. The game has the mod as it was when the test started, with what you sent since.
 
 After the game closes, **Put the save back** restores the slot as it was before the test, dropping progress made in it. It is offered until the profile is launched again. The run is listed in Diagnostics like any test run.
 
@@ -12634,7 +12690,7 @@ Any row with an `id` can have a `tip`.
 | `open(kind, id, path)`, `new(kind)` | A thing is picked in the Outline; New is asked for one. |
 | `press(panel, id, button)` | An item or a button is clicked. `button` is 2 for a right click. |
 | `set(panel, id, value)`, `step(panel, id, steps)` | A value is typed, or changed by dragging its label or with the arrow keys. |
-| `save()`, `drop()`, `undo()`, `redo()`, `check()` | QM Engine's own commands. `save` returns `false` and a reason when it can't. |
+| `save()`, `drop()`, `undo()`, `redo()`, `check()` | QM Engine's own commands. `save` returns `false` and a reason when it can't. After any other answer the work counts as saved until the next `qm.state`. |
 
 A plugin reads only its own mod, the open mod and the game, and writes only into the open mod. It can't start other programs. This stops mistakes and is no protection against a harmful plugin, which is why QM Engine asks before it turns one on.
 
@@ -12646,7 +12702,8 @@ A plugin reads only its own mod, the open mod and the game, and writes only into
 2. **Changelog.** One line per change. **Add what changed** starts them for you: a line for each thing that is not as it was in the last zip the view made, such as "Example rifle: damage 105 to 99". Keep the ones players should know. **Write version and changelog** sets the version in `mod.json` and under `[manifest]` in `qm.toml` (nothing else changes). It adds the lines under a new `## <version>` at the top of `CHANGELOG.md`, creating the file if needed.
 3. **Check and pack.** The full check runs first. The zip is made only if it passes and the site's mod list accepts the `id`; otherwise the problems are listed.
    - The zip goes to `_releases\<folder>` in the workspace folder, never beside the mod's folder. The view shows its size and SHA-256, and **Open the folder** shows it in Explorer.
-   - It holds everything in the mod's folder, source art included, except `.bak` files, `.qm-integrity.json` and anything at its top whose name starts with `.git`.
+   - It holds everything in the mod's folder, source art included, except `.bak` files, `.qm-integrity.json` and files and folders whose name starts with `.`.
+   - **Look for unused files** lists the pictures, sounds and fonts no file of the mod names. Look at each before you delete it: Lua can put a name together (`"smoke_" .. i`).
 4. **Publish.** Once there is a zip, **Open new release page** opens GitHub's new release page for the mod's repository (`repository` in `[publish]`, else `github` in `mod.json`) with tag `v<version>`, title and changelog lines filled in. Attach the zip and publish; QuarterMaster uploads nothing. If `qm.toml` has no `[publish]` table, fill in the repository and a line for the mod list, and **Write it into qm.toml** adds one. The view also shows the site's registry line ([Listing a mod in the launcher's Browse tab](#listing-a-mod-in-the-launchers-browse-tab)).
 
 ---
