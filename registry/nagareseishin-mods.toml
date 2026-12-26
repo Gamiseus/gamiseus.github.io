@@ -2,3 +2,4 @@ repositories = [
     "nagareseishin/MudandGore",
     "nagareseishin/RealUniform"
 ]
+allow = ["hidden_access"]
