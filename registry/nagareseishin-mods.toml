@@ -1,7 +1,6 @@
 repositories = [
     "nagareseishin/MudandGore",
-    "nagareseishin/RealUniform"
+    "nagareseishin/RealUniform",
     "nagareseishin/BuffGermanSide"
-]
 ]
 allow = ["hidden_access"]
