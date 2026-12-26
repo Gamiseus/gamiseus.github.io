@@ -317,15 +317,10 @@ Each page names the feature its keys need. All of them, oldest first:
 | `standard_issue` | A faction's [`[standard_issue]`](#standard-issue-standard_issue) | 3.1.0 |
 | `steady_morale` | A buff's [`morale_per_second`](#quartermasters-buff-numbers) | 3.1.0 |
 | `ui` | [The game's menu pages](#the-games-menu-pages-qmui): `QM.UI` | 3.2.0 |
-| `particles` | [Particles](#particles-qmparticles): `QM.Particles`, and `QM.Draw`'s particle layers | 3.0.0 |
-| `decals` | [Decals](#decals-qmdecals): `QM.Decals`, and `QM.Draw`'s decal layers | 3.0.0 |
-| `resources` | [Resources](#resources-resources): `[resources]` in `qm.toml` and a faction, `cost` on skills, weapons and abilities, a buff's `drain`; `QM.Resources` | 2.4.0 |
-=======
-| `ui` | [The game's menu pages](#the-games-menu-pages-qmui): `QM.UI` | 3.2.0 |
 | `draw_layers` | [`QM.Draw`](#drawing-the-games-layers-qmdraw)'s soldiers, animals, vehicles and planes, `QM.Draw.run` and `QM.Draw.at` | 4.0.0 |
 | `hud` | [Battle screen](#battle-screen): `[hud]` in `qm.toml`, and `QM.Hud` | 4.0.0 |
 | `bodies` | [A soldier's size](#a-soldiers-size-bodies-and-qmbodies): `[bodies]` in `qm.toml` and a faction; `QM.Bodies` | 4.0.0 |
-| `game_explosions` | [`replaces`](#ordnance-ordnance-and-explosions) on an `[[explosions]]` entry | 4.0.0 |
+| `game_explosions` | [`replaces`](#ordnance-ordnance-and-explosions) on an `[[explosions]]` entry; a game explosion without a short name (`tigerExplosion`) in `based_on`, `explosion` or `vehicle_burst` | 4.0.0 |
 | `variant_tables` | [`[[vehicle_variants]]`](#variants-from-any-mod-vehicle_variants) and a vehicle's `weight` in `qm.toml` | 4.0.0 |
 | `soldiers` | [A soldier's numbers](#a-soldiers-numbers-soldiers-and-qmsoldiers): `[soldiers]` in `qm.toml` and a faction; `QM.Soldiers` | 4.0.0 |
 | `weapon_looks` | A weapon's [`beam`](#what-a-shot-looks-like-beam-tracer-casing), and a tracer or casing of your own; a vehicle's `machine_gun` and `main_gun` | 4.0.0 |
@@ -342,7 +337,6 @@ Each page names the feature its keys need. All of them, oldest first:
 | `sound_limits` | `most` on a [sound line](#sound-lines-sound_lines), `sound_most` on a [weapon](#weapons-weapons), `QM.Sounds.limit` | 4.0.0 |
 | `change_conditions` | [`QM.Conditions.set`](#other-conditions-while-a-battle-runs-qmconditionsset) and the `condition_end` event | 4.0.0 |
 | `on_sight` | [`QM.AI.on_sight`](#who-sees-whom-qmaion_sight) | 4.0.0 |
->>>>>>> Stashed changes
 
 ---
 
@@ -2133,7 +2127,7 @@ More on some of the keys:
 - `when_empty`: with only `ammo` set, a magazine reloads and charges switch back.
 - `close_range`: accuracy gets +50 under 200 and +25 under 300, and is halved from 500. Damage is doubled under 200, halved from 400 and quartered from 600.
 - `miss_morale`: the game's own code for this does nothing. With `weapon_kinds` it works.
-- `vehicle_burst`: a game explosion (an [`[[explosions]]`](#ordnance-ordnance-and-explosions) preset, or a tag such as `flakExplosion` or `pzExplosion`) or one of your `[[explosions]]`.
+- `vehicle_burst`: a game explosion by its short name or tag ([the list](#ordnance-ordnance-and-explosions)), or one of your `[[explosions]]`.
 - `counts_as`: SMGs get accuracy up close and a small casing. LMGs lose accuracy at long range and can have an assistant gunner. The key also decides the AI's squad role.
 - `night_sight`: he sees through smoke, keeps his range at night, and finds hidden enemies and hidden vehicles. A gunner doesn't find hidden enemies with it. Standing still, he spots ambushes.
 - `fires`: thrown ordnance is lobbed, and with `impact = true` it goes off where it lands. Ordnance with `kind = "rifle"` or `"launcher"` flies flat.
@@ -2422,7 +2416,7 @@ QM.Weapons.set("pz39", { heavy_hits = true, vehicle_burst = "flakExplosion" })
 
 **Volley options.** `QM.Weapons.volley` takes `weapons` (tags; every volley weapon unless set), `stagger` (seconds, where a weapon has no `volley_stagger`) and `side` (`"allied"` unless set). `who` picks the soldiers: one, a list, `{ side, unit, class }` or a `function(soldier)`. `x`, `y` and `radius` pick those near a spot. With `who` or a spot any gun fires, of either side, unless `weapons` or `side` says otherwise. `at` is the one enemy to fire at.
 
-Behavior belongs to the tag and is read at each check, so it follows the gun in a soldier's hands, after a swap or a load. An unknown key or value is left out with a log line, but numbers aren't held to the table's ranges. `fires` names a `QM.Ordnance` id. `vehicle_burst` names the game's explosion tag (`mineExplosion`) or a `QM.Explosions` id; a preset's name doesn't work here.
+Behavior belongs to the tag and is read at each check, so it follows the gun in a soldier's hands, after a swap or a load. An unknown key or value is left out with a log line, but numbers aren't held to the table's ranges. `fires` names a `QM.Ordnance` id. `vehicle_burst` names a game explosion, by its short name or tag, or a `QM.Explosions` id.
 
 Needs `weapon_kinds` in `qm_features`, which also adds the hooks that read the behavior.
 
@@ -2575,7 +2569,7 @@ replaces = "rifle_grenade"              # soldiers fire it for rifle grenades
 | `id` | The entry's name in this mod: lowercase letters, digits and underscores. Required, except on a faction's [reskin](#reskinning-the-games-grenades). |
 | `kind` | What it is: `"thrown"` (default) or one of the kinds listed below. |
 | `sprite` | The image it flies as. Required for thrown, rifle and launcher rounds, drones and aircraft. A mortar round, shell or bomb shows only its blast; a drop's sprite is its parachute (the game's unless set). |
-| `explosion` | An `[[explosions]]` id of this mod, a game explosion (the `based_on` names below) or a game grenade effect. Unset, the kind's own. |
+| `explosion` | An `[[explosions]]` id of this mod, a game explosion (by a short name or tag, listed below) or a game grenade effect. Unset, the kind's own. |
 | `range` | The farthest it is thrown or fired: 1000 for thrown, rifle and launcher rounds; no limit for other kinds. The Slugger perk throws a grenade 15% farther. |
 | `cooldown` | Seconds until its skill is ready again. Unset, the kind's own. |
 | `tension` | Thrown, rifle or launcher round: the battle's tension after the blast. Unset, 40 for a thrown grenade, as the game's frag, and 30 for the others, as any explosion. |
@@ -2619,7 +2613,7 @@ More on some of the keys:
 
 An off-map mortar mission for an [ability](#commander-abilities-abilities) or [condition](#battle-conditions-conditions) is `kind = "artillery"` with a mortar `explosion` and short `delay` and `interval`.
 
-`[[explosions]]` start from a game explosion (`based_on`: `frag`, `contact`, `at_grenade`, `rifle_grenade`, `mortar`, `faust`, `artillery`, `heavy_mortar`, `bomb` or `strafe`; default `frag`) and change any of its numbers, each 0 or more:
+`[[explosions]]` start from a game explosion (`based_on`, default `frag`): they have its numbers and its sound, and change any of the numbers, each 0 or more:
 
 | Key | What the game does with it |
 |---|---|
@@ -2632,6 +2626,21 @@ An off-map mortar mission for an [ability](#commander-abilities-abilities) or [c
 | `size`, `crater` | How big the explosion and its crater are drawn; `crater = 0` for none. |
 | `morale_hit` | Only an [impact explosion](#impact-explosions-arrows-and-round-shot) uses it. |
 
+Ten of the game's explosions have a short name: `frag`, `contact`, `at_grenade`, `rifle_grenade`, `mortar`, `faust`, `artillery`, `heavy_mortar`, `bomb` and `strafe`. The others go by the game's tag:
+
+`atMineExplosion`, `b17Explosion`, `bangaloreExplosion`, `boatExplosion`, `boforExplosion`, `brestExplosion`, `fakeExplosion`, `faustExplosion2`, `fleigExplosion`, `goliathExplosion`, `greyExplosion`, `howitzerExplosion`, `leuchtGrenadeExplosion`, `medAPExplosion`, `pakExplosion`, `pantherExplosion`, `pantherWPExplosion`, `precisionExplosion`, `pumaExplosion`, `pzExplosion`, `rocketExplosion`, `shrekExplosion`, `snapExplosion`, `stuartExplosion`, `stugExplosion`, `stukaExplosion`, `tigerExplosion`, `tntExplosion`, `v1Explosion`.
+
+`based_on`, `replaces`, an ordnance's `explosion` and a weapon's `vehicle_burst` take any of them. One of the second list needs `game_explosions` in `qm_features`.
+
+```toml
+[[explosions]]
+id = "example_shell"
+based_on = "pakExplosion"               # an anti-tank gun's shell: its numbers and its sound
+at_damage = 200                         # the most it does to a vehicle (the game's: 300)
+```
+
+What a few of them do besides (the smoke of `pzExplosion` and `pantherWPExplosion`, the deep crater of `b17Explosion` and `v1Explosion`, the rocks `tntExplosion` clears) stays with the game's own. One `based_on` them has only the numbers and the sound.
+
 `replaces` in place of `id` and `based_on` changes one of the game's own explosions, wherever the game makes it:
 
 ```toml
@@ -2639,10 +2648,6 @@ An off-map mortar mission for an [ability](#commander-abilities-abilities) or [c
 replaces = "tigerExplosion"             # the Tiger's own shell
 frag_radius = 60                        # its fragments reach less far; every other number stays the game's
 ```
-
-It takes the names above, and the game's tag for the others:
-
-`atMineExplosion`, `b17Explosion`, `bangaloreExplosion`, `boatExplosion`, `boforExplosion`, `brestExplosion`, `fakeExplosion`, `faustExplosion2`, `fleigExplosion`, `goliathExplosion`, `greyExplosion`, `howitzerExplosion`, `leuchtGrenadeExplosion`, `medAPExplosion`, `pakExplosion`, `pantherExplosion`, `pantherWPExplosion`, `precisionExplosion`, `pumaExplosion`, `pzExplosion`, `rocketExplosion`, `shrekExplosion`, `snapExplosion`, `stuartExplosion`, `stugExplosion`, `stukaExplosion`, `tigerExplosion`, `tntExplosion`, `v1Explosion`.
 
 - The game uses some for several things: a burning car blows up as `frag`.
 - An explosion `based_on` the one you changed still starts from the game's numbers.
@@ -2653,9 +2658,9 @@ It takes the names above, and the game's tag for the others:
 Two of the game's rules go by the explosion:
 
 - Soldiers under the same roof as the blast are hurt only by `frag`, `rifle_grenade` and an explosion of your own based on either.
-- Bridges break only from the game's own `mortar`, `artillery` and `bomb` among these, not from one based on them.
+- Bridges break only from the game's own `mortar`, `artillery`, `bomb`, `stukaExplosion`, `howitzerExplosion`, `goliathExplosion`, `precisionExplosion`, `b17Explosion`, `v1Explosion` and `tntExplosion`, not from one based on them.
 
-In Lua an entry is `<mod id>:<id>`; the mod's own abilities, conditions and ordnance use the plain id. The launcher's checks and `qm lint` report an entry with an error, and the game then loads neither table.
+In Lua an entry is `<mod id>:<id>`; the mod's own abilities, conditions and ordnance use the plain id. An explosion of another mod's, or one registered in Lua, goes by that full id in TOML too. The launcher's checks and `qm lint` report an entry with an error, and the game then loads neither table.
 
 Needs `ordnance_tables` in `qm_features`. In a `faction.toml` it needs `ordnance`, and `ordnance_replaces` for `replaces` or `sides`.
 
@@ -2913,7 +2918,7 @@ return ExampleMod
 |---|---|
 | `id` | Required. Start it with your mod id. |
 | `sprite`, `icon`, `plane`, `wreck` | An image's name in the game, where TOML takes a file (an aircraft's `overlays` take one as `image`). A new image in `assets/sprites/` is named after its file. |
-| `explosion` | An explosion you registered, a game one by tag (`"mineExplosion"` is the frag's), or a grenade effect (`"smoke"`). The short names such as `"frag"` are for TOML and `based_on`. |
+| `explosion` | An explosion you registered, a game one by its short name or tag (`"frag"` or `"mineExplosion"`), or a grenade effect (`"smoke"`). |
 | `on_blast` | Instead of `explosion`: `function(x, y, particle)`, run where a thrown, rifle or launcher round lands. |
 | `uses` | The soldier's field that a skill's throw, or a `frag` stand-in's, takes one from: `"frags"` unless set; `false` for nothing. |
 | `sound`, `sounds` | The sound of the throw or call, by the game's name; with `sounds = 3`, one of `sound1` to `sound3`. Each kind has its own default. |
@@ -2932,7 +2937,7 @@ The QuarterMaster 2.2.0 keys and calls (`replaces_frag = "axis"` ..., `swapFrag`
 `QM.Explosions.register` takes:
 
 - `id`.
-- `based_on`: a preset, which is a game explosion as in `[[explosions]]` or a game tag such as `"mineExplosion"`.
+- `based_on`: a game explosion by its short name or tag, as in `[[explosions]]`.
 - The `[[explosions]]` numbers in camel case: `atRadius`, `atDamage`, `blastRadius`, `blastDamage`, `fragRadius`, `fragDamage`, `demoRadius`, `moraleHit`, `stunRange`, `stunTime`, `size`, `crater`.
 - `impact` and `solid_shot`.
 - `sound`; with `sounds = 3`, one of `sound1` to `sound3`. Without `sounds` it is one sound.
@@ -3092,7 +3097,7 @@ Needs `ordnance` in `qm_features`, and `ordnance_replaces` for `replaces`.
 
 | | `kind = "mortar"` | `kind = "artillery"` |
 |---|---|---|
-| `explosion` when left out | the game's mortar (`mortar`; in Lua `"mortarExplosion"`) | the game's artillery shell (`artillery`; in Lua `"artyExplosion"`) |
+| `explosion` when left out | the game's mortar (`mortar`) | the game's artillery shell (`artillery`) |
 | `shots` | rounds per use (6) | shells per barrage (5) |
 | `spread` | how far a round can land from the spot on each axis (150) | how far each shell can land from the last on each axis (250), so a barrage wanders |
 | `cooldown` when left out | 180, as the game's mortar skill | 300, as the game's Artillery call |
@@ -3160,7 +3165,7 @@ Needs `ordnance` in `qm_features`.
 
 | | `kind = "airstrike"` | `kind = "drop"` |
 |---|---|---|
-| What comes | `explosion` (the game's bomb unless set: `bomb`, in Lua `"bombExplosion"`) | a supply crate |
+| What comes | `explosion` (the game's `bomb` unless set) | a supply crate |
 | `shots` | hits (1) | items in the crate (3) |
 | `spread`, `interval` | how far each hit can land from the spot on each axis (100), and seconds between hits (1/15) | |
 | `contents`, `on_open` | | `contents`: loot names, such as `"loot_medPack"`, `"loot_ration"`, `"loot_ammo"` or `"side_<gun>"`. `on_open` (Lua only): `function(x, y, soldier)`, run when the crate is opened. |
@@ -5855,7 +5860,7 @@ shelling = { radius = 100, destroyed = 70, scorch = 40 }
 
 **In battle.** A member's `on_destroyed = { explosion, fire, spawn, buff }` happens when one of its pieces is destroyed, after the game's own destruction:
 
-- `explosion`: an explosion of that tag at its spot, one of the game's or one a mod registers under `[[explosions]]`.
+- `explosion`: an explosion at its spot: one of the game's by its [short name or tag](#ordnance-ordnance-and-explosions), or one from `[[explosions]]` as `<mod id>:<id>`.
 - `fire`: a fire of the game's of that size.
 - `spawn`: pieces of that group round the spot, `per_parent` of them within `parent_distance`. It must be a group of the map type itself, not a child, and it isn't put down when the map is built.
 - `buff`: a buff held by what the piece left (its wreck).
@@ -6501,9 +6506,9 @@ Points are the game's pixels at size 10. 0, 0 is the picture's middle, and y goe
 
 | Key | Meaning |
 |---|---|
-| `[<key>]` | The image the structure is drawn with: a building's name (`church`, `smallHouse`), a map object's image (`sandBags`, `ruins1`), a file of the mod's own (`"props/hut.png"`, quoted, as `place` and [variants](#variants-other-looks-for-map-objects) draw it), or another mod's (`"other_mod:props/hut.png"`). |
-| `floor_cover` | Floor cover where no zone decides: a number, or `{ standing = 40, fortified = 80 }`. Unset, the game's. [Fortified](#sight-cover-and-wrecks), at least 75 unless `fortified` is given. |
-| `[[<key>.zones]]` | The [zones](#zones-walls-windows-doors-and-cover), in order. |
+| `[<key>]` | The image the structure is drawn with (below). |
+| `floor_cover` | Floor cover where no zone decides: a number, or `{ standing = 40, fortified = 80 }`. The game's unless set. Buildings only. |
+| `[[<key>.zones]]` | The [zones](#zones-walls-windows-doors-and-cover), in order, at most 200. |
 
 **`[<key>]`** is one of these:
 
@@ -6543,13 +6548,13 @@ And these keys:
 
 | Key | Meaning |
 |---|---|
-| `kind` | `wall` (blocks sight and movement), `window` (blocks movement), `door` or `opening` (block nothing), `closed_door` (blocks sight), `obstacle` (a low object such as a pew or sandbags: blocks movement) or `cover` (ground a soldier stands on, the default: blocks nothing). |
-| `sight`, `move` | `true` or `false`, overriding the kind; a door with `sight = false` is shut. Not on `cover` zones. |
-| `cover` | 0 to 100, for a soldier standing in the zone. As with the game's cover areas, a hit is stopped when a roll of 1 to 100 is below the cover less the shooter's penetration; on a `circle` zone, snipers ignore it and armour-piercing rounds add 10 penetration. Only on zones movement passes (`cover`, `door`, `closed_door`, `opening`, or `move = true`). |
-| `facing` | Which shooters the cover holds against: `all` (the default); `out` or `in`, those outside or inside it, seen from the object's middle (a line: across it); for a line, `left` or `right`, looking from its first point to its second. |
-| `resist` | 0 to 100, taken off the shooter's penetration (down to 0) for a soldier in the zone: a stone wall rifle rounds don't go through. Allowed where `cover` is. |
-| `when` | `"standing"`, `"fortified"`, `"destroyed"`, or a list. Standing and fortified unless set. A zone for both gives at least 75 [once fortified](#sight-cover-and-wrecks). |
-| `name` | Shown in the Mod Engine and in Lua. |
+| `kind` | What the zone is, from the table below. `cover` unless set. |
+| `sight`, `move` | `true` lets it pass, `false` blocks it, whatever the kind says. A door with `sight = false` is shut. Not on `cover` zones. |
+| `cover` | 0 to 100, for a soldier standing in the zone. Only on zones that movement passes: `cover`, `door`, `closed_door`, `opening`, or any with `move = true`. |
+| `facing` | Which shooters the cover holds against: `all` (the default), `out`, `in`, `left` or `right`. |
+| `resist` | 0 to 100, taken off the shooter's penetration (down to 0) for a soldier in the zone, as for a stone wall that rifle rounds don't go through. Does nothing without the zone's own `cover`. |
+| `when` | `"standing"`, `"fortified"`, `"destroyed"`, or a list. Standing and fortified unless set. |
+| `name` | Shown in QM Engine and in Lua. |
 
 | `kind` | Sight | Movement |
 |---|---|---|
@@ -6559,6 +6564,8 @@ And these keys:
 | `closed_door` | blocked | passes |
 | `obstacle`, a low object such as a pew or sandbags | passes | blocked |
 | `cover`, ground a soldier stands on | passes | passes |
+
+**`cover`.** As with the game's cover areas, a hit is stopped when a roll of 1 to 100 is below the cover less the shooter's penetration. On a `circle` zone, snipers ignore the cover and armor-piercing rounds add 10 penetration.
 
 **`facing`.** `out` holds against shooters on the far side of the zone from the object's middle, and `in` against those on the same side as the middle. For a line, that is measured across it. `left` and `right` are for a line only: its sides, looking from its first point to its second.
 
@@ -6572,25 +6579,6 @@ Game files: `includes/urb_engine.lua` (`savedByCover`, `applyLoot`).
 
 A window, door, closed door or opening over a wall of the same profile is a gap in that wall for what it lets through. Draw the whole wall, then the gaps over it. A building whose profile has a window, door, opening or any sight-blocking zone is no longer blocked by its floors.
 
-**Fortified.** As a sapper fortifies a building or ruin, the game raises all its cover to 75. Your cover follows: once fortified, a zone that also holds while standing, and a `floor_cover` with no `fortified` value, give 75, or their own cover when that is higher. To say otherwise, give the fortified building cover of its own, which counts as written:
-
-```toml
-[[church.zones]]
-name = "behind the altar"
-line = [[-274, -24], [-274, 77]]
-thickness = 30
-cover = 65
-when = "standing"
-
-[[church.zones]]
-name = "behind the altar, fortified"
-line = [[-274, -24], [-274, 77]]
-thickness = 30
-cover = 70
-when = "fortified"
-```
-**Wrecks.** A destroyed building's or map object's `when = "destroyed"` zones hold over its wreck, unless the wreck has its own profile (`church_destroyed`). For a ruin's wall that blocks nothing, draw only `cover` either side, as `ruins1` above.
-=======
 A [map type](#map-types-map_types) turns a building with doors so one faces a street or an alley.
 
 **Cover.** Draw cover on the ground beside what gives it: a strip on each side of a pew, facing it (`left` or `right`), or one inside a window facing `out`.
@@ -6628,7 +6616,6 @@ when = "fortified"
 Objects that leave the same wreck share its zones. Carts, barrels and brick stacks all leave `crate2_destroyed`, so `destroyed` zones on one hold over the wrecks of all. An object drawn with a mod's file has its own: the `destroyed` zones of that file's profile hold over its wreck.
 
 **Ruins.** For a ruin's wall that blocks nothing, draw only `cover` on either side, as `ruins1` above. The ruin's floor still blocks sight through it, whatever its profile says.
->>>>>>> Stashed changes
 
 Game files: `includes/urb_engine.lua` (`los`, `los2`, `savedByCover`), `includes/particlesSystem.lua` (`destruction`).
 
@@ -8599,14 +8586,8 @@ call_signs = ["Old Faithful", "Lucky Seven"]
 shermanTurret = { offset = [-20.8, -20.8], draw_size = [291.7, 291.7] }   # 350 at the body's 250/300
 ```
 
-<<<<<<< HEAD
 The offset is half of what the turret is over the box, to both sides. The rule also places the turrets of the vehicle's [variants](#variants-vehicle_variants). QM Engine's [Vehicles](#vehicles-putting-a-vehicle-together) view says when the two are apart and gives you the line.
 
->>>>>>> Stashed changes
-=======
-The offset is half of what the turret is over the box, to both sides. The rule also places the turrets of the vehicle's [variants](#variants-vehicle_variants). The Mod Engine's [Vehicles](#vehicles-putting-a-vehicle-together) view says when the two are apart and gives you the line.
-
->>>>>>> main
 **Vehicles with no turret.** The game never draws a turret on the `opel`, `deuce`, `clownCar`, `m5`, `howitzer`, `germHowitzer`, `pak36`, `pak38`, `nebel`, `landMattress`, `flak30`, `goliath`, `sdkfz2`, `weasel`, `bike`, `horseCart`, `ambulance`, `stug`, `wespe` and `priest`; their guns are part of the body. A `turret` image or `[sprites]` rule for their `<tag>Turret` never shows, and `qm lint` warns. Draw the gun into `body`, or add it as one of the vehicle's [`turrets`](#turrets-on-a-vehicle) (here a turret with `parent = "turret"` turns with the body).
 
 `overlays` draws the faction's images over the vehicle, such as hatches or a machine gun that turns to its target, with the keys of [Overlays](#overlays-images-on-a-vehicle). Needs `vehicle_overlays` in `qm_features`.
@@ -9602,10 +9583,13 @@ Each module is described on the page for what it changes:
 | [`QM.Civilians`](#civilians-qmcivilians) | [Civilians](#civilians) |
 | [`QM.Art`](#unit-art-qmart) | [Faction art and sound](#faction-art-and-sound): unit looks and held launchers |
 | [`QM.Crews`](#crews-who-leave-their-vehicles-qmcrews) | [Faction art and sound](#faction-art-and-sound): crews who leave their vehicles |
-The offset is half of what the turret is over the box, to both sides. The rule also places the turrets of the vehicle's [variants](#variants-vehicle_variants). QM Engine's [Vehicles](#vehicles-putting-a-vehicle-together) view says when the two are apart and gives you the line.
-=======
+| [`QM.Events`](#game-events-qmevents), [`QM.Save`](#mod-data-in-the-save-qmsave), [`QM.Debrief`](#lines-after-a-battle-qmdebrief), [`QM.Ribbons`](#ribbons-qmribbons), [`QM.AI`](#the-ai-hook-qmai), [`QM.Damage`](#wounds-qmdamage) | [Events, saves and the AI](#events-saves-and-the-ai), with lines after a battle, ribbons and wounds |
+| [`QM.Menu`](#qmmenu-functions), [`QM.Input`](#qminput-functions), [`QM.Page`](#qmmenu-functions) | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml); `QM.Page` opens QuarterMaster's own page |
 | [`QM.UI`](#the-games-menu-pages-qmui) | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml): the game's menu pages, and drawing helpers |
->>>>>>> main
+| [`QM.Bodies`](#a-soldiers-size-bodies-and-qmbodies) | [Events, saves and the AI](#events-saves-and-the-ai): a soldier's size for shots, blasts, cover and clicks |
+| [`QM.Soldiers`](#a-soldiers-numbers-soldiers-and-qmsoldiers) | [Events, saves and the AI](#events-saves-and-the-ai): what a unit's soldiers are made with |
+| [`QM.Files`](#files-of-a-mod-qmfiles) | [Adding your own Lua files](#adding-your-own-lua-files): the mods in the game and their files |
+| [`QM.Log`, `QM.Check`](#qmlog-and-qmcheck) | [The `qm` Lua module](#the-qm-lua-module): warnings for the log, and a check of the names your mod uses |
 
 Every module exists when your module loads, before `love.load`. The one exception is a `load_now` module with `before = "main.lua"`, which runs too early for them.
 
@@ -11053,16 +11037,6 @@ local pageNumber = QM.Menu.allocatePage("example_mod", "stats", draw, registerBu
 -- Open it from any menu with: menuPage = pageNumber
 ```
 
-| [`QM.Events`](#game-events-qmevents), [`QM.Save`](#mod-data-in-the-save-qmsave), [`QM.Debrief`](#lines-after-a-battle-qmdebrief), [`QM.Ribbons`](#ribbons-qmribbons), [`QM.AI`](#the-ai-hook-qmai), [`QM.Damage`](#wounds-qmdamage) | [Events, saves and the AI](#events-saves-and-the-ai), with lines after a battle, ribbons and wounds |
-| [`QM.Menu`](#qmmenu-functions), [`QM.Input`](#qminput-functions), [`QM.Page`](#qmmenu-functions) | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml); `QM.Page` opens QuarterMaster's own page |
-| [`QM.UI`](#the-games-menu-pages-qmui) | [Settings, keybinds and menus](#settings-keybinds-and-menus-configtoml): the game's menu pages, and drawing helpers |
-| [`QM.Bodies`](#a-soldiers-size-bodies-and-qmbodies) | [Events, saves and the AI](#events-saves-and-the-ai): a soldier's size for shots, blasts, cover and clicks |
-| [`QM.Soldiers`](#a-soldiers-numbers-soldiers-and-qmsoldiers) | [Events, saves and the AI](#events-saves-and-the-ai): what a unit's soldiers are made with |
-| [`QM.Files`](#files-of-a-mod-qmfiles) | [Adding your own Lua files](#adding-your-own-lua-files): the mods in the game and their files |
-| [`QM.Log`, `QM.Check`](#qmlog-and-qmcheck) | [The `qm` Lua module](#the-qm-lua-module): warnings for the log, and a check of the names your mod uses |
-```
-The game shows the screen `menuPage` holds. `allocatePage` hands out numbers from 100 up, the same number for the same mod id and page id; `QM.Menu.getPage("example_mod", "stats")` looks one up. A button's click calls the global `<label>Button`, a name every mod shares, so start labels with your mod id.
-=======
 To make it look like the game's menus, draw it with the [helpers of `QM.UI`](#drawing-helpers).
 
 - Outside a battle, the game shows the screen `menuPage` holds.
@@ -11071,7 +11045,6 @@ To make it look like the game's menus, draw it with the [helpers of `QM.UI`](#dr
 - Escape does nothing on your own screen, so give it a button back.
 
 The game takes a label for its own button when one of these is anywhere in it, and your function is not called: `troop_`, `veh_`, `icon_`, `skill_`, `playerSkill_`, `specking_`, `headStone_`, `conditionSelect_`, `trenchAbility_`, `trenchShopAbility_`, `directiveOffer_`, `myDirectives_` and `tipCuez`.
->>>>>>> Stashed changes
 
 Game files: `includes/urb_engine.lua` (`Button`, `buttonUpdateMenu`), `includes/drawFiles.lua` (`drawState1`), `includes/mainMenu.lua`, `includes/modsMenu.lua`.
 
@@ -11098,7 +11071,11 @@ QuarterMaster's page is `QM.Page`. It is there with or without a config:
 | `QM.Page.open(tab[, page])` | Opens it on a tab: `"settings"`, `"operations"`, `"controls"`, `"pages"` or `"about"`. With a page definition as `page`, opens that page. |
 | `QM.Page.shown(tab)` | Whether that tab is on screen now. False while a mod's page is open on it. |
 
-To make it look like the game's menus, draw it with the [helpers of `QM.UI`](#drawing-helpers).
+`QM.Page.open` shows a page definition under the tab you give. With `nil` as the tab, it goes under the tab on screen, or under Mod pages when QuarterMaster's page isn't open. Opening a tab with nothing in it opens Settings; if that is empty too, Operations, and then About.
+
+## The game's menu pages: `QM.UI`
+
+`QM.UI` draws in the game's own menus: on top of a page, in place of one, or a piece of one. Mods that wrap the game's drawing by hand take each other's clicks. Through `QM.UI` any number of mods work together. Needs `ui` in `qm_features` and Mud and Blood 1.0.
 
 ```lua
 local U = QM.UI
@@ -11119,15 +11096,6 @@ U.replace("example_mod", "credits", function()
 end)
 ```
 
-`QM.Page.open` shows a page definition under the tab you give. With `nil` as the tab, it goes under the tab on screen, or under Mod pages when QuarterMaster's page isn't open. Opening a tab with nothing in it opens Settings; if that is empty too, Operations, and then About.
-
-## The game's menu pages: `QM.UI`
-
-`QM.UI` draws in the game's own menus: on top of a page, in place of one, or a piece of one. Mods that wrap the game's drawing by hand take each other's clicks. Through `QM.UI` any number of mods work together. Needs `ui` in `qm_features` and Mud and Blood 1.0.
-
-```lua
-QM.UI.replace("example_mod", "squad", function(below)
-  below()                                          -- the page as it would be without this mod
 **Who draws a page.** Each page has a stack in [load order](#where-your-block-goes-at-a-shared-line). The mod loaded last draws it, and clicks, keys and the mouse wheel go only to what is on the screen. The page passes to the mod before it in the stack, and in the end to the game, in two cases:
 
 - The function returns `false` before drawing.
@@ -11136,20 +11104,19 @@ QM.UI.replace("example_mod", "squad", function(below)
 A page is drawn every frame, so what it shows can depend on an `if`.
 
 The function gets `below`, which draws the page as it would be without this mod. Use it to change only a part:
+
+```lua
+QM.UI.replace("example_mod", "squad", function(below)
+  below()                                          -- the page as it would be without this mod
+  QM.UI.link("ROLL CALL", 640, 673, "center", { run = function() print("[Example Mod] roll call") end }, 20)
 end)
 ```
 
 | Function | Does |
 |---|---|
-  QM.UI.link("ROLL CALL", 640, 673, "center", { run = function() print("[Example Mod] roll call") end }, 20)
-
-| Function | Draws |
-|---|---|
-| `frame(title[, back, note])` | The background and the page's name. `back` adds BACK: what its click does, as for `hit`. |
-| `panel(x, y, w, h[, hot])` | A box. |
 | `replace(modId, page, draw[, input])` | Draws a page, or each of a list of them. `draw(below, ...)`. `input` is described below. |
 | `over(modId, page, draw)` | Draws on top of a page, whoever draws it; `"*"` is every page. `draw(page)`. |
-| `part(modId, name, draw)`, `draw_part(name, ...)` | A piece of a page: one mod draws it, and any page asks for it with `draw_part`, which returns `false` when no mod did. Name your own pieces `example_mod:name`. The game's page for a letter home asks for the part `"letter"`: `draw(soldier, x, y, w, h)` draws in place of the letter's paper. |
+| `part(modId, name, draw)`, `draw_part(name, ...)` | A piece of a page: one mod draws it, and any page asks for it with `draw_part`, which returns `false` when no mod did. Name your own pieces `example_mod:name`. |
 | `theme(modId, look)` | How the helpers below look, in every mod's pages: [A look of its own](#a-look-of-its-own). |
 | `screen()` | The page on the screen, by name; `nil` in a battle that isn't paused. |
 | `drawn_by(page)` | The id of the mod asked first for a page, or `nil` for the game. |
@@ -11160,30 +11127,24 @@ end)
 - `press(x, y, button)` and `release(x, y, button)` return `true` when they dealt with it, or the `x, y` the game is to see.
 - `wheel(dx, dy)` and `key(key)` return `true` to keep it from the game.
 
+The game's page for a letter home asks for the part `"letter"`: `draw(soldier, x, y, w, h)` draws in place of the letter's paper.
+
 **Pages**: `main`, `first_visit`, `career`, `squad`, `options`, `difficulty`, `reset`, `credits`, `mods` (QuarterMaster's), `briefing`, `ability` (choosing a command ability), `won`, `lost`, `war_won`, `war_lost`, `demo`, `memorial`, `letter`, `classic`, `classic_debrief`, `records` (Classic's stats), `mazocore`, `trench`, `trench_deck`, `trench_book`, `trench_supply`, `trench_debrief`, `pause`, `pause_options` and `keyboard` (the pause menu's keyboard map, since 4.0.0). `mode` is the page of a [mod's own game mode](#making-a-game-mode). A mod's [own screen](#a-fully-custom-screen) is `<mod id>:<page id>`.
 
 ### Drawing helpers
 
 The helpers draw as the game's menus do, or in the look of a mod that sets a [theme](#a-look-of-its-own). In a battle they work inside a [panel](#panels-qmhudpanel). The screen is 1280 by 720. The space for a page's content is `QM.UI.L`, `TOP` to `R`, `BOTTOM` (40, 92 to 1240, 640).
+
+| Function | Draws |
+|---|---|
+| `frame(title[, back, note])` | The background and the page's name. `back` adds BACK: what its click does, as for `hit`. |
+| `panel(x, y, w, h[, hot])` | A box. |
+| `button(label, x, y, w, h, more)` | A button in a box; returns whether the mouse is on it. `more` as for `hit`, and `state`: `"main"`, `"danger"` or `"off"` (grayed, no clicks). |
+| `link(label, x, y, align, more[, size])` | A word that is a button. It starts at `x`, ends there (`"right"`) or is centered on it (`"center"`). `state` `"on"` marks the chosen one, `"off"` grays it and takes no clicks. |
 | `text(text, x, y, w[, size, color, align])` | One line, smaller where it would not fit. |
 | `paragraph(text, x, y, w[, size, color, align])` | Several lines; returns the `y` below them. |
 | `row(name, value, x, y, w[, size])`, `bar(x, y, w, h, part)` | A name and its value; a bar filled from 0 to 1. |
 | `picture(image, x, y, w, h)` | An image that fills a box, cut at its edges. |
-| `button(label, x, y, w, h, more)` | A button in a box; returns whether the mouse is on it. `more` as for `hit`, and `state`: `"main"`, `"danger"` or `"off"` (grayed, no clicks). |
-| `link(label, x, y, align, more[, size])` | A word that is a button. It starts at `x`, ends there (`"right"`) or is centered on it (`"center"`). `state` `"on"` marks the chosen one, `"off"` grays it and takes no clicks. |
-
-```lua
-QM.UI.theme("example_mod", {
-  colors = { panel = { 60, 70, 60 }, text = { 255, 255, 255 }, link = { 220, 190, 110 } },
-  panel = function(x, y, w, h, hot)
-    love.graphics.setColor(hot and 0.4 or 0.24, 0.28, 0.24)
-    love.graphics.rectangle("fill", x, y, w, h)
-  end,
-})
-```
-
-| Key | Meaning |
-|---|---|
 | `tip(title, text[, rows, at])` | Words beside the button the mouse is on, or beside the box `at` (`{ x, y, w, h }`), with `{ name, value }` rows. |
 | `ask(title, text, no, yes)` | A question over the page; each answer is `{ label, more }`. Draw the page first with `behind(draw)`, so nothing in it lights up. |
 | `hit(x, y, w, h, more)` | Nothing: it makes a place clickable and returns whether the mouse is on it. |
@@ -11207,14 +11168,31 @@ A page that names no buttons keeps the game's, where the game has them.
 
 A mod that redraws the menus can give the helpers its look, so other mods' pages match it. Every key is optional, and what the theme leaves out is drawn as the game does:
 
+```lua
+QM.UI.theme("example_mod", {
+  colors = { panel = { 60, 70, 60 }, text = { 255, 255, 255 }, link = { 220, 190, 110 } },
+  panel = function(x, y, w, h, hot)
+    love.graphics.setColor(hot and 0.4 or 0.24, 0.28, 0.24)
+    love.graphics.rectangle("fill", x, y, w, h)
+  end,
+})
+```
+
+| Key | Meaning |
+|---|---|
+| `colors` | Any of `QM.UI.colors`, and `tip_text` and `tip_body` for the words of a tip or question (`text` and `label` unless set). |
+| `panel(x, y, w, h, hot)`, `tip(x, y, w, h)` | Draw a box, and the box behind a tip or question. |
+| `button(label, x, y, w, h, hot, state)`, `link(label, x, y, w, h, hot, state, size)` | Draw one; the places are QuarterMaster's. |
+| `frame(title, note)` | Draws a page's background and name. |
+| `dress(draw, page)` | For pages no mod replaced: calls `draw()`, the game's drawing, with whatever changed around it. Needs `pages`. |
+| `pages` | Where `dress` is called: a list of page names. `"screens"` in it stands for mods' own screens, `"*"` for every page. Without it `dress` is never called. |
+
+The theme of the mod loaded last counts. When one of its functions fails, all of them are left out from then on, with a warning in the log. Its `colors` stay.
+
 Game files: `includes/drawFiles.lua` (`drawState1`), `includes/urb_engine.lua` (`buttonUpdateMenu`), `includes/mainMenu.lua`, `includes/memorialView.lua`, `includes/trenchMenu.lua`, `includes/pauseMenu.lua`, `includes/trenchUI.lua`.
 
 Template: [`menu-pages`](#starting-from-a-template).
 
-<<<<<<< HEAD
->>>>>>> Stashed changes
-=======
->>>>>>> main
 ---
 
 <!-- group: Working with other mods -->
@@ -11908,19 +11886,11 @@ QuarterMaster does these for every modded game:
 
 - **Steam stats.** Leaderboard uploads, new leaderboards, achievements, stats and stat resets are off while mods are loaded, so the player's Steam record stays clean. Don't turn them back on.
 - **Steam must be running.** Without it, QuarterMaster shows "Steam is not running, or this Steam account does not own the game", closes the game when the box is dismissed, and logs `[QM] Steam did not start`.
-| `colors` | Any of `QM.UI.colors`, and `tip_text` and `tip_body` for the words of a tip or question (`text` and `label` unless set). |
-| `panel(x, y, w, h, hot)`, `tip(x, y, w, h)` | Draw a box, and the box behind a tip or question. |
-| `button(label, x, y, w, h, hot, state)`, `link(label, x, y, w, h, hot, state, size)` | Draw one; the places are QuarterMaster's. |
-| `frame(title, note)` | Draws a page's background and name. |
-| `dress(draw, page)` | For pages no mod replaced: calls `draw()`, the game's drawing, with whatever changed around it. Needs `pages`. |
-| `pages` | Where `dress` is called: a list of page names. `"screens"` in it stands for mods' own screens, `"*"` for every page. Without it `dress` is never called. |
-
-The theme of the mod loaded last counts. When one of its functions fails, all of them are left out from then on, with a warning in the log. Its `colors` stay.
-=======
-- **Save slots.** Each profile has its own slot, so vanilla saves are never touched. A slot holds the Campaign, Classic and Mazocore saves with all their copies. A slot used with mods is marked modded for good; one locked as vanilla can't launch with mods.
-- **Damaged saves.** The game reads its saves itself and takes the newest copy that reads: the save, `<name>.pending` (written first), `<name>.bak`, `<name>.bak2`, and `backUp.lua` for the Campaign; an unreadable set is kept as `<name>.unreadable-<date>` before the next save. A save file a mod loads with `love.filesystem.load` (one named `save...lua`) that fails is kept as `<name>.damaged`, and the mod gets `<name>.prev` or an empty table. `[QM] Save guard:` log lines say which.
-- **Previous copies.** Before the game overwrites `saveMNB3.lua`, `saveMNB2.lua` or `saveMazocore.lua`, the old file becomes `<name>.prev`, so a lost write costs one save point, and if a write never reached the disk the game loads the `.prev`. These files move with their slot, restoring a backup makes the slot's saves the backup's and clears the game's own copies (a backup without a Mazocore run leaves the slot's run alone), and when the game deletes one of these saves (resetting the Classic career does), its `.prev` goes too.
->>>>>>> main
+- **Save slots.** A new profile starts on the main save slot unless another is picked for it. With **New slot on first launch** it gets one of its own. A slot holds the Campaign, Classic and Mazocore saves with all their copies. The Vanilla profile's slot is never used with mods. A slot used with mods is marked modded for good. One locked as vanilla can't launch with mods.
+- **Damaged saves.** The game reads its saves itself and takes the newest copy that reads: the save, `<name>.pending` (written first), `<name>.bak`, `<name>.bak2`, and `backUp.lua` for the Campaign. Copies that can't be read are kept as `<name>.unreadable-<date>` before the next save.
+- **Save files a mod loads.** A file loaded with `love.filesystem.load` whose name has `save` in it and ends in `.lua` must return a table. One that doesn't is kept as `<name>.damaged`, and the mod gets an empty table. For the game's own saves it gets an older copy, else a new profile. `[QM] Save guard:` log lines say which.
+- **Previous copies.** Before the game overwrites `saveMNB3.lua`, `saveMNB2.lua` or `saveMazocore.lua`, the old file becomes `<name>.prev`, a spare beside the game's own `.bak` copies. QuarterMaster hands it to the game when the save itself is gone. When the game deletes one of these saves, as resetting the Classic career does, its `.prev` goes too.
+- **Slots and backups.** A save's `.prev` and the game's own copies move with their slot. Restoring a backup makes the slot's saves the backup's and clears the game's own copies. A backup without a Mazocore run leaves the slot's run alone.
 - **Faction saves.** A save made with a faction loads without it ([Players, profiles and saves](#players-profiles-and-saves)).
 
 Fields you add to `player` are saved with the game. Name them after your mod (`player.example_mod_kills`) and expect them missing from saves made before it was installed. They hold plain values only: numbers, strings, booleans and tables of these. With a LÖVE object (an image, a sound) in such a field, every save fails, and the game then refuses to close.
@@ -12438,9 +12408,17 @@ Game files: `main.lua` (`love.load`), `includes/urb_engine.lua` (`createCrater`,
 
 The images come from the game's files and the targets run on its Lua, so set the game in Settings. Your turrets run QuarterMaster's turret code (range, kinds, arc, a parent-pointing gun's cone).
 
-=======
-The list also says where turrets come from: the most specific entry setting `turrets` (a variant's, the faction's vehicle, then in `qm.toml` `[vehicles.<tag>]`, the side's, `all`) gives the vehicle all of them. Turrets from `[vehicles.all]` or a side's entry are shared, so a change there reaches every vehicle that takes them. **Images** names each game image's file, its place in the game's box and how much of the file's size it shows; a note says when body and turret are [not to one scale](#vehicles-vehicles). A turret the game would drop (missing parent, an error) is flagged, as is an image the mod lacks.
->>>>>>> main
+The game's turret runs the game's code. It turns at the vehicle's speed, only while manned, the short way round, and settles on its aim within a degree. In a battle it aims at a vehicle only with the gunner in (a driver is enough on `bofor` and `m10`), and its main gun never locks on a vehicle to its right. It stops about 4 degrees counterclockwise of its target, because the code adds 1.5 radians where a quarter turn is 1.571, so its barrel passes beside the marker. A line shows where it points. The line is solid once the main gun has locked on, which is where the game fires when loaded.
+
+The list says:
+
+- when the target is in the sights of the game turret's machine gun (15 degrees either side for a soldier, 5 for a vehicle);
+- why a turret ignores its marker (range, arc, wrong kind) or holds fire (gunner out);
+- QuarterMaster's warnings about your turrets.
+
+**Where turrets and overlays come from.** The most specific entry that sets `turrets` gives the vehicle all of them: a variant's, then the faction's vehicle, then in `qm.toml` `[vehicles.<tag>]`, the side's, and `all`. Overlays go the same way, and the lists name the entry. A vehicle with none yet gets them in the variant shown, else the faction's vehicle, else `[vehicles.<tag>]`. Turrets from `[vehicles.all]` or a side's entry are shared, so a change there reaches every vehicle that takes them.
+
+**Images** names each game image's file, its place in the game's box and how much of the file's size it shows. A note says when body and turret are [not to one scale](#vehicles-vehicles). A turret the game would drop (missing parent, an error) is flagged, as is an image the mod lacks. The half-track's second gun isn't shown.
 
 Game files: `includes/urb_engine.lua` (`vehicleVsInfantry`, `vehicleVsVehicle`, `turretConeOfVision`), `includes/ai.lua` (`vehicleUpdate`).
 
@@ -13193,37 +13171,25 @@ A language does not count as a mod: without mods, Steam achievements stay on. Th
 
 ### Game window settings
 
-- **Save slots.** A new profile starts on the main save slot unless another is picked for it. With **New slot on first launch** it gets one of its own. A slot holds the Campaign, Classic and Mazocore saves with all their copies. The Vanilla profile's slot is never used with mods. A slot used with mods is marked modded for good. One locked as vanilla can't launch with mods.
-- **Damaged saves.** The game reads its saves itself and takes the newest copy that reads: the save, `<name>.pending` (written first), `<name>.bak`, `<name>.bak2`, and `backUp.lua` for the Campaign. Copies that can't be read are kept as `<name>.unreadable-<date>` before the next save.
-- **Save files a mod loads.** A file loaded with `love.filesystem.load` whose name has `save` in it and ends in `.lua` must return a table. One that doesn't is kept as `<name>.damaged`, and the mod gets an empty table. For the game's own saves it gets an older copy, else a new profile. `[QM] Save guard:` log lines say which.
-- **Previous copies.** Before the game overwrites `saveMNB3.lua`, `saveMNB2.lua` or `saveMazocore.lua`, the old file becomes `<name>.prev`, a spare beside the game's own `.bak` copies. QuarterMaster hands it to the game when the save itself is gone; if a write never reached the disk, the game loads the `.prev`. When the game deletes one of these saves, as resetting the Classic career does, its `.prev` goes too.
-- **Slots and backups.** A save's `.prev` and the game's own copies move with their slot. Restoring a backup makes the slot's saves the backup's and clears the game's own copies. A backup without a Mazocore run leaves the slot's run alone.
+**Settings > Game window** sets Sharp picture, window size, resizable, VSync and monitor. Each stays the game's own until you change it and press **Apply**.
+
+The launcher writes your values into its own mod, **Game window settings** (id `qm_game_window`), and turns it on in the active profile the first time. Turn it on in other profiles from the mod list. The Vanilla profile never uses it. Don't use its id for your mod.
+
+The mod appends to `conf.lua`, runs the game's `love.conf`, then sets your values, so they win over a mod editing the same lines. As the game loads, it sets its window again: 1280 by 720, not resizable, with VSync, on the first monitor. The mod's code at the top of `main.lua` keeps the VSync and monitor you picked.
+
+The window size and resizable count only with [Sharp picture](#sharp-picture) on, since the game alone would draw its 1280 by 720 in the corner of a larger window. To drag the window's edges, also turn off Borderless window in the game's options. Full screen and the window's border are in the game's own options.
 
 #### Sharp picture
 
 The game draws for 1280 by 720, and full screen only enlarges that. With **Sharp picture** on (3.2.0), it is drawn with as many pixels as the window has. Text gains the most. An image gains only where its file is larger than the size it is drawn at, such as a mod's image with a [size of its own](#image-resolution-and-size). Full screen uses the monitor's own mode, and a window of another shape gets black bars. It counts from the next start of the game.
 
-The game's turret runs the game's code. It turns at the vehicle's speed, only while manned, the short way round, and settles on its aim within a degree. In a battle it aims at a vehicle only with the gunner in (a driver is enough on `bofor` and `m10`), and its main gun never locks on a vehicle to its right. It stops about 4 degrees counterclockwise of its target, because the code adds 1.5 radians where a quarter turn is 1.571, so its barrel passes beside the marker. A line shows where it points. The line is solid once the main gun has locked on, which is where the game fires when loaded.
-
-The list says:
-
-- when the target is in the sights of the game turret's machine gun (15 degrees either side for a soldier, 5 for a vehicle);
-- why a turret ignores its marker (range, arc, wrong kind) or holds fire (gunner out);
-- QuarterMaster's warnings about your turrets.
-
-**Where turrets and overlays come from.** The most specific entry that sets `turrets` gives the vehicle all of them: a variant's, then the faction's vehicle, then in `qm.toml` `[vehicles.<tag>]`, the side's, and `all`. Overlays go the same way, and the lists name the entry. A vehicle with none yet gets them in the variant shown, else the faction's vehicle, else `[vehicles.<tag>]`. Turrets from `[vehicles.all]` or a side's entry are shared, so a change there reaches every vehicle that takes them.
-
-**Images** names each game image's file, its place in the game's box and how much of the file's size it shows. A note says when body and turret are [not to one scale](#vehicles-vehicles). A turret the game would drop (missing parent, an error) is flagged, as is an image the mod lacks. The half-track's second gun isn't shown.
+Nothing changes in how a mod draws: the screen stays 1280 by 720, and `love.graphics.getDimensions()`, `love.window.getMode()` and the mouse answer in those units. When your Lua calls LÖVE itself:
 
 - One unit can be more than one pixel. `love.graphics.getDPIScale()` says how many, `getPixelDimensions()` the size in pixels.
 - `love.graphics.newCanvas()` without a size, or with 1280 by 720, gets the window's pixels, so the image data read from it is larger than 1280 by 720. A canvas of any other size, or with a `dpiscale` of its own, is made as you ask.
 - In a pixel shader, the screen position and `love_ScreenSize` are in pixels. Divide one by the other rather than by 1280 or 720.
 - A font is made for the monitor's resolution at the same size on the screen. A line can come out a pixel or two longer or shorter, so measure it with `getWidth` when it has to fit.
 - `love.window.setMode` with a size other than 1280 by 720 turns Sharp picture off until the game closes, for a mod that scales the game itself.
-<<<<<<< HEAD
->>>>>>> Stashed changes
-=======
->>>>>>> main
 
 ### Old Mods folders and manual installs
 

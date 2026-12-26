@@ -27,6 +27,10 @@ Versions are `Major.Minor.Patch`.
 - `[bodies]` and `QM.Bodies` (feature `bodies`): how easily a soldier is hit, what cover does for him, and his size for blasts, mines, fire, clicks and his selection circle
 - `[soldiers]` and `QM.Soldiers` (feature `soldiers`): the health, skill, speed, morale, sight, hand-to-hand damage and gun a unit's soldiers are made with. Template `wounds`
 - `replaces` on `[[explosions]]` (feature `game_explosions`): changes the numbers of one of the game's own explosions
+- `based_on` on `[[explosions]]`, an ordnance's `explosion` and a weapon's `vehicle_burst` take all 39 of the game's explosions (feature `game_explosions`), the shells of its tanks and guns too: `based_on = "pakExplosion"`. They took ten
+- an ordnance's `explosion` and a weapon's `vehicle_burst` also take an explosion of another mod's or of Lua code, as `<mod id>:<id>`. The check refused it
+- Lua: `explosion` on `QM.Ordnance.register` and `vehicle_burst` on `QM.Weapons` take the short names (`"frag"`), as TOML does
+- fixed: a short name (`explosion = "frag"`) in a map piece's `on_destroyed` set off a small explosion in place of the named one. Lint warns of a name that is no explosion there
 - `[[vehicle_variants]]` and a vehicle's `weight` in `qm.toml` (feature `variant_tables`): variants of the game's vehicles for a mod that isn't a faction
 - `[[game_modes]]` and `QM.Mode` (feature `game_modes`): game modes of a mod's own, with a card on the main menu, a page, a save apart from the player's, and battles started from a table: map, conditions, enemy, squad, and what wins and loses. The mod gets each result and says what comes next, another battle at once too. Template `own-game-mode`
 - saves: the saves of mods' game modes belong to their slot, and are in its backups
@@ -177,6 +181,7 @@ Versions are `Major.Minor.Patch`.
 - `QM.AI.state` refuses a pose the soldier has no picture for, which stopped the game: `analyze` and `brief` for Germans. `point`, which nobody has one for, is gone
 - map types: a group with `count = 0` no longer searches the map, which took about 0.2 seconds
 - fixed: soldiers away from the screen kept falling on the slopes of a map type's `hill` and never got up them
+
 ## 3.2.0
 
 - `QM.UI` (feature `ui`): mods that change the game's menus work together. `replace` draws a page, `over` adds to one whoever draws it, `part` draws a piece such as the paper of a letter home, and clicks go only to what is on the screen. The mod loaded last shows; when it passes or fails, the next one does, then the game's page
@@ -202,10 +207,6 @@ Versions are `Major.Minor.Patch`.
 - saves: deleting a slot no longer ends in "Save slot was not found"
 - translators: `launcher.json` in `languages/example` holds the English texts to write over, where it had only keys. `qm language check` lists the launcher texts still in English and counts QuarterMaster's technical messages on their own
 
-<<<<<<< HEAD
->>>>>>> Stashed changes
-=======
->>>>>>> main
 ## 3.1.0
 
 - the game in other languages: **Settings > Appearance > Language** now sets the launcher and the game, in every profile. Simplified Chinese is the first, made from PigKing's translation. What a language lacks shows in English
