@@ -12127,7 +12127,7 @@ Drag the lines between the parts to size them. The **View** menu hides or shows 
 
 **Files.** Buttons for **New file** and **New folder** stand over the list. A right click on a file has **Duplicate**, **Earlier versions**, **Rename or move** (F2) and **Move to the Recycle Bin** (Del). Files dropped on the window are copied into the mod. Names starting with `.` are hidden. A new file or folder goes in the picked folder, or in the folder of a picked file. A `/` in the name makes the folders on the way. **Rename or move** starts from the whole path, so changing its folders moves the file. Entries in the mod's TOML files that name a renamed file follow it. **Move to the Recycle Bin** can be undone from the Bin.
 
-**Earlier versions.** Each time QM Engine writes a text file, it keeps what the file held before: the last 50 versions, for up to 90 days. **Earlier versions**, also on a right click on a file's tab, lists them with what changed since. **Put this version back** puts one into the editor, to be saved or undone. They are kept in the launcher's data (`engine-history`), not in the mod, and go along when QM Engine renames the file.
+**Earlier versions.** Each time QM Engine writes a text file, it keeps what the file held before: the last 50 versions, for up to 90 days. **Earlier versions**, also on a right click on a file's tab, lists them. Each shows the whole file as it was, or only what changed since then. **Put this version back** puts one into the editor, to be saved or undone. They are kept in the launcher's data (`engine-history`), not in the mod, and go along when QM Engine renames the file.
 
 ## Finding things
 
@@ -12544,7 +12544,7 @@ The game's own pieces are drawn as boxes at about the place they take.
 
 **Test in game** (F5) saves what isn't saved, backs up the active profile's save slot, and runs the game with only the open mod and the mods it requires (`requires` in `mod.json`, followed through theirs). The other mods are off for that run only; the profile is unchanged.
 
-The mod needs an id and must be on in the active profile, which can't be Vanilla. On the Library side the library also needs a copy with the same id (**Sync now**). On the Workspace side every workspace mod can run. When a test can't run, the **Test run** panel says why and offers the fix (turn on the mod or a required mod, or sync). A required mod that isn't installed must be installed first.
+The mod needs an id and must be on in the active profile, which can't be Vanilla. On the Library side the library also needs a copy with the same id (**Sync now**). On the Workspace side every workspace mod can run. When a test can't run, the **Test run** panel says why, and **Make it ready** does all that is missing: it copies the mod to the library and turns on the mod and those it requires. A required mod that isn't installed must be installed first.
 
 The panel follows the log live: errors and warnings, or every line with **Show every log line**. **Find in the log** looks through all of it, and **Copy the log** copies what is shown. A line naming one of your mod's files (`Mods/example_mod/includes/hud.lua:12`) links to that line. A module patch's line (`[string "includes/example_mod"]:12`) links too. The panel also shows whether [debug mode](#debug-mode) is on, for a console window and the patched files.
 
@@ -12616,7 +12616,7 @@ about = "A banner your squad carries."
 
 A plugin without a mod also has an `id` and a `version`. One in a mod has the mod's.
 
-`files` is a path in the mod with `*` where the thing's name is. `**/banner.lua` finds that file in every folder, and the folder is the name.
+`files` is a path in the mod with `*` where the thing's name is. `**/banner.lua` finds that file in every folder, and the folder is the name. When a file of that name can also belong to something else, `unless = ["flag.lua"]` leaves out the folders that have a `flag.lua`.
 
 **`main`** is run once. It finds the table `qm`, and LÖVE's callbacks (`love.draw`, `love.update`, `love.mousepressed`, `love.keypressed`, ...) work as in any LÖVE program.
 

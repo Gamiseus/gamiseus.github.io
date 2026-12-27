@@ -28,7 +28,7 @@ Versions are `Major.Minor.Patch`.
 - QM Engine: when a file changed on disk while you were editing it, "Show what differs" lists the places, and each can be taken from the disk
 - QM Engine: Release finds pictures, sounds and fonts nothing in the mod names. The table can show only what the mod changes. A map piece placed by hand moves with the arrow keys
 - QM Engine: common mistakes in a TOML file are told in plain words, with what to do. A misspelt key or name has a button that puts it right
-- QM Engine: Earlier versions lists what a file held before each save, to compare and put back. Files can be duplicated and moved
+- QM Engine: Earlier versions shows a file as it was before each save, or what changed since, and puts it back. Files can be duplicated and moved
 - QM Engine: Compare in the Inspector shows another weapon, vehicle or soldier beside yours. Search takes patterns and replaces line by line, and the table fills a value down (Ctrl+D)
 - QM Engine: in Maps a group can be duplicated with its members, and what names a group follows when it is renamed. Sprites copies a placement to a whole numbered set
 - fixed: jumps to a line in Patch Studio landed too far down in some of the game's files
