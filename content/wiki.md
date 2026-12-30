@@ -12048,6 +12048,14 @@ Before you publish, `qm lint` shows what the [security scan](#the-security-scan)
 
 Give each mod its own folder with a `mod.json` and a `qm.toml` holding `[publish]`. They can share one archive (a `.qmpack`, or a `.zip` with each mod in its own folder) or have one each, chosen with `asset`.
 
+**Helper mods that aren't listed.** A mod can bring the mods it needs without a card in Browse for each:
+
+- Give only the main mod a `[publish]` table.
+- Put every mod in the one zip, each in its own folder with its own `mod.json`.
+- Name the helpers under `requires` in the main mod's [`relationships`](#relationships).
+
+**Install** in Browse adds every mod in the zip, and the player turns them on. Raise a helper's `version` whenever you change it: an update of the main mod brings the helpers it requires when the zip has a newer version of them. Before QuarterMaster 4.0.0 an update brought the main mod alone; **Reinstall** in Browse brings the rest.
+
 For launchers to offer a new release before the site lists it, also attach a `qm-release-index.json` naming each mod's version and file. `qm pack` prints each mod's entry:
 
 ```json
