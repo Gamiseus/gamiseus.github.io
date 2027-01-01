@@ -2283,7 +2283,7 @@ Game files: `includes/particlesSystem.lua` (`particleUpdate`, `updateParticle`),
 
 ### Against vehicles
 
-Inside an explosion's `at_radius`, a vehicle takes a roll up to its `at_damage`; the Tiger and the Churchill turn half of these hits aside unless hit from behind or by a [top-attack round](#guided-rounds-guided), though howitzer shells, AT mines and precision strikes always get through. Outside `at_radius` but inside `frag_radius`, it takes up to half the `frag_damage`. `vehicle_damage` multiplies both rolls per vehicle:
+Inside an explosion's `at_radius`, a vehicle takes a roll up to its `at_damage`; the Tiger and the Churchill turn half of these hits aside, unless a gun or a rocket hits them from behind or a [top-attack round](#guided-rounds-guided) does, though howitzer shells, AT mines and precision strikes always get through. Outside `at_radius` but inside `frag_radius`, it takes up to half the `frag_damage`. `vehicle_damage` multiplies both rolls per vehicle:
 
 ```toml
 [[ordnance]]
@@ -2772,7 +2772,7 @@ swap = "opel"                           # every horse cart becomes an Opel truck
 | `stats` | Numbers from the table below, set as it spawns: a number, or `[min, max]` rolled each time (whole when both ends are). `health` sets `max_health` too unless that is set. |
 | `scale` | Multipliers on the game's numbers (or on `stats`): `{ health = 1.5 }` is half as tough again. Whole numbers stay whole. |
 | `deflect` | Percent of direct anti-tank hits from the front and sides that glance off ("glancing blow"). The game gives the Tiger and Churchill 50, every other vehicle 0. Howitzer shells, AT mines and precision strikes always go in. |
-| `deflect_behind` | The same from behind (0 unless set): the game's rule is a shooter facing the way the vehicle faces. A hit with no shooter, such as a barrage's, is from the front. |
+| `deflect_behind` | The same from behind (0 unless set): the round comes at the vehicle within 90 degrees of the way it faces, a vehicle's shell by its path and a soldier's rocket by the way he faces. Of the game's blasts only guns and rockets can hit from behind: a grenade's or a barrage's counts as from the front. A mod's own explosion hits from behind whenever a soldier or vehicle fired it from there. |
 | `swap` | What the game sends instead, wherever it sends this vehicle (reinforcements, battle conditions, the Feldgendarmerie): another tag, `"none"`, or weights, `{ kubel = 2, none = 1 }`. An other-side vehicle fights for its own side. `bofor`, `m2hb`, `r35`, `armoredCannon` and `brestCannon` spawn at a set spot, so swap only among themselves. |
 | `call_signs` | Names it spawns with, one at random. |
 | `wreck` | An image file: the [wreck](#a-vehicles-own-wreck) it leaves. One tag only. |
@@ -3080,7 +3080,7 @@ A destroyed vehicle's wreck and the pieces it throws: `wreck` in `[vehicles]`, a
 
 ## A vehicle's own wreck
 
-A destroyed vehicle leaves the image `<tag>_husk`, with exceptions: the `m20` leaves the `greyHound_husk`, the `churchill` the `sherman_husk`, and the `howitzer`, `germHowitzer` and `landMattress` the `m5_husk`. The `goliath` leaves only debris. So replacing `sprites/m20_husk.png` changes nothing in a battle.
+A destroyed vehicle leaves the image `<tag>_husk`, with exceptions: the `churchill` leaves the `sherman_husk`, and the `howitzer`, `germHowitzer` and `landMattress` the `m5_husk`. The `goliath` leaves only debris. So replacing `sprites/churchill_husk.png` changes nothing in a battle.
 
 `wreck` gives a vehicle its own wreck wherever the game leaves one:
 
@@ -3091,7 +3091,7 @@ wreck = "vehicles/m20/wreck.png"        # an image file in the mod
 
 The image fills the box of the game's wreck for that vehicle. It takes one vehicle's tag, not `all`, `allied` or `axis`. A save keeps it; without the mod, the game's wreck is drawn. Needs `vehicle_wrecks` in `qm_features`, with `vehicles`. A faction's [`husk`](#vehicles-vehicles), and a [variant's](#variants-vehicle_variants), works the same way, the vehicles above included.
 
-Game files: `main.lua` (`m20_husk`, `greyHound_husk`, `m5_husk`), `includes/urb_engine.lua` (`m20Explo`, `churchillExplo`, `landMattressExplo`, `goliathExplo`).
+Game files: `main.lua` (`churchill_husk`, `sherman_husk`, `m5_husk`), `includes/urb_engine.lua` (`churchillExplo`, `landMattressExplo`, `goliathExplo`).
 
 Template: [`events`](#starting-from-a-template).
 
@@ -3175,7 +3175,7 @@ sprites = { bg1 = "art/sand1.png", bg2 = "art/sand2.png" }   # the ground there,
 | `snow` | Its map's snow: `true`, `"patchy"` or `false` (below). |
 | `sprites` | A game image name and the image file shown in its place while the map holds, sized and placed as a [condition's `sprites`](#battle-conditions-conditions). The ground patches are `bg1` to `bg6`. |
 
-**Snow.** The game lets snow fall only at steps 187 to 215 and under the `cold_day` [condition](#the-games-conditions), and draws snowy ground (`bgSnow`) at those steps, whatever the map. `snow` sets both, for the map it is given to:
+**Snow.** The game lets snow fall only at steps 185 to 215 and under the `cold_day` [condition](#the-games-conditions), and draws snowy ground (`bgSnow`) at those steps, whatever the map. `snow` sets both, for the map it is given to:
 
 - `true`: snowy ground and snow falling, at any step and in any mode, with no grass patches or mud (and so no mud to slow soldiers).
 - `"patchy"`: the same, with the map's grass patches and mud left on the snow.
@@ -3229,10 +3229,10 @@ days = 200          # and lost on day 200 (unset: the same as length)
 | `length` | The step that wins the war, 2 to 3330. |
 | `days` | The day the war is lost on, 1 to 3330. Unset: the same as `length`. |
 
-The game checks the step against fixed numbers in about 410 places: which sector it is, the Germans' gear and vehicles, events, ribbons, snow, the map built. On a war of another length each of those checks reads the step of the game's war that this step stands for, spread evenly from step 1 to the last. In a 200-step war, step 100 stands for step 166, so the squad meets the game's content at the same points of the war, only sooner. Details:
+The game checks the step against fixed numbers in about 380 places: which sector it is, the Germans' gear and vehicles, events, ribbons, snow, the map built. On a war of another length each of those checks reads the step of the game's war that this step stands for, spread evenly from step 1 to the last. In a 200-step war, step 100 stands for step 166, so the squad meets the game's content at the same points of the war, only sooner. Details:
 
 - A check for one exact step, such as leaving the beach at step 2, holds once: at the first step that stands for it.
-- Each sector's ribbon comes as the war reaches the sector. The game gives it in the sector's first two or three steps (the last one at steps 330 to 332, inside the Elbe River sector); where a shorter war steps past them, it comes at the next battle won.
+- Each sector's ribbon comes as the war reaches the sector. The game gives it for the battle that brings the war to the sector's first step or past it (the last one at step 300). A battle won gives one ribbon at most: where a shorter war passes two sectors at once, the second comes at the next battle won.
 - A war under 19 steps never reaches some sectors; `qm lint` warns.
 - The top bar's count through the sector, the debrief's sector, `sectors` in a [`where` block](#where-in-the-campaign-where) and the snowy ground go by the step it stands for. `steps` in a `where` block are this war's own.
 - What compares steps with days stays this war's own: how many days ahead the squad is, and the step held to at most eleven ahead of the day. A war whose `days` is more than ten under its `length` can't be won; `qm lint` warns.
@@ -5896,7 +5896,7 @@ debris = "vehicles/tank/debris"      # debris1.png, debris2.png ..., spread over
 call_signs = ["Old Faithful", "Lucky Seven"]
 ```
 
-`husk` is the wreck, also on vehicles that leave another's wreck in the game (`m20`, `churchill`, `howitzer`, `germHowitzer`, `landMattress`; see [A vehicle's own wreck](#a-vehicles-own-wreck)). The Mod Engine's [Make wreck](#making-a-wreck) draws a first one from your body image.
+`husk` is the wreck, also on vehicles that leave another's wreck in the game (`churchill`, `howitzer`, `germHowitzer`, `landMattress`; see [A vehicle's own wreck](#a-vehicles-own-wreck)). The Mod Engine's [Make wreck](#making-a-wreck) draws a first one from your body image.
 
 `driver`, `gunner` and `icon` take images too. Each vehicle has a set number of debris pieces (13 for the Sherman, 17 for the StuG, 2 for the bike); fewer images are spread over them, and also replace other vehicles' pieces this wreck throws; images past that number only stand in for those. Being the game's piece images, they also show wherever the game throws that vehicle's pieces ([Debris](#debris)). The Mod Engine's [Make debris](#making-debris) cuts a first set from your body or wreck image. `parts` sets any other sprite by the game's `<tag><part>` name: `parts = { SecondTurret1 = "vehicles/halftrack/second.png" }` on the `halfTrack` replaces `halfTrackSecondTurret1`. A name with no game image is never drawn, and lint suggests the nearest. Keep the game's proportions (twice the size is fine), or the image stretches and the log says so.
 
