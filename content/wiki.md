@@ -1042,7 +1042,7 @@ stack = false                           # given again, it starts over
 
 `like = "hold fast"` copies the 30 seconds and the aim bonus the game gives by that buff's name, which is no number in the table below.
 
-Buffs carry over between Campaign battles. A soldier who lives takes a lasting buff, or the seconds left of a timed one, into the next battle. The game takes off only its own `stealth`, `camo` and `head shot` there.
+Buffs carry over between Campaign battles. A soldier who lives takes a lasting buff, or the seconds left of a timed one, into the next battle. The game takes off only its own `stealth`, `camo`, `flamer`, `head shot` and `assassination` there.
 
 | Number | Effect on the soldier who has the buff |
 |---|---|
@@ -2822,7 +2822,7 @@ Game files: `includes/particlesSystem.lua` (`particleUpdate`, `updateParticle`),
 
 Inside an explosion's `at_radius`, a vehicle takes a roll up to its `at_damage`. One that survives may lose a part or a crewman, or catch fire. Outside `at_radius` but inside `frag_radius`, it takes up to half the `frag_damage`.
 
-The Tiger and the Churchill turn half of the hits inside `at_radius` aside, unless hit from behind or by a [top-attack round](#guided-rounds-guided). Howitzer shells, AT mines and precision strikes always get through.
+The Tiger and the Churchill turn half of the hits inside `at_radius` aside, unless a gun or a rocket hits them from behind, or a [top-attack round](#guided-rounds-guided) does. Howitzer shells, AT mines and precision strikes always get through.
 
 `vehicle_damage` multiplies both rolls per vehicle:
 
@@ -3466,7 +3466,7 @@ swap = "opel"                           # every horse cart becomes an Opel truck
 - Howitzer shells, AT mines and precision strikes.
 - A mod's `top_attack` rounds and drones.
 
-A hit is from behind when the shooter faces the way the vehicle faces. A hit with no shooter, such as a barrage's, is from the front.
+A hit is from behind when the round comes at the vehicle within 90 degrees of the way it faces: a vehicle's shell by its path, a soldier's rocket by the way he faces. Of the game's blasts only guns and rockets can hit from behind: a grenade's or a barrage's counts as from the front. A mod's own explosion hits from behind whenever a soldier or vehicle fired it from there.
 
 **`damage_from`.** This Tiger takes half the damage from the front and twice as much from behind:
 
@@ -3903,8 +3903,7 @@ A destroyed vehicle's wreck and the pieces it throws: `wreck` in `[vehicles]`, a
 ## A vehicle's own wreck
 
 A destroyed vehicle leaves the image `<tag>_husk`, with exceptions:
-- The `m20` leaves the `greyHound_husk`, so replacing `sprites/m20_husk.png` changes nothing in a battle.
-- The `churchill` leaves the `sherman_husk`.
+- The `churchill` leaves the `sherman_husk`, so replacing `sprites/churchill_husk.png` changes nothing in a battle.
 - The `howitzer`, `germHowitzer` and `landMattress` leave the `m5_husk`.
 - The `goliath` leaves only debris.
 
@@ -3926,7 +3925,7 @@ The image fills the box of the game's wreck for that vehicle. `wreck` takes one 
 
 A faction's [`husk`](#vehicles-vehicles), and a [variant's](#variants-vehicle_variants), works the same way, the vehicles above included.
 
-Game files: `main.lua` (`m20_husk`, `greyHound_husk`, `m5_husk`), `includes/urb_engine.lua` (`m20Explo`, `churchillExplo`, `landMattressExplo`, `goliathExplo`).
+Game files: `main.lua` (`churchill_husk`, `sherman_husk`, `m5_husk`), `includes/urb_engine.lua` (`churchillExplo`, `landMattressExplo`, `goliathExplo`).
 
 Template: [`events`](#starting-from-a-template).
 
@@ -4030,7 +4029,7 @@ sprites = { bg1 = "art/sand1.png", bg2 = "art/sand2.png" }   # two of the ground
 | `snow` | Its map's snow: `true`, `"patchy"` or `false` (below). |
 | `sprites` | A game image name and the image file shown in its place while the map holds, sized and placed as a [condition's `sprites`](#battle-conditions-conditions). The ground patches are `bg1` to `bg6`. |
 
-**Snow.** In the game, snow falls only at steps 187 to 215 or under the `cold_day` [condition](#the-games-conditions), and only on a `forest` or `ardenne` map whose chance came up. The ground is snowy (`bgSnow`) at those steps, whatever the map. `snow` sets both the snowfall and the ground, for the map it is given to:
+**Snow.** In the game, snow falls only at steps 185 to 215 or under the `cold_day` [condition](#the-games-conditions), and only on a `forest` or `ardenne` map whose chance came up. The ground is snowy (`bgSnow`) at those steps, whatever the map. `snow` sets both the snowfall and the ground, for the map it is given to:
 
 - `true`: snowy ground and snow falling, at any step and in any mode. The map has no grass patches and no mud, so no mud slows soldiers.
 - `"patchy"`: the same, with the map's grass patches and mud left on the snow.
@@ -4089,8 +4088,8 @@ The ground under the map goes by the step, whatever the builder. A `sprites` ent
 |---|---|
 | 50 to 61 | `bgBrest` |
 | 68 to 84 | `bgBrestActual` |
-| 139 to 162 | `mudBg` |
-| 187 to 215 | `bgSnow` |
+| 137 to 162 | `mudBg` |
+| 185 to 215 | `bgSnow` |
 | 232 to 267 | `bgCologne` |
 | 300 to 319 | `bgMagdeburg` |
 | the others | `bg` |
@@ -4114,10 +4113,10 @@ days = 200          # and lost on day 200 (unset: the same as length)
 | `length` | The step that wins the war, 2 to 3330. |
 | `days` | The day the war is lost on, 1 to 3330. Unset: the same as `length`. |
 
-The game checks the step against fixed numbers in about 410 places: which sector it is, the Germans' gear and vehicles, events, ribbons, snow, the map built. On a war of another length, each of those checks reads the step of the game's war that this step stands for. The steps are spread evenly from step 1 to the last. In a 200-step war, step 100 stands for step 166, so the squad meets the game's content at the same points of the war, only sooner.
+The game checks the step against fixed numbers in about 380 places: which sector it is, the Germans' gear and vehicles, events, ribbons, snow, the map built. On a war of another length, each of those checks reads the step of the game's war that this step stands for. The steps are spread evenly from step 1 to the last. In a 200-step war, step 100 stands for step 166, so the squad meets the game's content at the same points of the war, only sooner.
 
 - A check for one exact step, such as leaving the beach at step 2, holds once, at the first step that stands for it.
-- Each sector's ribbon comes as the war reaches the sector. The game gives it within two or three steps near the sector's start (the last one at steps 330 to 332, inside the Elbe River sector). Where a shorter war steps past them, the ribbon comes at the next battle won.
+- Each sector's ribbon comes as the war reaches the sector. The game gives it for the battle that brings the war to the sector's first step or past it (the last one at step 300). A battle won gives one ribbon at most: where a shorter war passes two sectors at once, the second comes at the next battle won.
 - A war under 96 steps can have no step for the shortest sectors, the Aure Valley and the Siegfried Line first. `qm lint` names the sectors that never come.
 - These go by the step it stands for: the top bar's count through the sector, the debrief's sector, `sectors` in a [`where` block](#where-in-the-campaign-where) and the snowy ground. `steps` in a `where` block are this war's own.
 - Comparisons of steps with days stay this war's own: how many days ahead the squad is, and the limit that holds the step to at most eleven ahead of the day. A war whose `days` is more than ten under its `length` can't be won; `qm lint` warns.
@@ -8571,7 +8570,7 @@ debris = "vehicles/tank/debris"      # debris1.png, debris2.png ..., spread over
 call_signs = ["Old Faithful", "Lucky Seven"]
 ```
 
-`husk` is the wreck, also on vehicles that leave another's wreck in the game (`m20`, `churchill`, `howitzer`, `germHowitzer`, `landMattress`; see [A vehicle's own wreck](#a-vehicles-own-wreck)). QM Engine's [Make wreck](#making-a-wreck) draws a first one from your body image.
+`husk` is the wreck, also on vehicles that leave another's wreck in the game (`churchill`, `howitzer`, `germHowitzer`, `landMattress`; see [A vehicle's own wreck](#a-vehicles-own-wreck)). QM Engine's [Make wreck](#making-a-wreck) draws a first one from your body image.
 
 `driver`, `gunner` and `icon` take images too. Keep the game's proportions (twice the size is fine), or the image stretches and the log says so.
 
@@ -12468,7 +12467,7 @@ With an unsaved profile, the view asks before you open another structure or leav
 
   When your `[campaign]` or `[map]` puts one of your map types there instead, it is used, and the line under the map says so. A `[campaign]` entry shows only when its `where` holds at the sector's last step.
 
-  The first steps of some sectors differ in a battle. Vire has the ordinary ground until step 50, Hürtgen Forest has no mud ground until step 139, and the Ardenne has no snowy ground until step 187. The Pak 36 guns the game adds once a map is built come only from step 6.
+  The first steps of a sector can differ in a battle. Vire has the ordinary ground until step 50. The Pak 36 guns the game adds once a map is built come only from step 6.
 - **Seed** or **New seed** builds another map. Your map type's roads, buildings, rooftops and groups match a battle with that seed. The scatter around them, and the game's own maps, differ, since battles draw from the game's own random generator. The lock beside the seed keeps it while you edit.
 - **Rebuild** builds the map again from your mod's files. **Edit** keeps the map type as it was when the view opened. After changing `qm.toml` in another program, go to another view and back before editing here, or **Save** writes the older version over your change.
 - **View** turns the map's marks on and off:
